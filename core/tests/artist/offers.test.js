@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     artworkListing,
+    offerPatch,
     characterListing,
     commissionListing,
     normalizeCheckoutUrl,
@@ -92,4 +93,10 @@ test("commissions hide when closed and stop requests when slots are zero", () =>
     const full = commissionListing({ commissionOpen: true, commissionSlots: 0, commissionUrl: "javascript:alert(1)" });
     assert.equal(full.accepting, false);
     assert.equal(full.checkoutUrl, "");
+});
+
+
+test("unlisting clears the price, status and link even if a hidden field contains an invalid URL", () => {
+    const patch = offerPatch({ offerKind: "none", offerStatus: "pending", checkoutUrl: "invalid", priceLabel: "25 USD" });
+    assert.deepEqual(patch, { offer_kind: "none", offer_status: "available", checkout_url: "", price_label: "" });
 });

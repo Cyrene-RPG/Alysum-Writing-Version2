@@ -6,6 +6,7 @@ function mapArtwork(row) {
         ownerId: row.owner_id,
         id: row.id,
         characterId: row.character_id || null,
+        source: row.art_source || "",
         credit: row.artist_credit || "",
         category: row.category || "finished",
         position: row.gallery_position || 0,
@@ -53,7 +54,8 @@ export async function addArtwork(supabase, ownerId, input) {
     const row = {
         owner_id: ownerId,
         id,
-        artist_credit: String(input.credit || "").slice(0, 200),
+        ...(input.source ? { art_source: input.source } : {}),
+        artist_credit: String(input.credit || "").trim().slice(0, 200),
         category: input.category || "finished",
         character_id: input.characterId || null,
         storage_path: input.storagePath || "",

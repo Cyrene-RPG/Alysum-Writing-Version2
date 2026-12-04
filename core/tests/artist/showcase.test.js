@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availability, curatedRoster, galleryOrder, paletteColors } from "../../artist/showcase.js";
+import { artworkAttribution, byOtherArtist, availability, curatedRoster, galleryOrder, paletteColors } from "../../artist/showcase.js";
 
 test("gallery cover leads ordered art without rearranging the input", () => {
     const rows = [{ id: "a", position: 3 }, { id: "b", position: 9 }, { id: "c", position: 1 }];
@@ -18,4 +18,12 @@ test("reference palette accepts six-digit colors and availability includes close
     assert.deepEqual(paletteColors("#123456, red #FFFFFF"), ["#123456", "#FFFFFF"]);
     assert.equal(availability({ offerKind: "adopt", offerStatus: "closed" }), "Claimed");
     assert.equal(availability({ offerKind: "none" }), "");
+});
+
+test("commission credit names the actual artist; legacy credits preserve unknown authorship", () => {
+    const commission = { source: "commission", credit: "Mira" };
+    assert.equal(byOtherArtist(commission), true);
+    assert.equal(artworkAttribution(commission), "Commission · By Mira");
+    assert.equal(byOtherArtist({ credit: "Mira" }), false);
+    assert.equal(artworkAttribution({ credit: "Mira" }), "By Mira");
 });

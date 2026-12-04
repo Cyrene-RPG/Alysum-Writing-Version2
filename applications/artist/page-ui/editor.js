@@ -7,7 +7,7 @@ import { assertArtistImage, uploadArtistImage } from "@alysum/artist/media.js";
 import { requireCheckoutUrl } from "@alysum/artist/offers.js";
 import { publicCharacterUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
 
-import { artCategories, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
+import { artworkAttribution, artSources, byOtherArtist, artCategories, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
 
 const categories = Object.entries(artCategories).map(([id, label]) => ({ id, label }));
 let roster = [];
@@ -47,6 +47,7 @@ function syncProtectionOptions() {
 
 function fill(character) {
     const form = $("form");
+    $("character-name").textContent = character.displayName;
     form.displayName.value = character.displayName;
     form.summary.value = character.summary || "";
     form.kind.value = character.kind;
@@ -55,6 +56,7 @@ function fill(character) {
     form.tradePolicy.value = character.tradePolicy;
     form.termsText.value = character.termsText || "";
     form.offerKind.value = character.offerKind || "none";
+    $("character-sale-fields").hidden = form.offerKind.value === "none";
     form.offerStatus.value = character.offerStatus || "available";
     form.priceLabel.value = character.priceLabel || "";
     form.checkoutUrl.value = character.checkoutUrl || "";
@@ -122,9 +124,33 @@ function fieldInput(label, value, max) {
     return { wrap, input };
 }
 
+function sourceField(initial, credit) {
+    const options = Object.entries(artSources).map(([id, label]) => ({ id, label }));
+    if (!initial) options.unshift({ id: "", label: "Unspecified" });
+    const source = fieldSelect("Artwork source", initial, options);
+    source.select.onchange = () => {
+        const needsCredit = byOtherArtist({ source: source.select.value });
+        credit.input.placeholder = needsCredit ? "Artist name or handle (required)" : "";
+        credit.input.setCustomValidity("");
+    };
+    source.select.onchange();
+    credit.input.oninput = () => credit.input.setCustomValidity("");
+    return source;
+}
+
+function validCredit(source, credit) {
+    if (!byOtherArtist({ source: source.select.value }) || credit.input.value.trim()) return true;
+    credit.input.setCustomValidity("Enter the name or handle of the artist who made this artwork.");
+    credit.input.reportValidity();
+    credit.input.setCustomValidity("");
+    return false;
+}
+
 function paintArt(rows) {
     const grid = $("art-grid");
     grid.replaceChildren();
+    $("credited-grid").replaceChildren();
+    $("credited-section").hidden = !rows.some(byOtherArtist);
     for (const art of rows) {
         const card = document.createElement("article");
         card.className = "artist-listing-edit";
@@ -147,7 +173,7 @@ function paintArt(rows) {
         figure.append(remove);
         const caption = document.createElement("p");
         caption.className = "artist-status";
-        caption.textContent = art.caption || (art.visibility === "public" ? "Public image" : "Private image");
+        caption.textContent = [art.caption || (art.visibility === "public" ? "Public image" : "Private image"), artworkAttribution(art)].filter(Boolean).join(" · ");
         const offer = fieldSelect("List this image", art.offerKind || "none", [
             { id: "none", label: "Not for sale" },
             { id: "buy", label: "For sale on your gallery" },
@@ -157,8 +183,12 @@ function paintArt(rows) {
             { id: "pending", label: "On hold" },
             { id: "closed", label: "Taken — hide from the gallery" },
         ]);
-        const price = fieldInput("Price", art.priceLabel, 80);
+        const price = fieldInput("Image sale price", art.priceLabel, 80);
         const link = fieldInput("Payment link", art.checkoutUrl, 500);
+        const saleFields = document.createElement("div");
+        saleFields.append(listingStatus.wrap, price.wrap, link.wrap);
+        offer.select.onchange = () => { saleFields.hidden = offer.select.value === "none"; };
+        offer.select.onchange();
         const save = document.createElement("button");
         save.type = "button";
         save.className = "artist-primary";
@@ -181,6 +211,7 @@ function paintArt(rows) {
         summary.textContent = "Edit image and tagged characters";
         const editCaption = fieldInput("Caption", art.caption, 2000);
         const credit = fieldInput("Artist credit", art.credit, 200);
+        const source = sourceField(art.source, credit);
         const category = fieldSelect("Image type", art.category, categories);
         const position = fieldInput("Order in tagged galleries (lowest first)", String(art.position), 5);
         position.input.type = "number";
@@ -204,10 +235,11 @@ function paintArt(rows) {
         saveDetails.type = "button";
         saveDetails.textContent = "Save image details";
         saveDetails.onclick = async () => {
-            if (!position.input.reportValidity()) return;
+            if (!position.input.reportValidity() || !validCredit(source, credit)) return;
             saveDetails.disabled = true;
             try {
-                const { error } = await supabase.rpc("artist_save_image_details", {
+                const { error } = await supabase.rpc("artist_save_credited_image_details", {
+                    source_name: source.select.value || null,
                     piece: art.id, tags: [...tags.querySelectorAll(":checked")].map(box => box.value),
                     caption_text: editCaption.input.value, credit: credit.input.value,
                     category_name: category.select.value, position_num: Number(position.input.value),
@@ -218,9 +250,9 @@ function paintArt(rows) {
             } catch (error) { $("status").textContent = error.message; }
             finally { saveDetails.disabled = false; }
         };
-        details.append(summary, editCaption.wrap, credit.wrap, category.wrap, position.wrap, tags, saveDetails);
-        card.append(figure, caption, details, offer.wrap, listingStatus.wrap, price.wrap, link.wrap, save);
-        grid.append(card);
+        details.append(summary, editCaption.wrap, source.wrap, credit.wrap, category.wrap, position.wrap, tags, saveDetails);
+        card.append(figure, caption, details, offer.wrap, saleFields, save);
+        (byOtherArtist(art) ? $("credited-grid") : grid).append(card);
     }
 }
 
@@ -263,6 +295,19 @@ async function boot() {
     }
     $("form").visibility.onchange = syncProtectionOptions;
     $("art-visibility").onchange = syncProtectionOptions;
+    $("form").offerKind.onchange = () => { $("character-sale-fields").hidden = $("form").offerKind.value === "none"; };
+    $("art-offer").onchange = () => { $("image-sale-fields").hidden = $("art-offer").value === "none"; };
+    $("remove").onclick = async () => {
+        if (!confirm(`Delete “${record.displayName}”? Its uploaded artwork will stay in My art.`)) return;
+        $("remove").disabled = true;
+        try {
+            await deleteCharacter(supabase, userId, characterId);
+            location.href = "/artist";
+        } catch (error) {
+            $("status").textContent = error.message || "Could not delete the character.";
+            $("remove").disabled = false;
+        }
+    };
     fill(character);
     $("form").hidden = false;
     $("status").textContent = "";
@@ -344,9 +389,10 @@ async function boot() {
             const caption = fieldInput("Caption", "", 2000);
             const credit = fieldInput("Artist credit", "", 200);
             const category = fieldSelect("Image type", "finished", categories);
-            box.append(title, caption.wrap, credit.wrap, category.wrap);
+            const source = sourceField(Object.hasOwn(artSources, params.get("source")) ? params.get("source") : "own", credit);
+            box.append(title, caption.wrap, source.wrap, credit.wrap, category.wrap);
             $("upload-queue").append(box);
-            return { id: `art_${crypto.randomUUID()}`, file, box, caption, credit, category };
+            return { id: `art_${crypto.randomUUID()}`, file, box, caption, credit, source, category };
         });
     };
     $("art-add").onclick = async () => {
@@ -361,7 +407,8 @@ async function boot() {
         const common = { characterId, visibility, protectionDeclared: visibility === "public" && acknowledged ? $("art-protection").value : null,
             offerKind: $("art-offer").value, offerStatus: $("art-status").value, priceLabel: $("art-price").value };
         try {
-            common.checkoutUrl = requireCheckoutUrl($("art-url").value);
+            if (queue.some(item => !validCredit(item.source, item.credit))) return;
+            common.checkoutUrl = common.offerKind === "none" ? "" : requireCheckoutUrl($("art-url").value);
             for (const item of queue) assertArtistImage(item.file);
             picker.disabled = $("art-add").disabled = true;
             while (queue.length) {
@@ -369,7 +416,7 @@ async function boot() {
                 $("status").textContent = `Uploading ${total - queue.length + 1} of ${total}…`;
                 item.uploaded ||= await uploadArtistImage(supabase, userId, item.file);
                 await addArtwork(supabase, userId, { ...common, id: item.id, storagePath: item.uploaded.path, publicUrl: item.uploaded.url,
-                    caption: item.caption.input.value, credit: item.credit.input.value, category: item.category.select.value });
+                    source: item.source.select.value, caption: item.caption.input.value, credit: item.credit.input.value, category: item.category.select.value });
                 queue.shift();
                 item.box.remove();
             }
@@ -384,10 +431,6 @@ async function boot() {
         }
     };
 
-    $("remove").addEventListener("click", () => {
-        if (!confirm("Delete this character?")) return;
-        void deleteCharacter(supabase, userId, characterId).then(() => { location.href = "/artist"; });
-    });
 }
 
 void boot().catch((error) => { $("status").textContent = error.message || "Could not open this character."; });

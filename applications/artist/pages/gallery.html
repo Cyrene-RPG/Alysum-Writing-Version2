@@ -39,11 +39,13 @@
     <div class="artist-head"><h1>My art</h1><a class="artist-link" href="/artist-draw">Draw</a></div>
     <form action="/artist-character" class="artist-folder-tools" id="gallery-add" hidden>
         <label class="artist-field">Add images to<select name="id" id="gallery-character" required></select></label>
+        <label class="artist-field">Artwork source<select name="source"><option value="own">My own artwork</option><option value="commission">Commission I bought</option><option value="gift">Gift art</option><option value="trade">Art trade</option><option value="other">Other artist’s work</option></select></label>
         <input type="hidden" name="section" value="upload">
         <button class="artist-primary">Add images</button>
     </form>
     <p class="artist-status" id="status">Loading…</p>
     <div class="artist-grid" id="grid"></div>
+        <section id="credited-section" hidden><h2>Art by other artists</h2><div class="artist-grid" id="credited-grid"></div></section>
 </main>
 <script type="module" src="/js/artist/shell.js"></script>
 <script type="module" src="/js/artist/gallery.js"></script>

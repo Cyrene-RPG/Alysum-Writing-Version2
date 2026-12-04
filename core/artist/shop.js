@@ -1,3 +1,4 @@
+import { artworkAttribution } from "./showcase.js";
 import { normalizeCharacterFromRow } from "./normalize.js";
 import {
     artworkListing,
@@ -104,7 +105,7 @@ export async function loadPublicGallery(supabase, user) {
 
     const arts = await supabase
         .from("artist_artworks")
-        .select("id, character_id, caption, public_url, visibility, protection_declared, offer_kind, offer_status, price_label, checkout_url")
+        .select("id, character_id, caption, artist_credit, art_source, public_url, visibility, protection_declared, offer_kind, offer_status, price_label, checkout_url")
         .eq("owner_id", ownerId)
         .eq("visibility", "public")
         .eq("offer_kind", "buy")
@@ -131,6 +132,7 @@ export async function loadPublicGallery(supabase, user) {
         if (!listing) continue;
         const slug = slugById.get(art.characterId);
         if (slug) listing.href = publicCharacterUrl(user.username, slug);
+        listing.summary = artworkAttribution({ source: row.art_source, credit: row.artist_credit });
         buy.push(listing);
     }
     return {

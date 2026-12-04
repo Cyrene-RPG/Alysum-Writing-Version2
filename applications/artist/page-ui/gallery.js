@@ -5,10 +5,15 @@ import { listArtworks } from "@alysum/artist/artwork-store.js";
 
 import { listMyCharacters } from "@alysum/artist/character-store.js";
 
+import { artworkAttribution, byOtherArtist } from "@alysum/artist/showcase.js";
+
 const status = document.getElementById("status");
 const grid = document.getElementById("grid");
 
 function paint(rows) {
+    const credited = document.getElementById("credited-grid");
+    credited.replaceChildren();
+    document.getElementById("credited-section").hidden = !rows.some(byOtherArtist);
     grid.replaceChildren();
     for (const art of rows) {
         const figure = document.createElement("a");
@@ -22,7 +27,16 @@ function paint(rows) {
             img.alt = art.caption || "";
             figure.append(img);
         }
-        grid.append(figure);
+        const tile = document.createElement("div");
+        tile.append(figure);
+        const attribution = artworkAttribution(art);
+        if (attribution) {
+            const caption = document.createElement("p");
+            caption.className = "artist-art-caption";
+            caption.textContent = attribution;
+            tile.append(caption);
+        }
+        (byOtherArtist(art) ? credited : grid).append(tile);
     }
     status.textContent = rows.length ? "" : "No images yet. Draw one, or add one from a character.";
 }

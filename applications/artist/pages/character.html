@@ -37,6 +37,7 @@
 <main class="artist-wrap">
     <p class="artist-status" id="status">Loading…</p>
     <form id="form" hidden>
+        <div class="artist-head"><h2 id="character-name"></h2><button class="artist-link" type="button" id="remove">Delete character</button></div>
         <div class="artist-editor">
             <div>
                 <div class="artist-portrait" id="portrait"><span>No portrait</span></div>
@@ -74,23 +75,25 @@
                     </select>
                 </label>
                 <label class="artist-field">Terms<textarea name="termsText" maxlength="8000" placeholder="Edits allowed, credit, resale cap. Alysum does not take payment."></textarea></label>
-                <label class="artist-field">List on your public gallery
+                <label class="artist-field">List this character
                     <select name="offerKind">
                         <option value="none">Not listed</option>
                         <option value="adopt">Up for adoption</option>
                         <option value="buy">For sale</option>
                     </select>
                 </label>
-                <label class="artist-field">Listing status
-                    <select name="offerStatus">
-                        <option value="available">Available</option>
-                        <option value="pending">On hold</option>
-                        <option value="closed">Claimed — hide from the gallery</option>
-                    </select>
-                </label>
-                <label class="artist-field">Price<input name="priceLabel" maxlength="80" placeholder="40 USD, or offers"></label>
-                <label class="artist-field">Payment link<input name="checkoutUrl" maxlength="500" placeholder="https://ko-fi.com/…" inputmode="url"></label>
-                <p class="artist-status">People pay on that link. Alysum does not take money.</p>
+                <div id="character-sale-fields" hidden>
+                    <label class="artist-field">Listing status
+                        <select name="offerStatus">
+                            <option value="available">Available</option>
+                            <option value="pending">On hold</option>
+                            <option value="closed">Claimed — hide from the gallery</option>
+                        </select>
+                    </label>
+                    <label class="artist-field">Character listing price<input name="priceLabel" maxlength="80" placeholder="40 USD, or offers"></label>
+                    <label class="artist-field">Payment link<input name="checkoutUrl" maxlength="500" placeholder="https://ko-fi.com/…" inputmode="url"></label>
+                    <p class="artist-status">People pay on that link. Alysum does not take money.</p>
+                </div>
                 <label class="artist-field">Overview<textarea name="overview"></textarea></label>
                 <label class="artist-field">Design notes<textarea name="design"></textarea></label>
                 <label class="artist-field">Personality<textarea name="personality"></textarea></label>
@@ -107,7 +110,6 @@
                 </fieldset>
                 <label class="artist-field">History<textarea name="history"></textarea></label>
                 <div class="artist-actions">
-                    <button type="button" id="remove">Delete</button>
                     <a class="artist-link" id="public-link" href="/character" hidden>Public page</a>
                     <a class="artist-link" id="gallery-link" href="/artist-shop" hidden>Public gallery</a>
                     <a class="artist-link" id="draw-link" href="/artist-draw">Draw for this character</a>
@@ -131,13 +133,16 @@
         <label class="artist-field">List this image
             <select id="art-offer"><option value="none">Not for sale</option><option value="buy">For sale on your gallery</option></select>
         </label>
-        <label class="artist-field">Sale status
-            <select id="art-status"><option value="available">Available</option><option value="pending">On hold</option><option value="closed">Claimed — hide from the gallery</option></select>
-        </label>
-        <label class="artist-field">Price<input id="art-price" maxlength="80" placeholder="25 USD"></label>
-        <label class="artist-field">Payment link<input id="art-url" maxlength="500" placeholder="https://" inputmode="url"></label>
+        <div id="image-sale-fields" hidden>
+            <label class="artist-field">Sale status
+                <select id="art-status"><option value="available">Available</option><option value="pending">On hold</option><option value="closed">Claimed — hide from the gallery</option></select>
+            </label>
+            <label class="artist-field">Image sale price<input id="art-price" maxlength="80" placeholder="25 USD"></label>
+            <label class="artist-field">Payment link<input id="art-url" maxlength="500" placeholder="https://" inputmode="url"></label>
+        </div>
         <div class="artist-actions"><button type="button" id="art-add" class="artist-primary">Upload selected images</button></div>
         <div class="artist-manage" id="art-grid"></div>
+        <section id="credited-section" hidden><h2>Art by other artists</h2><div class="artist-manage" id="credited-grid"></div></section>
     </form>
 </main>
 <script type="module" src="/js/artist/shell.js"></script>

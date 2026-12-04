@@ -6,7 +6,7 @@ import { TRADE_POLICIES } from "@alysum/artist/constants.js";
 import { characterListing, offerActionLabel } from "@alysum/artist/offers.js";
 import { useOwnerNav } from "./pfp.js";
 
-import { artCategories, availability, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
+import { artworkAttribution, byOtherArtist, artCategories, availability, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
 
 const params = new URLSearchParams(location.search);
 const status = document.getElementById("status");
@@ -160,10 +160,15 @@ async function boot() {
         const wrapper = document.createElement("div");
         const caption = document.createElement("p");
         caption.className = "artist-art-caption";
-        caption.textContent = [artCategories[art.category], art.caption, art.credit && `By ${art.credit}`].filter(Boolean).join(" · ");
+        caption.textContent = [artCategories[art.category], art.caption, artworkAttribution(art)].filter(Boolean).join(" · ");
         if (art.id === character.fields.galleryCoverId) wrapper.className = "artist-gallery-cover";
         wrapper.append(figure, caption);
-        grid.append(wrapper);
+        if (byOtherArtist(art)) {
+            document.getElementById("credited-section").hidden = false;
+            document.getElementById("credited-grid").append(wrapper);
+        } else {
+            grid.append(wrapper);
+        }
     }
     document.getElementById("sheet").hidden = false;
     status.hidden = true;

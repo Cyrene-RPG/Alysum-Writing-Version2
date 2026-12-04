@@ -66,7 +66,7 @@ function paint(user, characters, gallery, mine) {
         title.textContent = character.displayName;
         const meta = document.createElement("p");
         meta.textContent = [character.id === settings.pin ? "Pinned" : "", character.summary || character.kind,
-            availability(character), character.priceLabel].filter(Boolean).join(" · ");
+            availability(character), character.offerKind !== "none" && character.priceLabel].filter(Boolean).join(" · ");
         link.append(title, meta);
         shelf.append(link);
         if (settings.folder && character.folderId === settings.folder) collectionGrid.append(link.cloneNode(true));

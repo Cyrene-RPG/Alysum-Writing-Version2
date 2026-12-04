@@ -45,7 +45,7 @@ function card(character) {
         : character.offerKind === "buy"
             ? "For sale"
             : "";
-    meta.textContent = [kindLabel(character.kind), character.visibility, offer, availability(character), character.priceLabel].filter(Boolean).join(" · ");
+    meta.textContent = [kindLabel(character.kind), character.visibility, offer, availability(character), character.offerKind !== "none" && character.priceLabel].filter(Boolean).join(" · ");
     link.append(title, meta);
     return link;
 }

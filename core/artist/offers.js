@@ -141,6 +141,9 @@ export function offerActionLabel(type) {
 export function offerPatch(input, { allowAdopt = true } = {}) {
     const patch = {};
     if (input.offerKind != null) patch.offer_kind = normalizeOfferKind(input.offerKind, { allowAdopt });
+    if (patch.offer_kind === "none") {
+        return { ...patch, offer_status: "available", price_label: "", checkout_url: "" };
+    }
     if (input.offerStatus != null) patch.offer_status = normalizeOfferStatus(input.offerStatus);
     if (input.priceLabel != null) patch.price_label = normalizePriceLabel(input.priceLabel);
     if (input.checkoutUrl != null) patch.checkout_url = requireCheckoutUrl(input.checkoutUrl);

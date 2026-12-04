@@ -173,7 +173,7 @@ export async function deleteCharacter(supabase, ownerId, characterId) {
         .from("artist_characters")
         .delete()
         .eq("owner_id", ownerId)
-        .eq("id", characterId);
+        .eq("id", characterId).select("id").single();
     if (error) throw error;
 }
 

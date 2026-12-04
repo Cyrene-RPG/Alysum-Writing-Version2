@@ -21,3 +21,18 @@ export function availability(character) {
 export function paletteColors(value) {
     return String(value || "").split(/[\s,]+/).filter(color => /^#[0-9a-f]{6}$/i.test(color)).slice(0, 16);
 }
+
+
+export const artSources = {
+    own: "My own artwork", commission: "Commission I bought", gift: "Gift art",
+    trade: "Art trade", other: "Other artist’s work",
+};
+
+export function artworkAttribution(art) {
+    const source = { commission: "Commission", gift: "Gift art", trade: "Art trade", other: "Guest artwork" }[art.source];
+    return [source, art.credit && `By ${art.credit}`].filter(Boolean).join(" · ");
+}
+
+export function byOtherArtist(art) {
+    return Boolean(art.source && art.source !== "own");
+}
