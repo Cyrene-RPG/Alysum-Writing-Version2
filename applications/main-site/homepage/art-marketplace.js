@@ -11,7 +11,7 @@ async function initGalleryShell(){
  const guest=session.mode==="none";
  document.getElementById("artGuestLogin").hidden=!guest;
  for(const el of document.querySelectorAll("#welcomePfpDropdown [data-logout-btn],#welcomePfpDropdown a[href='/overview'],#welcomePfpDropdown a[href='/settings']"))el.hidden=guest;
- if(!guest){const p=peekWorkspaceProfile(session);initWorkspaceShell({...opts,name:p.name,imageUrl:p.imageUrl});const loaded=await loadWorkspaceProfile(supabase,session);initWorkspaceShell({...opts,name:loaded.name,imageUrl:loaded.imageUrl});}
+ if(!guest){const p=peekWorkspaceProfile(session);initWorkspaceShell({...opts,name:p.name,imageUrl:p.imageUrl});const loaded=await loadWorkspaceProfile(supabase,session); let avatar=loaded.imageUrl||p.imageUrl; let name=loaded.name||p.name; if(session.mode==="cloud"){const {data,error}=await supabase.from("users").select("display_name,username,profile_image_url").eq("id",session.user.id).maybeSingle();if(!error&&data){avatar=data.profile_image_url||"";name=data.display_name||data.username||name;}} initWorkspaceShell({...opts,name,imageUrl:avatar});}
 }
 const results = document.getElementById("artResults"), status = document.getElementById("artStatus"), search = document.getElementById("artSearch"), filters = document.getElementById("artFilters");
 let entries = [], kind = new URLSearchParams(location.search).get("kind") || "all";
