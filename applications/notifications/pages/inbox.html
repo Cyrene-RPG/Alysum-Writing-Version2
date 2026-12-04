@@ -36,7 +36,17 @@
     <link rel="stylesheet" href="/applications/notifications/notifications-css/page.css?v=messages2">
     <title>Inbox — Alysum</title>
     <meta name="robots" content="noindex, nofollow">
-</head>
+<style>
+.inbox-unified-heading{margin-bottom:16px}
+.inbox-section-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:14px;margin:0 0 20px}
+.inbox-section-switch button{min-height:44px;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:600 15px system-ui,sans-serif;cursor:pointer}
+.inbox-section-switch button[aria-pressed=true]{background:color-mix(in srgb,currentColor 12%,transparent);border-color:color-mix(in srgb,currentColor 22%,transparent)}
+#notification-view[hidden],#direct-messages[hidden]{display:none!important}
+#notification-view>.inbox-heading{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#inbox-unread-count{margin:0}
+#direct-messages>.inbox-heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#dm-compose{border:1px solid currentColor;border-radius:999px;padding:12px 18px;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit}
+</style></head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
     <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
@@ -75,10 +85,10 @@
 
 <main id="main" class="inbox-page">
 
-    <div id="notification-view">
+    <div class="inbox-heading inbox-unified-heading"><div><p class="inbox-eyebrow">Your private inbox</p><h1 class="inbox-display-title">Inbox</h1></div></div><nav class="inbox-section-switch" aria-label="Inbox sections"><button id="open-notifications" type="button" aria-pressed="true" aria-controls="notification-view">Notifications</button><button id="open-messages" type="button" aria-pressed="false" aria-controls="direct-messages">Messages</button></nav><div id="notification-view">
     <div class="inbox-heading">
-        <div><p class="inbox-eyebrow">Your private inbox</p><h1 class="inbox-display-title">Notifications</h1><p id="inbox-unread-count"></p></div>
-        <div><button id="open-messages" class="inbox-primary" type="button" aria-controls="direct-messages" aria-expanded="false">Messages</button> <button id="mark-all-read" type="button" disabled>Mark all read</button></div>
+        <p id="inbox-unread-count"></p>
+        <div><button id="mark-all-read" type="button" disabled>Mark all read</button></div>
     </div>
     <p id="inbox-status" role="status" aria-live="polite">Checking your inbox…</p>
     <p id="inbox-sign-in" hidden><a href="/login?next=%2Finbox">Sign in to open your inbox</a></p>
@@ -120,9 +130,9 @@
         </aside>
     </div>
 </div>
-    <section id="direct-messages" hidden style="margin-top:24px"><div class="inbox-heading"><div><p class="inbox-eyebrow">Your conversations</p><h1 class="inbox-display-title">Messages</h1><p class="dm-note">Authorized Alysum staff may review conversations.</p></div><div><button id="dm-compose" class="inbox-primary" type="button">Compose message</button> <button id="dm-refresh" type="button">Refresh</button></div></div><div id="dm-status" role="status"></div><div class="dm-layout"><div id="dm-threads"></div><section id="dm-chat" hidden><h2 id="dm-peer"></h2><div id="dm-history"></div><form id="dm-form"><label for="dm-body">Your message</label><textarea id="dm-body" required maxlength="4000" rows="4"></textarea><button class="inbox-primary" type="submit">Send message</button></form></section></div></section>
+    <section id="direct-messages" hidden><div class="inbox-heading"><div><h2 class="inbox-display-title">Conversations</h2><p class="dm-note">Authorized Alysum staff may review conversations.</p></div><div><button id="dm-compose" class="inbox-primary" type="button">+ Compose message</button> <button id="dm-refresh" type="button">Refresh</button></div></div><div id="dm-status" role="status"></div><div class="dm-layout"><div id="dm-threads"></div><section id="dm-chat" hidden><h2 id="dm-peer"></h2><div id="dm-history"></div><form id="dm-form"><label for="dm-body">Your message</label><textarea id="dm-body" required maxlength="4000" rows="4"></textarea><button class="inbox-primary" type="submit">Send message</button></form></section></div></section>
 </main>
 <script type="module" src="/applications/notifications/page-ui/shell.js?v=2"></script>
 <script type="module" src="/applications/notifications/page-ui/page.js?v=2"></script>
-<script type="module" src="/applications/notifications/page-ui/messages-integrated-v6.js"></script>
+<script type="module" src="/applications/notifications/page-ui/messages-integrated-v7.js"></script>
 </body></html>
