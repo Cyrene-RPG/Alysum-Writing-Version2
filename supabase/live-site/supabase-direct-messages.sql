@@ -11,11 +11,10 @@ create table if not exists public.alysum_direct_messages (
 alter table public.alysum_direct_messages enable row level security;
 revoke all on public.alysum_direct_messages from anon, authenticated;
 grant select on public.alysum_direct_messages to authenticated;
-grant insert (sender_id,recipient_id,body) on public.alysum_direct_messages to authenticated;
+revoke insert (sender_id,recipient_id,body) on public.alysum_direct_messages from public,anon,authenticated;
 drop policy if exists "Participants read messages" on public.alysum_direct_messages;
 create policy "Participants read messages" on public.alysum_direct_messages for select to authenticated using (auth.uid()=sender_id or auth.uid()=recipient_id);
 drop policy if exists "Sender creates messages" on public.alysum_direct_messages;
-create policy "Sender creates messages" on public.alysum_direct_messages for insert to authenticated with check (auth.uid()=sender_id and recipient_id<>auth.uid());
 create index if not exists direct_messages_sender_idx on public.alysum_direct_messages(sender_id,created_at desc);
 create index if not exists direct_messages_recipient_idx on public.alysum_direct_messages(recipient_id,created_at desc);
 
@@ -35,7 +34,8 @@ create or replace function public.dm_state(p_peer uuid) returns jsonb language s
 create or replace function public.dm_block(p_peer uuid,p_block boolean) returns void language plpgsql security definer set search_path=pg_catalog,public as $$ begin
 perform pg_advisory_xact_lock(hashtextextended(least(auth.uid(),p_peer)::text||greatest(auth.uid(),p_peer)::text,0));
 if p_block then insert into public.dm_blocks values(auth.uid(),p_peer) on conflict do nothing; else delete from public.dm_blocks where uid=auth.uid() and peer=p_peer; end if; end $$;
-create or replace function public.dm_send(p_peer uuid,p_body text) returns void language plpgsql security definer set search_path=pg_catalog,public as $$ begin
+create or replace function public.dm_send(p_peer uuid,p_body text) returns void language plpgsql security definer set search_path=pg_catalog,public as $ begin
+perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text,1));
 perform pg_advisory_xact_lock(hashtextextended(least(auth.uid(),p_peer)::text||greatest(auth.uid(),p_peer)::text,0));
 if not exists(select 1 from public.dm_consent where uid=auth.uid() and version=1) then raise exception 'Accept communication rules first'; end if;
 if exists(select 1 from public.dm_blocks where (uid=auth.uid() and peer=p_peer) or (uid=p_peer and peer=auth.uid())) then raise exception 'Messaging unavailable for this conversation'; end if;
