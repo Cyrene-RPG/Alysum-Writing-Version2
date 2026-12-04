@@ -17,37 +17,68 @@
     <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css">
     <link rel="stylesheet" href="/site-appearance/css-styles/typography.css">
     <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css">
+    <script src="/site-appearance/js-runtime/body-background-presets-data.js"></script>
+    <script src="/site-appearance/js-runtime/text-ink-data.js"></script>
     <script src="/site-appearance/js-runtime/boot.js"></script>
+    <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
+    <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
+    <link rel="stylesheet" href="/css/site-responsive.css">
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40">
-    <link rel="stylesheet" href="/css/artist/page.css">
+    <link rel="stylesheet" href="/css/artist/page.css?v=private3">
     <title>My art — Alysum</title>
     <meta name="robots" content="noindex, nofollow">
 </head>
-<body>
-<header class="wd-welcome-bar ui-bar"><div class="wd-welcome-inner">
-    <div class="wd-welcome-copy"><h1 class="wd-welcome-title">My art</h1></div>
-    <div id="account-mode-toggle-root"></div>
-</div></header>
-<nav class="wd-nav-wrap ui-bar" aria-label="Artist"><div class="wd-nav">
-    <a href="/artist">My characters</a>
-    <a href="/artist-gallery" class="is-active">My art</a>
-    <a href="/artist-draw">Draw</a>
-    <a href="/art-marketplace">Gallery</a>
-</div></nav>
+<body class="artist-studio-home artist-private-gallery">
+<header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+    <div class="wd-welcome-inner">
+        <div class="wd-pfp-menu" id="welcomePfpMenu">
+            <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
+                <span class="wd-pfp" id="welcomePfp">
+                    <img id="welcomePfpImg" alt="" hidden />
+                    <span class="wd-pfp-initial" id="welcomePfpInitial" aria-hidden="true">A</span>
+                </span>
+            </button>
+            <div class="wd-pfp-dropdown" id="welcomePfpDropdown" role="menu" hidden>
+                <a role="menuitem" href="/library" data-close-pfp-menu>Home</a>
+                <a role="menuitem" href="/overview" data-close-pfp-menu>Profile</a>
+                <a role="menuitem" href="/artist" data-close-pfp-menu>My characters</a>
+                <a role="menuitem" href="/artist-gallery" data-close-pfp-menu>My art</a>
+                <a role="menuitem" href="/artist-draw" data-close-pfp-menu>Draw</a>
+                <a role="menuitem" href="/studio" data-close-pfp-menu>Studio</a>
+                <a role="menuitem" href="/reader" data-close-pfp-menu>Reader</a>
+                <a role="menuitem" href="/settings" data-close-pfp-menu>Settings</a>
+                <button type="button" role="menuitem" class="settings-nav-logout" data-logout-btn data-close-pfp-menu>Log out</button>
+            </div>
+        </div>
+        <div class="wd-welcome-copy">
+            <h1 class="wd-welcome-title" id="welcomeTitle">My art</h1>
+        </div>
+        <div id="account-mode-toggle-root"></div>
+    </div>
+</header>
+<nav class="wd-nav-wrap ui-bar" aria-label="Artist">
+    <div class="wd-nav">
+        <a href="/artist">My characters</a>
+        <a href="/artist-gallery" class="is-active" aria-current="page">My art</a>
+        <a href="/artist-draw">Draw</a>
+        <a href="/art-marketplace">Gallery</a>
+    </div>
+</nav>
 <main class="artist-wrap">
-    <p class="artist-kicker">Everything you have uploaded</p>
-    <div class="artist-head"><h1>My art</h1><a class="artist-link" href="/artist-draw">Draw</a></div>
+    <p class="artist-kicker">Your private collection</p>
+    <div class="artist-head"><h1>Your artwork</h1><span class="artist-count" id="art-count" hidden></span></div>
     <form action="/artist-character" class="artist-folder-tools" id="gallery-add" hidden>
         <label class="artist-field">Add images to<select name="id" id="gallery-character" required></select></label>
         <label class="artist-field">Artwork source<select name="source"><option value="own">My own artwork</option><option value="commission">Commission I bought</option><option value="gift">Gift art</option><option value="trade">Art trade</option><option value="other">Other artist’s work</option></select></label>
         <input type="hidden" name="section" value="upload">
-        <button class="artist-primary">Add images</button>
+        <button class="artist-link artist-primary">Add images</button>
     </form>
-    <p class="artist-status" id="status">Loading…</p>
+    <p class="artist-status" id="status" role="status">Loading…</p>
+    <div class="artist-shelf" id="art-actions" hidden><a class="artist-new" href="/artist-draw"><span class="artist-plus" aria-hidden="true">+</span>New canvas</a><a class="artist-new" href="/artist"><span class="artist-plus" aria-hidden="true">↑</span>Add character art</a></div>
     <div class="artist-grid" id="grid"></div>
         <section id="credited-section" hidden><h2>Art by other artists</h2><div class="artist-grid" id="credited-grid"></div></section>
 </main>
 <script type="module" src="/js/artist/shell.js"></script>
-<script type="module" src="/js/artist/gallery.js"></script>
+<script type="module" src="/js/artist/gallery.js?v=private3"></script>
 </body>
 </html>

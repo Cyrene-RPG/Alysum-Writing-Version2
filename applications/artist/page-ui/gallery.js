@@ -38,7 +38,12 @@ function paint(rows) {
         }
         (byOtherArtist(art) ? credited : grid).append(tile);
     }
-    status.textContent = rows.length ? "" : "No images yet. Draw one, or add one from a character.";
+    status.textContent = rows.length ? "" : "Start your collection by drawing or adding character artwork.";
+    status.hidden = Boolean(rows.length);
+    const count = document.getElementById("art-count");
+    count.textContent = `${rows.length} ${rows.length === 1 ? "image" : "images"}`;
+    count.hidden = false;
+    document.getElementById("art-actions").hidden = false;
 }
 
 async function boot() {

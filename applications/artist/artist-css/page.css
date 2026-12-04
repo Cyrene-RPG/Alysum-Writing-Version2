@@ -424,3 +424,12 @@ a.artist-primary {
 .artist-studio-home .artist-stat { padding:12px 8px; min-width:0; }
 .artist-studio-home .artist-stat span { overflow-wrap:anywhere; }
 @media(max-width:720px){ .artist-studio-home .artist-wrap { width:calc(100% - 24px); margin-top:28px; } .artist-studio-home .artist-shelf,.artist-studio-home .artist-folders { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .artist-studio-home .artist-studio-settings { padding:14px; } }
+
+.artist-private-gallery .artist-head { flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:12px; }
+.artist-private-gallery .artist-head h1 { flex-basis:100%; font-size:clamp(30px,5vw,44px); text-transform:uppercase; }
+.artist-private-gallery .artist-status { font-family:inherit; text-transform:none; letter-spacing:normal; font-size:14px; line-height:1.5; }
+.artist-private-gallery .artist-grid { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+.artist-private-gallery .artist-shot { display:block; aspect-ratio:5/7; }
+.artist-private-gallery #credited-section { margin-top:28px; }
+.artist-private-gallery #credited-section h2 { font-family:"Cormorant Garamond",Georgia,serif; font-size:28px; }
+@media(max-width:720px){.artist-private-gallery .artist-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
