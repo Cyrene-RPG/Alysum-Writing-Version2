@@ -23,6 +23,7 @@ function detectActivePage() {
     if (key === "studio") return "studio";
     if (key === "editor") return "editor";
     if (key === "word-wars-lobby" || key === "word-wars") return "word-wars";
+    if (key === "art-marketplace") return "art-gallery";
     if (key === "library") return "library";
     if (key === "updates") return "updates";
     if (key === "index" || key === "") return "index";
@@ -60,6 +61,7 @@ function renderNavHtml(active) {
                 <a href="${navHref("/studio")}"${activeClass("studio", active)}>Studio</a>
                 <a href="${navHref("/word-wars-lobby")}"${activeClass("word-wars", active)}>Word Wars</a>
                 <a href="${navHref("/library")}"${activeClass("library", active)}>Library</a>
+                <a href="/art-marketplace"${activeClass("art-gallery", active)}>Art Gallery</a>
                 <a href="${navHref("/updates")}"${activeClass("updates", active)}>What’s New</a>
             </div>
         </nav>
@@ -84,6 +86,8 @@ export function mountWorkspaceNav(options = {}) {
 export function initWorkspaceNav() {
     const navWrap = document.querySelector(".wd-nav-wrap");
     if (!navWrap) return null;
+    const nav = navWrap.querySelector(".wd-nav");
+    if (nav && !nav.querySelector('a[href="/art-marketplace"]')) { const a=document.createElement("a"); a.href="/art-marketplace"; a.textContent="Art Gallery"; nav.insertBefore(a,nav.querySelector('a[href="/updates"]')); }
     wireLogoutButtons(document);
     initWelcomePfpMenu();
     initAppearanceLoadoutMenu({ openRoadmap });

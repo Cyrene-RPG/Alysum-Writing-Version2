@@ -108,6 +108,8 @@ export function applyModeChrome(options = {}) {
         return isReaderUiMode();
     }
 
+    const nav=writerNav.querySelector(".wd-nav");
+    if(nav && !nav.querySelector('a[href="/art-marketplace"]')){const a=document.createElement("a");a.href="/art-marketplace";a.textContent="Art Gallery";nav.insertBefore(a,nav.querySelector('a[href="/updates"]'));}
     const readerMode = isReaderUiMode();
     const readerIcons = ensureReaderIcons(writerNav);
     writerNav.hidden = readerMode;
