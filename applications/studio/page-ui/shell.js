@@ -115,7 +115,7 @@ export function initWorkspaceShell({ lead, accent, title, subtitle, name, imageU
     void resolveStudioSession(supabase)
         .then((session) =>
             mountAccountModeToggleForSession(supabase, session, {
-                side: getUiMode() === "library" ? "reader" : "studio",
+                side: getUiMode() === "library" ? "reader" : getUiMode() === "artist" && location.pathname === "/art-marketplace" ? "artist" : "studio",
             })
         )
         .catch(() => {});

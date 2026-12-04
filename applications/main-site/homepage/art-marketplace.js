@@ -9,6 +9,10 @@ async function initGalleryShell(){
  initWorkspaceShell(opts);
  const session=await resolveStudioSession(supabase);
  const guest=session.mode==="none";
+ const {getUiMode}=await import("/core/account/mode.js");
+ const mode=getUiMode();
+ if(!guest && mode==="artist"){document.querySelector("#writerLibraryNav .wd-nav").innerHTML=`<a href="/artist">My characters</a><a href="/artist-gallery">My art</a><a href="/artist-draw">Draw</a><a href="/art-marketplace" class="is-active" aria-current="page">Gallery</a>`;}
+ else if(!guest && mode==="library"){const {readerNavHtml}=await import("/applications/reader/page-ui/chrome.js");document.getElementById("writerLibraryNav").innerHTML=readerNavHtml("art");}
  document.getElementById("artGuestLogin").hidden=!guest;
  for(const el of document.querySelectorAll("#welcomePfpDropdown [data-logout-btn],#welcomePfpDropdown a[href='/overview'],#welcomePfpDropdown a[href='/settings']"))el.hidden=guest;
  if(!guest){const p=peekWorkspaceProfile(session);initWorkspaceShell({...opts,name:p.name,imageUrl:p.imageUrl});const loaded=await loadWorkspaceProfile(supabase,session); let avatar=loaded.imageUrl||p.imageUrl; let name=loaded.name||p.name; if(session.mode==="cloud"){const {data,error}=await supabase.from("users").select("display_name,username,profile_image_url").eq("id",session.user.id).maybeSingle();if(!error&&data){avatar=data.profile_image_url||"";name=data.display_name||data.username||name;}} initWorkspaceShell({...opts,name,imageUrl:avatar});}
