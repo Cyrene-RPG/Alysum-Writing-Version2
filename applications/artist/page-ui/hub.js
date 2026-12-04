@@ -134,6 +134,11 @@ function mountShelf(userId, characters, folders, settings) {
             $("artist-create").showModal();
         };
         shelf.append(create);
+        const draw = document.createElement("a");
+        draw.className = "artist-new";
+        draw.href = "/artist-draw";
+        draw.innerHTML = `<span class="artist-plus" aria-hidden="true">+</span><span>New canvas</span>`;
+        shelf.append(draw);
         let count = 0;
         for (const character of characters) {
             const folderId = hasFolder(character.folderId) ? character.folderId : "";

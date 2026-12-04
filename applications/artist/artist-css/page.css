@@ -406,3 +406,21 @@ a.artist-primary {
 .artist-gallery-cover .artist-shot { aspect-ratio: auto; }
 .artist-gallery-cover .artist-shot img { max-height: 60vh; object-fit: contain; }
 #form .artist-actions { flex-wrap: wrap; }
+
+/* Art Studio dashboard: match the writing workspace's portrait creation tiles. */
+.artist-studio-home .artist-wrap { width:min(1380px,calc(100% - 32px)); margin:32px auto 56px; }
+.artist-studio-home #artist-hub > .artist-head { flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:12px; margin:12px 0 20px; }
+.artist-studio-home #artist-hub > .artist-head h1 { flex-basis:100%; font-size:clamp(30px,5vw,44px); text-transform:uppercase; line-height:1.05; }
+.artist-studio-home .artist-kicker { margin-top:0; }
+.artist-studio-home .artist-shelf { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+.artist-studio-home .artist-shelf .artist-new,.artist-studio-home .artist-shelf .artist-card { height:auto; aspect-ratio: 5 / 7; min-width:0; border-radius:10px; }
+.artist-studio-home .artist-shelf .artist-new { border:1.5px dashed color-mix(in srgb,var(--text) 38%,transparent); font-size:15px; }
+.artist-studio-home .artist-plus { width:30px; height:30px; }
+.artist-studio-home .artist-folder-tools { align-items:end; margin-bottom:12px; }
+.artist-studio-home .artist-folder-tools .artist-field { margin:0; }
+.artist-studio-home .artist-folders { grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); }
+.artist-studio-home .artist-studio-settings { margin-top:28px; padding:20px; border:1px solid var(--border); border-radius:14px; }
+.artist-studio-home .artist-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.artist-studio-home .artist-stat { padding:12px 8px; min-width:0; }
+.artist-studio-home .artist-stat span { overflow-wrap:anywhere; }
+@media(max-width:720px){ .artist-studio-home .artist-wrap { width:calc(100% - 24px); margin-top:28px; } .artist-studio-home .artist-shelf,.artist-studio-home .artist-folders { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .artist-studio-home .artist-studio-settings { padding:14px; } }

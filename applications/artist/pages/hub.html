@@ -24,11 +24,11 @@
     <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
     <link rel="stylesheet" href="/css/site-responsive.css">
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40">
-    <link rel="stylesheet" href="/css/artist/page.css">
+    <link rel="stylesheet" href="/css/artist/page.css?v=studio2">
     <title>My characters — Alysum</title>
     <meta name="robots" content="noindex, nofollow">
 </head>
-<body>
+<body class="artist-studio-home">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
     <div class="wd-welcome-inner">
@@ -52,7 +52,7 @@
             </div>
         </div>
         <div class="wd-welcome-copy">
-            <h1 class="wd-welcome-title" id="welcomeTitle">Artist</h1>
+            <h1 class="wd-welcome-title" id="welcomeTitle">Art Studio</h1>
         </div>
         <div id="account-mode-toggle-root"></div>
     </div>
@@ -75,7 +75,7 @@
     <section id="artist-hub" hidden>
         <p class="artist-kicker" id="artist-focus-label">Roster</p>
         <div class="artist-head">
-            <h1>My characters</h1>
+            <h1>Your characters</h1>
             <span class="artist-count" id="artist-count">0</span>
             <button type="button" class="artist-link" id="artist-change-focus">Change focus</button>
         </div>
@@ -89,7 +89,7 @@
         <div class="artist-shelf" id="artist-shelf"></div>
         <p class="artist-status" id="artist-status" role="status"></p>
         <div class="artist-stats" id="artist-stats"></div>
-        <section>
+        <section class="artist-studio-settings">
             <p class="artist-kicker">Public page</p>
             <div class="artist-head"><h1>About you</h1><a class="artist-link" id="artist-public-link" href="/artist-profile">View</a></div>
             <form id="showcase-form">
@@ -104,7 +104,7 @@
             </label>
             <div class="artist-actions"><button type="button" class="artist-primary" id="artist-save-bio">Save bio</button></div>
         </section>
-        <section>
+        <section class="artist-studio-settings">
             <p class="artist-kicker">Public gallery</p>
             <div class="artist-head"><h1>Commissions</h1><a class="artist-link" id="artist-shop-link" href="/artist-shop">View gallery</a></div>
             <p class="artist-status">People pay on your Ko-fi, VGen, or other page. Alysum does not take payment. Characters and images join this gallery only when you list them.</p>
@@ -151,6 +151,6 @@
     </form>
 </dialog>
 <script type="module" src="/js/artist/shell.js"></script>
-<script type="module" src="/js/artist/hub.js"></script>
+<script type="module" src="/js/artist/hub.js?v=studio2"></script>
 </body>
 </html>
