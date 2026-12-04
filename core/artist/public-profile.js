@@ -5,7 +5,7 @@ export async function findUserByHandle(supabase, username) {
     if (!handle) return null;
     const { data, error } = await supabase
         .from("users")
-        .select("id, username, display_name, profile_image_url, artist_bio, artist_focus, account_type")
+        .select("id, username, display_name, profile_image_url, artist_bio, artist_showcase, artist_focus, account_type")
         .ilike("username", handle)
         .maybeSingle();
     if (error) throw error;
@@ -16,6 +16,7 @@ export async function findUserByHandle(supabase, username) {
         displayName: data.display_name || data.username || "Artist",
         imageUrl: data.profile_image_url || "",
         artistBio: data.artist_bio || "",
+        showcase: data.artist_showcase || {},
         artistFocus: data.artist_focus || null,
     };
 }
@@ -25,7 +26,7 @@ export async function findUserById(supabase, userId) {
     if (!id) return null;
     const { data, error } = await supabase
         .from("users")
-        .select("id, username, display_name, profile_image_url, artist_bio, artist_focus")
+        .select("id, username, display_name, profile_image_url, artist_bio, artist_showcase, artist_focus")
         .eq("id", id)
         .maybeSingle();
     if (error) throw error;
@@ -36,6 +37,7 @@ export async function findUserById(supabase, userId) {
         displayName: data.display_name || data.username || "Artist",
         imageUrl: data.profile_image_url || "",
         artistBio: data.artist_bio || "",
+        showcase: data.artist_showcase || {},
         artistFocus: data.artist_focus || null,
     };
 }

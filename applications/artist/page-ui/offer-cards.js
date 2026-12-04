@@ -39,6 +39,15 @@ export function paintOfferCard(listing) {
         summary.textContent = listing.summary;
         card.append(summary);
     }
+    if (listing.terms) {
+        const terms = document.createElement("details");
+        const label = document.createElement("summary");
+        label.textContent = "Adoption or sale terms";
+        const copy = document.createElement("p");
+        copy.textContent = listing.terms;
+        terms.append(label, copy);
+        card.append(terms);
+    }
     if (listing.status === "available" && listing.checkoutUrl) {
         const action = document.createElement("a");
         action.className = "artist-primary";

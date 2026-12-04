@@ -37,6 +37,11 @@
 <main class="artist-wrap">
     <p class="artist-kicker">Everything you have uploaded</p>
     <div class="artist-head"><h1>My art</h1><a class="artist-link" href="/artist-draw">Draw</a></div>
+    <form action="/artist-character" class="artist-folder-tools" id="gallery-add" hidden>
+        <label class="artist-field">Add images to<select name="id" id="gallery-character" required></select></label>
+        <input type="hidden" name="section" value="upload">
+        <button class="artist-primary">Add images</button>
+    </form>
     <p class="artist-status" id="status">Loading…</p>
     <div class="artist-grid" id="grid"></div>
 </main>

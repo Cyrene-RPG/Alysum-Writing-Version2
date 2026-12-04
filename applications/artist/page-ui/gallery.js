@@ -3,6 +3,8 @@ import { resolveStudioSession } from "/core/desktop/studio-session.js";
 import { goToLogin } from "/core/desktop/app.js";
 import { listArtworks } from "@alysum/artist/artwork-store.js";
 
+import { listMyCharacters } from "@alysum/artist/character-store.js";
+
 const status = document.getElementById("status");
 const grid = document.getElementById("grid");
 
@@ -11,7 +13,9 @@ function paint(rows) {
     for (const art of rows) {
         const figure = document.createElement("a");
         figure.className = "artist-shot";
-        figure.href = art.characterId ? `/artist-character?id=${encodeURIComponent(art.characterId)}` : "/artist";
+        const characterId = art.characterId || art.tags[0];
+        figure.href = characterId ? `/artist-character?id=${encodeURIComponent(characterId)}` : art.publicUrl;
+        figure.setAttribute("aria-label", art.caption || "Open image");
         if (art.publicUrl) {
             const img = document.createElement("img");
             img.src = art.publicUrl;
@@ -30,7 +34,13 @@ async function boot() {
         return;
     }
     try {
-        paint(await listArtworks(supabase, session.user.id));
+        const [characters, artworks] = await Promise.all([
+            listMyCharacters(supabase, session.user.id), listArtworks(supabase, session.user.id),
+        ]);
+        const picker = document.getElementById("gallery-character");
+        for (const character of characters) picker.add(new Option(character.displayName, character.id));
+        document.getElementById("gallery-add").hidden = !characters.length;
+        paint(artworks);
     } catch (error) {
         status.textContent = error.message || "Could not load the gallery.";
     }

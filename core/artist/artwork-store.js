@@ -6,6 +6,10 @@ function mapArtwork(row) {
         ownerId: row.owner_id,
         id: row.id,
         characterId: row.character_id || null,
+        credit: row.artist_credit || "",
+        category: row.category || "finished",
+        position: row.gallery_position || 0,
+        tags: (row.artist_artwork_tags || []).map(tag => tag.character_id),
         storagePath: row.storage_path || "",
         publicUrl: row.public_url || "",
         caption: row.caption || "",
@@ -19,24 +23,24 @@ function mapArtwork(row) {
     };
 }
 
-export async function listArtworks(supabase, ownerId, characterId = "") {
-    let query = supabase.from("artist_artworks").select("*").eq("owner_id", ownerId);
-    if (characterId) query = query.eq("character_id", characterId);
+async function readArtworks(supabase, ownerId, characterId, publicOnly) {
+    const source = characterId
+        ? supabase.rpc("artist_character_images", { artist: ownerId, character_key: characterId })
+        : supabase.from("artist_artworks");
+    const columns = publicOnly ? "*" : "*, artist_artwork_tags(character_id)";
+    let query = source.select(columns).eq("owner_id", ownerId);
+    if (publicOnly) query = query.eq("visibility", "public").not("protection_declared", "is", null);
     const { data, error } = await query.order("created_at", { ascending: false });
     if (error) throw error;
     return (data || []).map(mapArtwork).filter(Boolean);
 }
 
-export async function listPublicArtworks(supabase, ownerId, characterId = "") {
-    let query = supabase
-        .from("artist_artworks")
-        .select("*")
-        .eq("owner_id", ownerId)
-        .eq("visibility", "public");
-    if (characterId) query = query.eq("character_id", characterId);
-    const { data, error } = await query.order("created_at", { ascending: false });
-    if (error) throw error;
-    return (data || []).map(mapArtwork).filter(Boolean);
+export function listArtworks(supabase, ownerId, characterId = "") {
+    return readArtworks(supabase, ownerId, characterId, false);
+}
+
+export function listPublicArtworks(supabase, ownerId, characterId = "") {
+    return readArtworks(supabase, ownerId, characterId, true);
 }
 
 export async function addArtwork(supabase, ownerId, input) {
@@ -45,10 +49,12 @@ export async function addArtwork(supabase, ownerId, input) {
     if (visibility === "public" && !protection) {
         throw new Error("Public images must be a Glaze and/or Nightshade export. Check the protection box first.");
     }
-    const id = `art_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+    const id = input.id || `art_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
     const row = {
         owner_id: ownerId,
         id,
+        artist_credit: String(input.credit || "").slice(0, 200),
+        category: input.category || "finished",
         character_id: input.characterId || null,
         storage_path: input.storagePath || "",
         public_url: input.publicUrl || "",
@@ -59,6 +65,11 @@ export async function addArtwork(supabase, ownerId, input) {
         ...offerPatch(input, { allowAdopt: false }),
     };
     const { data, error } = await supabase.from("artist_artworks").insert(row).select("*").single();
+    if (error?.code === "23505" && input.id) {
+        const existing = await supabase.from("artist_artworks").select("*")
+            .eq("owner_id", ownerId).eq("id", id).eq("storage_path", row.storage_path).maybeSingle();
+        if (existing.data) return mapArtwork(existing.data);
+    }
     if (error) rethrowGallery(error);
     return mapArtwork(data);
 }

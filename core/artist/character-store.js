@@ -29,7 +29,7 @@ export async function listMyCharacters(supabase, ownerId) {
 
 export async function listCharacterFolders(supabase, ownerId) {
     const { data, error } = await supabase.from("artist_character_folders")
-        .select("id, name").eq("owner_id", ownerId).order("name");
+        .select("id, name, cover_character_id").eq("owner_id", ownerId).order("name");
     if (error) throw error;
     return data || [];
 }
@@ -38,7 +38,7 @@ export async function createCharacterFolder(supabase, ownerId, rawName) {
     const name = String(rawName ?? "").trim();
     if (!name || name.length > 80) throw new Error("Enter a folder name between 1 and 80 characters.");
     const { data, error } = await supabase.from("artist_character_folders")
-        .insert({ owner_id: ownerId, name }).select("id, name").single();
+        .insert({ owner_id: ownerId, name }).select("id, name, cover_character_id").single();
     if (error?.code === "23505") throw new Error("You already have a folder with that name.");
     if (error) throw error;
     return data;
@@ -100,7 +100,7 @@ export async function fetchArtistHubProfile(supabase, userId) {
     if (!supabase || !id) return { artistFocus: null, artistHubReady: false };
     const { data, error } = await supabase
         .from("users")
-        .select("artist_focus, artist_hub_ready, account_type, username, display_name, profile_image_url, artist_bio")
+        .select("artist_focus, artist_hub_ready, account_type, username, display_name, profile_image_url, artist_bio, artist_showcase")
         .eq("id", id)
         .maybeSingle();
     if (error) {
@@ -110,6 +110,7 @@ export async function fetchArtistHubProfile(supabase, userId) {
         throw error;
     }
     return {
+        showcase: data?.artist_showcase || {},
         artistFocus: data?.artist_focus ?? null,
         artistHubReady: Boolean(data?.artist_hub_ready),
         accountType: data?.account_type ?? null,
@@ -147,6 +148,7 @@ export async function updateCharacter(supabase, ownerId, characterId, patch) {
         row.slug = slugifyCharacterName(name);
     }
     if (patch.folderId !== undefined) row.folder_id = patch.folderId;
+    if (patch.sortKey != null) row.sort_key = patch.sortKey;
     if (patch.kind != null) row.kind = patch.kind;
     if (patch.tradePolicy != null) row.trade_policy = patch.tradePolicy;
     if (patch.termsText != null) row.terms_text = String(patch.termsText).slice(0, 8000);

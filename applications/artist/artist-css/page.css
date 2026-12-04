@@ -388,3 +388,21 @@ a.artist-primary {
 .artist-filed-card { display: grid; gap: 8px; min-width: 0; }
 .artist-filed-card .artist-field { min-width: 0; margin: 0; }
 .artist-filed-card select { max-width: 100%; }
+
+.artist-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
+.artist-folders:not(:empty), #showcase-form { margin-bottom: 24px; }
+.artist-folder-tile { display: flex; flex-direction: column; align-items: start; justify-content: end;
+  text-align: left; overflow: hidden; overflow-wrap: anywhere; gap: 4px; padding: 12px; min-height: 100px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--alysum-ui-panel); color: inherit; cursor: pointer; }
+.artist-folder-tile img { width: 100%; height: 88px; object-fit: cover; border-radius: 5px; }
+.artist-field[hidden], .artist-wrap [hidden] { display: none; }
+.artist-palette { display: flex; flex-wrap: wrap; gap: 12px; }
+.artist-swatch { display: inline-flex; align-items: center; gap: 5px; }
+.artist-swatch i { width: 1.4em; height: 1.4em; border: 1px solid var(--border); border-radius: 50%; }
+.artist-reference img { display: block; max-width: 100%; height: auto; }
+.artist-art-caption { margin: 4px 0 16px; overflow-wrap: anywhere; }
+
+.artist-gallery-cover { grid-column: 1 / -1; }
+.artist-gallery-cover .artist-shot { aspect-ratio: auto; }
+.artist-gallery-cover .artist-shot img { max-height: 60vh; object-fit: contain; }
+#form .artist-actions { flex-wrap: wrap; }

@@ -7,6 +7,8 @@ import { portraitIsProtected } from "@alysum/artist/offers.js";
 import { paintOfferGrid } from "./offer-cards.js";
 import { useOwnerNav } from "./pfp.js";
 
+import { availability, curatedRoster } from "@alysum/artist/showcase.js";
+
 const params = new URLSearchParams(location.search);
 const status = document.getElementById("status");
 
@@ -43,7 +45,13 @@ function paint(user, characters, gallery, mine) {
     paintOfferGrid(document.getElementById("shop"), preview);
     const shelf = document.getElementById("shelf");
     shelf.replaceChildren();
-    for (const character of characters) {
+    const settings = user.showcase || {};
+    if (settings.first === "offers") document.getElementById("characters").before(listed);
+    const collection = document.getElementById("collection");
+    const collectionGrid = document.getElementById("collection-grid");
+    document.getElementById("collection-name").textContent = settings.title || "Featured collection";
+    collectionGrid.replaceChildren();
+    for (const character of curatedRoster(characters, settings)) {
         const link = document.createElement("a");
         const showArt = Boolean(character.portraitUrl) && portraitIsProtected(character);
         link.className = "artist-card" + (showArt ? " has-art" : "");
@@ -57,10 +65,14 @@ function paint(user, characters, gallery, mine) {
         const title = document.createElement("h2");
         title.textContent = character.displayName;
         const meta = document.createElement("p");
-        meta.textContent = character.summary || character.kind;
+        meta.textContent = [character.id === settings.pin ? "Pinned" : "", character.summary || character.kind,
+            availability(character), character.priceLabel].filter(Boolean).join(" · ");
         link.append(title, meta);
         shelf.append(link);
+        if (settings.folder && character.folderId === settings.folder) collectionGrid.append(link.cloneNode(true));
     }
+    collection.hidden = !collectionGrid.childElementCount;
+    if (settings.first === "offers") listed.after(collection);
     if (!characters.length) {
         const empty = document.createElement("p");
         empty.className = "artist-empty-card";

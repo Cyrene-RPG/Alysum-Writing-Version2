@@ -19,6 +19,8 @@ import { listArtworks } from "@alysum/artist/artwork-store.js";
 import { publicArtistUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
 import { fetchCommissionSettings, saveCommissionSettings } from "@alysum/artist/shop.js";
 
+import { availability } from "@alysum/artist/showcase.js";
+
 const $ = (id) => document.getElementById(id);
 
 function kindLabel(id) {
@@ -43,7 +45,7 @@ function card(character) {
         : character.offerKind === "buy"
             ? "For sale"
             : "";
-    meta.textContent = [kindLabel(character.kind), character.visibility, offer].filter(Boolean).join(" · ");
+    meta.textContent = [kindLabel(character.kind), character.visibility, offer, availability(character), character.priceLabel].filter(Boolean).join(" · ");
     link.append(title, meta);
     return link;
 }
@@ -56,7 +58,7 @@ function fillFolderSelect(select, folders, value, filter = false) {
     select.value = value;
 }
 
-function mountShelf(userId, characters, folders) {
+function mountShelf(userId, characters, folders, settings) {
     const shelf = $("artist-shelf");
     const filter = $("artist-folder-filter");
     const choices = folders || [];
@@ -71,6 +73,56 @@ function mountShelf(userId, characters, folders) {
     function render() {
         remove.hidden = !hasFolder(filter.value);
         remove.disabled = deleting;
+        const selected = choices.find(folder => folder.id === filter.value);
+        $("folder-cover-field").hidden = !selected;
+        const tiles = $("folder-tiles");
+        tiles.replaceChildren();
+        if (selected) {
+            const cover = $("folder-cover");
+            cover.replaceChildren(new Option("Automatic", ""));
+            for (const item of characters.filter(c => c.folderId === selected.id && c.portraitUrl)) {
+                cover.add(new Option(item.displayName, item.id));
+            }
+            cover.value = selected.cover_character_id || "";
+            cover.onchange = async () => {
+                const value = cover.value || null;
+                cover.disabled = true;
+                try {
+                    const { error } = await supabase.from("artist_character_folders").update({ cover_character_id: value })
+                        .eq("owner_id", userId).eq("id", selected.id).select("id").single();
+                    if (error) throw error;
+                    selected.cover_character_id = value;
+                } catch (error) {
+                    $("artist-status").textContent = error.message || "Could not save cover.";
+                } finally { cover.disabled = false; render(); }
+            };
+        } else if (filter.value === "*") {
+            for (const folder of choices) {
+                const members = characters.filter(c => c.folderId === folder.id);
+                const cover = members.find(c => c.id === folder.cover_character_id && c.portraitUrl) || members.find(c => c.portraitUrl);
+                const tile = document.createElement("button");
+                tile.type = "button";
+                tile.className = "artist-folder-tile";
+                if (cover) {
+                    const img = document.createElement("img");
+                    img.src = cover.portraitUrl;
+                    img.alt = "";
+                    tile.append(img);
+                }
+                const title = document.createElement("strong");
+                title.textContent = folder.name;
+                const count = document.createElement("small");
+                count.textContent = `${members.length} character${members.length === 1 ? "" : "s"}`;
+                tile.append(title, count);
+                tile.onclick = () => { filter.value = folder.id; render(); filter.focus(); };
+                tiles.append(tile);
+            }
+        }
+        const featured = $("showcase-folder");
+        const previous = featured.options.length ? featured.value : settings.folder;
+        featured.replaceChildren(new Option("None", ""));
+        for (const folder of choices) featured.add(new Option(folder.name, folder.id));
+        featured.value = previous || "";
         shelf.replaceChildren();
         const create = document.createElement("button");
         create.type = "button";
@@ -220,7 +272,21 @@ async function showHub(userId, profile) {
             return null;
         }),
     ]);
-    mountShelf(userId, characters, folders);
+    const settings = profile.showcase || {};
+    const pin = $("showcase-pin");
+    pin.replaceChildren(new Option("None", ""));
+    for (const character of characters.filter(c => c.visibility === "public")) pin.add(new Option(character.displayName, character.id));
+    pin.value = settings.pin || "";
+    $("showcase-title").value = settings.title || "";
+    $("showcase-first").value = settings.first || "cast";
+    $("showcase-form").onsubmit = async event => {
+        event.preventDefault();
+        const artist_showcase = { pin: pin.value, folder: $("showcase-folder").value,
+            title: $("showcase-title").value.trim(), first: $("showcase-first").value };
+        const { error } = await supabase.from("users").update({ artist_showcase }).eq("id", userId);
+        $("artist-status").textContent = error ? error.message : "Profile layout saved.";
+    };
+    mountShelf(userId, characters, folders, settings);
     paintStats(characters, artworks);
 }
 

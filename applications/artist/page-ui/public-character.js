@@ -1,10 +1,12 @@
 import { supabase } from "/core/authentication/client.js";
 import { resolveStudioSession } from "/core/desktop/studio-session.js";
 import { listPublicArtworks } from "@alysum/artist/artwork-store.js";
-import { findUserByHandle, getPublicCharacter, publicArtistUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
+import { findUserByHandle, findUserById, getPublicCharacter, publicArtistUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
 import { TRADE_POLICIES } from "@alysum/artist/constants.js";
 import { characterListing, offerActionLabel } from "@alysum/artist/offers.js";
 import { useOwnerNav } from "./pfp.js";
+
+import { artCategories, availability, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
 
 const params = new URLSearchParams(location.search);
 const status = document.getElementById("status");
@@ -42,6 +44,63 @@ async function boot() {
     resolveStudioSession(supabase).then((session) => {
         useOwnerNav(session?.user?.id === user.id);
     }).catch(() => {});
+    const reference = character.fields?.reference || {};
+    const artworks = galleryOrder(await listPublicArtworks(supabase, user.id, character.id), character.fields?.galleryCoverId);
+    if (params.get("view") === "reference") {
+        if (!reference.enabled) {
+            status.textContent = "This drawing reference is unavailable.";
+            return;
+        }
+        const panel = document.getElementById("drawing-reference");
+        const sheet = artworks.find(art => art.id === reference.sheet);
+        if (sheet?.publicUrl) {
+            const image = document.createElement("img");
+            image.src = sheet.publicUrl;
+            image.alt = sheet.caption || `${character.displayName} reference sheet`;
+            panel.append(image);
+            if (sheet.credit) {
+                const credit = document.createElement("p");
+                credit.textContent = `Sheet by ${sheet.credit}`;
+                panel.append(credit);
+            }
+        }
+        const colors = document.createElement("div");
+        colors.className = "artist-palette";
+        for (const color of paletteColors((reference.palette || []).join(" "))) {
+            const chip = document.createElement("span");
+            chip.className = "artist-swatch";
+            const swatch = document.createElement("i");
+            swatch.style.backgroundColor = color;
+            chip.append(swatch, color);
+            colors.append(chip);
+        }
+        panel.append(colors);
+        for (const text of [reference.notes, reference.credit && `Credits: ${reference.credit}`]) {
+            if (!text) continue;
+            const line = document.createElement("p");
+            line.className = "artist-prose";
+            line.textContent = text;
+            panel.append(line);
+        }
+        panel.hidden = false;
+        status.hidden = true;
+        return;
+    }
+    if (reference.enabled) {
+        const link = document.getElementById("ref-link");
+        const url = new URL(location.href);
+        url.searchParams.set("view", "reference");
+        link.href = url.href;
+        link.hidden = false;
+    }
+    const designer = character.creatorId === user.id ? user : await findUserById(supabase, character.creatorId);
+    const byline = document.getElementById("designer");
+    if (designer) {
+        const credit = document.createElement("a");
+        credit.href = publicArtistUrl(designer.username);
+        credit.textContent = designer.displayName;
+        byline.append("Original designer: ", credit);
+    }
     document.getElementById("summary").textContent = character.summary || "";
     const fields = character.fields || {};
     document.getElementById("body").textContent =
@@ -55,6 +114,9 @@ async function boot() {
     const offer = document.getElementById("offer");
     offer.replaceChildren();
     const listing = characterListing(character);
+    if (!listing && availability(character) === "Claimed") {
+        offer.textContent = ["Claimed", character.priceLabel].filter(Boolean).join(" · ");
+    }
     if (listing) {
         const line = document.createElement("p");
         line.className = "artist-status";
@@ -85,7 +147,7 @@ async function boot() {
         img.alt = "";
         portrait.append(img);
     }
-    const artworks = await listPublicArtworks(supabase, user.id, character.id);
+
     const grid = document.getElementById("grid");
     for (const art of artworks) {
         if (!art.publicUrl) continue;
@@ -95,7 +157,13 @@ async function boot() {
         img.src = art.publicUrl;
         img.alt = art.caption || character.displayName;
         figure.append(img);
-        grid.append(figure);
+        const wrapper = document.createElement("div");
+        const caption = document.createElement("p");
+        caption.className = "artist-art-caption";
+        caption.textContent = [artCategories[art.category], art.caption, art.credit && `By ${art.credit}`].filter(Boolean).join(" · ");
+        if (art.id === character.fields.galleryCoverId) wrapper.className = "artist-gallery-cover";
+        wrapper.append(figure, caption);
+        grid.append(wrapper);
     }
     document.getElementById("sheet").hidden = false;
     status.hidden = true;

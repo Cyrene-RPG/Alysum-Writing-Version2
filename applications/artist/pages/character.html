@@ -83,7 +83,7 @@
                     <select name="offerStatus">
                         <option value="available">Available</option>
                         <option value="pending">On hold</option>
-                        <option value="closed">Taken — hide from the gallery</option>
+                        <option value="closed">Claimed — hide from the gallery</option>
                     </select>
                 </label>
                 <label class="artist-field">Price<input name="priceLabel" maxlength="80" placeholder="40 USD, or offers"></label>
@@ -92,6 +92,17 @@
                 <label class="artist-field">Overview<textarea name="overview"></textarea></label>
                 <label class="artist-field">Design notes<textarea name="design"></textarea></label>
                 <label class="artist-field">Personality<textarea name="personality"></textarea></label>
+                <label class="artist-field">Profile display order<input type="number" min="0" max="99999" name="sortKey"></label>
+                <label class="artist-field">Gallery cover<select id="gallery-cover"></select></label>
+                <fieldset><legend>Shareable drawing reference</legend>
+                    <label class="artist-check"><input type="checkbox" name="refEnabled"> Publish a reference page when this character is public</label>
+                    <label class="artist-field">Reference sheet<select id="ref-sheet"></select></label>
+                    <label class="artist-field">Palette (hex colors)<input name="refPalette" maxlength="160" placeholder="#AC563D, #F8D4A9"></label>
+                    <label class="artist-field">Notes to share<textarea name="refNotes" maxlength="4000"></textarea></label>
+                    <label class="artist-field">Credits to share<input name="refCredit" maxlength="200"></label>
+                    <a class="artist-link" id="ref-link" hidden>Open reference page</a>
+                    <button type="button" id="ref-copy" hidden>Copy reference link</button>
+                </fieldset>
                 <label class="artist-field">History<textarea name="history"></textarea></label>
                 <div class="artist-actions">
                     <button type="button" id="remove">Delete</button>
@@ -105,8 +116,8 @@
         <p class="artist-kicker">On this character</p>
         <h2 class="artist-head" style="margin-top:8px">Images</h2>
         <p class="artist-status">Public images must be your own Glaze and/or Nightshade export. Alysum does not run protection for you.</p>
-        <label class="artist-field">Add image<input type="file" id="art-file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-        <label class="artist-field">Caption<input id="art-caption" maxlength="2000"></label>
+        <label class="artist-field">Add images<input multiple type="file" id="art-file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <div id="upload-queue"></div>
         <label class="artist-field">Image visibility
             <select id="art-visibility"><option value="private">Private</option><option value="public">Public</option></select>
         </label>
@@ -118,11 +129,11 @@
             <select id="art-offer"><option value="none">Not for sale</option><option value="buy">For sale on your gallery</option></select>
         </label>
         <label class="artist-field">Sale status
-            <select id="art-status"><option value="available">Available</option><option value="pending">On hold</option><option value="closed">Taken — hide from the gallery</option></select>
+            <select id="art-status"><option value="available">Available</option><option value="pending">On hold</option><option value="closed">Claimed — hide from the gallery</option></select>
         </label>
         <label class="artist-field">Price<input id="art-price" maxlength="80" placeholder="25 USD"></label>
         <label class="artist-field">Payment link<input id="art-url" maxlength="500" placeholder="https://" inputmode="url"></label>
-        <div class="artist-actions"><button type="button" id="art-add" class="artist-primary">Upload image</button></div>
+        <div class="artist-actions"><button type="button" id="art-add" class="artist-primary">Upload selected images</button></div>
         <div class="artist-manage" id="art-grid"></div>
     </form>
 </main>

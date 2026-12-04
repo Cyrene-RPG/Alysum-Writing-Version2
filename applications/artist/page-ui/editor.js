@@ -1,12 +1,17 @@
 import { supabase } from "/core/authentication/client.js";
 import { resolveStudioSession } from "/core/desktop/studio-session.js";
 import { goToLogin } from "/core/desktop/app.js";
-import { deleteCharacter, fetchArtistHubProfile, getCharacter, updateCharacter } from "@alysum/artist/character-store.js";
+import { deleteCharacter, listMyCharacters, fetchArtistHubProfile, getCharacter, updateCharacter } from "@alysum/artist/character-store.js";
 import { addArtwork, deleteArtwork, listArtworks, updateArtwork } from "@alysum/artist/artwork-store.js";
-import { uploadArtistImage } from "@alysum/artist/media.js";
+import { assertArtistImage, uploadArtistImage } from "@alysum/artist/media.js";
 import { requireCheckoutUrl } from "@alysum/artist/offers.js";
 import { publicCharacterUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
 
+import { artCategories, galleryOrder, paletteColors } from "@alysum/artist/showcase.js";
+
+const categories = Object.entries(artCategories).map(([id, label]) => ({ id, label }));
+let roster = [];
+let artRows = [];
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const characterId = params.get("id") || "";
@@ -47,6 +52,22 @@ function fill(character) {
     form.design.value = fieldText(character, "design");
     form.personality.value = fieldText(character, "personality");
     form.history.value = fieldText(character, "history");
+    form.sortKey.value = character.sortKey;
+    const reference = character.fields.reference || {};
+    form.refEnabled.checked = Boolean(reference.enabled);
+    form.refNotes.value = reference.notes || "";
+    form.refPalette.value = (reference.palette || []).join(", ");
+    form.refCredit.value = reference.credit || "";
+    const showRef = reference.enabled && character.visibility === "public" && username;
+    $("ref-link").hidden = !showRef;
+    $("ref-copy").hidden = !showRef;
+    if (showRef) $("ref-link").href = publicCharacterUrl(username, character.slug) + "&view=reference";
+    $("ref-copy").onclick = async () => {
+        try {
+            await navigator.clipboard.writeText($("ref-link").href);
+            $("status").textContent = "Reference link copied.";
+        } catch { $("status").textContent = $("ref-link").href; }
+    };
     paintPortrait(character.portraitUrl);
     const link = $("public-link");
     if (character.visibility === "public" && username) {
@@ -109,7 +130,9 @@ function paintArt(rows) {
         remove.type = "button";
         remove.textContent = "Remove";
         remove.addEventListener("click", () => {
-            void deleteArtwork(supabase, userId, art.id).then(() => refreshArt());
+            if (!confirm("Delete this image from every character gallery?")) return;
+            void deleteArtwork(supabase, userId, art.id).then(() => refreshArt())
+                .catch(error => { $("status").textContent = error.message; });
         });
         figure.append(remove);
         const caption = document.createElement("p");
@@ -145,13 +168,67 @@ function paintArt(rows) {
                 $("status").textContent = error.message || "Could not save that listing.";
             });
         });
-        card.append(figure, caption, offer.wrap, listingStatus.wrap, price.wrap, link.wrap, save);
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Edit image and tagged characters";
+        const editCaption = fieldInput("Caption", art.caption, 2000);
+        const credit = fieldInput("Artist credit", art.credit, 200);
+        const category = fieldSelect("Image type", art.category, categories);
+        const position = fieldInput("Order in tagged galleries (lowest first)", String(art.position), 5);
+        position.input.type = "number";
+        position.input.min = "0";
+        position.input.max = "99999";
+        const tags = document.createElement("fieldset");
+        const legend = document.createElement("legend");
+        legend.textContent = "Also appears in";
+        tags.append(legend);
+        for (const character of roster.filter(c => c.id !== art.characterId)) {
+            const label = document.createElement("label");
+            label.className = "artist-check";
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.value = character.id;
+            check.checked = art.tags.includes(character.id);
+            label.append(check, character.displayName);
+            tags.append(label);
+        }
+        const saveDetails = document.createElement("button");
+        saveDetails.type = "button";
+        saveDetails.textContent = "Save image details";
+        saveDetails.onclick = async () => {
+            if (!position.input.reportValidity()) return;
+            saveDetails.disabled = true;
+            try {
+                const { error } = await supabase.rpc("artist_save_image_details", {
+                    piece: art.id, tags: [...tags.querySelectorAll(":checked")].map(box => box.value),
+                    caption_text: editCaption.input.value, credit: credit.input.value,
+                    category_name: category.select.value, position_num: Number(position.input.value),
+                });
+                if (error) throw error;
+                await refreshArt();
+                $("status").textContent = "Image details saved.";
+            } catch (error) { $("status").textContent = error.message; }
+            finally { saveDetails.disabled = false; }
+        };
+        details.append(summary, editCaption.wrap, credit.wrap, category.wrap, position.wrap, tags, saveDetails);
+        card.append(figure, caption, details, offer.wrap, listingStatus.wrap, price.wrap, link.wrap, save);
         grid.append(card);
     }
 }
 
 async function refreshArt() {
-    paintArt(await listArtworks(supabase, userId, characterId));
+    const coverId = $("gallery-cover").options.length ? $("gallery-cover").value : record.fields.galleryCoverId;
+    const sheetId = $("ref-sheet").options.length ? $("ref-sheet").value : record.fields.reference?.sheet;
+    artRows = await listArtworks(supabase, userId, characterId);
+    for (const [select, value, rows] of [
+        [$("gallery-cover"), coverId, artRows],
+        [$("ref-sheet"), sheetId, artRows.filter(a => a.visibility === "public" && a.protectionDeclared)],
+    ]) {
+        select.replaceChildren(new Option("None", ""));
+        for (const art of rows) select.add(new Option(art.caption || art.id, art.id));
+        select.value = value || "";
+    }
+    paintArt(galleryOrder(artRows, coverId));
 }
 
 async function boot() {
@@ -169,6 +246,7 @@ async function boot() {
         fetchArtistHubProfile(supabase, userId),
         getCharacter(supabase, userId, characterId),
     ]);
+    roster = await listMyCharacters(supabase, userId);
     username = profile.username || "";
     record = character;
     if (!character) {
@@ -191,12 +269,18 @@ async function boot() {
             visibility: form.visibility.value,
             tradePolicy: form.tradePolicy.value,
             termsText: form.termsText.value,
+            sortKey: Number(form.sortKey.value),
             offerKind: form.offerKind.value,
             offerStatus: form.offerStatus.value,
             priceLabel: form.priceLabel.value,
             checkoutUrl: form.checkoutUrl.value,
             fields: {
                 ...(record?.fields || {}),
+                galleryCoverId: $("gallery-cover").value,
+                reference: form.refEnabled.checked ? {
+                    enabled: true, sheet: $("ref-sheet").value, notes: form.refNotes.value.trim(),
+                    credit: form.refCredit.value.trim(), palette: paletteColors(form.refPalette.value),
+                } : {},
                 overview: form.overview.value,
                 design: form.design.value,
                 personality: form.personality.value,
@@ -205,6 +289,7 @@ async function boot() {
         }).then((saved) => {
             record = saved;
             fill(saved);
+            paintArt(galleryOrder(artRows, saved.fields.galleryCoverId));
             const portraitHidden = saved.visibility === "public" && saved.portraitUrl && !saved.fields?.portraitProtection;
             $("status").textContent = portraitHidden
                 ? "Saved. The public page hides this portrait until you upload a Glaze or Nightshade export."
@@ -237,46 +322,57 @@ async function boot() {
             .catch((error) => { $("status").textContent = error.message || "Portrait upload failed."; });
     });
 
-    $("art-add").addEventListener("click", () => {
-        const file = $("art-file").files?.[0];
+    const picker = $("art-file");
+    if (params.get("section") === "upload") picker.focus();
+    let queue = [];
+    picker.onchange = () => {
+        $("upload-queue").replaceChildren();
+        queue = Array.from(picker.files, file => {
+            const box = document.createElement("fieldset");
+            const title = document.createElement("legend");
+            title.textContent = file.name;
+            const caption = fieldInput("Caption", "", 2000);
+            const credit = fieldInput("Artist credit", "", 200);
+            const category = fieldSelect("Image type", "finished", categories);
+            box.append(title, caption.wrap, credit.wrap, category.wrap);
+            $("upload-queue").append(box);
+            return { id: `art_${crypto.randomUUID()}`, file, box, caption, credit, category };
+        });
+    };
+    $("art-add").onclick = async () => {
+        if (!queue.length) { $("status").textContent = "Choose one or more images."; return; }
         const visibility = $("art-visibility").value;
         const acknowledged = $("art-ack").checked;
         if (visibility === "public" && !acknowledged) {
-            $("status").textContent = "Public images need the Glaze / Nightshade confirmation.";
+            $("status").textContent = "Confirm that every public image is a protected export.";
             return;
         }
+        const total = queue.length;
+        const common = { characterId, visibility, protectionDeclared: acknowledged ? $("art-protection").value : null,
+            offerKind: $("art-offer").value, offerStatus: $("art-status").value, priceLabel: $("art-price").value };
         try {
-            requireCheckoutUrl($("art-url").value);
+            common.checkoutUrl = requireCheckoutUrl($("art-url").value);
+            for (const item of queue) assertArtistImage(item.file);
+            picker.disabled = $("art-add").disabled = true;
+            while (queue.length) {
+                const item = queue[0];
+                $("status").textContent = `Uploading ${total - queue.length + 1} of ${total}…`;
+                item.uploaded ||= await uploadArtistImage(supabase, userId, item.file);
+                await addArtwork(supabase, userId, { ...common, id: item.id, storagePath: item.uploaded.path, publicUrl: item.uploaded.url,
+                    caption: item.caption.input.value, credit: item.credit.input.value, category: item.category.select.value });
+                queue.shift();
+                item.box.remove();
+            }
+            picker.value = "";
+            $("art-ack").checked = false;
+            $("status").textContent = `Added ${total} image${total === 1 ? "" : "s"}.`;
         } catch (error) {
-            $("status").textContent = error.message;
-            return;
+            $("status").textContent = `${queue[0]?.file.name || "Upload"}: ${error.message}`;
+        } finally {
+            picker.disabled = $("art-add").disabled = false;
+            await refreshArt().catch(error => { $("status").textContent = error.message; });
         }
-        $("status").textContent = "Uploading…";
-        void uploadArtistImage(supabase, userId, file)
-            .then((uploaded) => addArtwork(supabase, userId, {
-                characterId,
-                storagePath: uploaded.path,
-                publicUrl: uploaded.url,
-                caption: $("art-caption").value,
-                visibility,
-                protectionDeclared: visibility === "public" || acknowledged ? $("art-protection").value : null,
-                offerKind: $("art-offer").value,
-                offerStatus: $("art-status").value,
-                priceLabel: $("art-price").value,
-                checkoutUrl: $("art-url").value,
-            }))
-            .then(() => {
-                $("art-file").value = "";
-                $("art-caption").value = "";
-                $("art-ack").checked = false;
-                $("art-offer").value = "none";
-                $("art-price").value = "";
-                $("art-url").value = "";
-                $("status").textContent = "Image added.";
-                return refreshArt();
-            })
-            .catch((error) => { $("status").textContent = error.message || "Upload failed."; });
-    });
+    };
 
     $("remove").addEventListener("click", () => {
         if (!confirm("Delete this character?")) return;

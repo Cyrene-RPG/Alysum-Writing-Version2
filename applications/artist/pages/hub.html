@@ -84,12 +84,21 @@
             <button type="button" class="artist-link" id="artist-new-folder">New folder</button>
             <button type="button" class="artist-link" id="artist-delete-folder" hidden>Delete folder</button>
         </div>
+        <label class="artist-field" id="folder-cover-field" hidden>Folder cover<select id="folder-cover"></select></label>
+        <div class="artist-folders" id="folder-tiles"></div>
         <div class="artist-shelf" id="artist-shelf"></div>
         <p class="artist-status" id="artist-status" role="status"></p>
         <div class="artist-stats" id="artist-stats"></div>
         <section>
             <p class="artist-kicker">Public page</p>
             <div class="artist-head"><h1>About you</h1><a class="artist-link" id="artist-public-link" href="/artist-profile">View</a></div>
+            <form id="showcase-form">
+                <label class="artist-field">Pinned character<select id="showcase-pin"></select></label>
+                <label class="artist-field">Featured collection<select id="showcase-folder"></select></label>
+                <label class="artist-field">Collection title on your profile<input id="showcase-title" maxlength="80" placeholder="Meet the cast"></label>
+                <label class="artist-field">First section<select id="showcase-first"><option value="cast">Characters</option><option value="offers">Available work</option></select></label>
+                <button class="artist-primary">Save profile layout</button>
+            </form>
             <label class="artist-field">Short bio
                 <textarea id="artist-bio" maxlength="2000" placeholder="What you draw, species you design, commission status."></textarea>
             </label>
