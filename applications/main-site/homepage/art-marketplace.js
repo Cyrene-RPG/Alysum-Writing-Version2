@@ -9,16 +9,17 @@ function render() {
     const term = (search?.value || "").trim().toLowerCase();
     let rows = entries.filter(x => (kind === "all" || x.kind === kind) && [x.title,x.artist,x.summary].join(" ").toLowerCase().includes(term));
     if (preview) rows = rows.filter(x=>x.kind!=="artist").sort((a,b)=>Number(Boolean(b.image))-Number(Boolean(a.image))).slice(0,12);
-    results.replaceChildren();
+    if (!preview) results.replaceChildren();
+    else for (const shelf of results.querySelectorAll("[data-art-shelf]")) shelf.replaceChildren();
     for (const row of rows) {
-        const card = document.createElement("a"); card.className = "fcard"; card.href = row.href; if(preview) card.style.cssText="flex:0 0 190px;scroll-snap-align:start;min-width:0";
+        const card = document.createElement("a"); card.className = "fcard"; card.href = row.href; 
         const body = document.createElement("div"); body.className = "body";
         if (row.image) { try { const url = new URL(row.image); if (url.protocol === "https:") { const img = document.createElement("img"); img.src = url.href; img.alt = row.title; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.style.cssText = "width:100%;aspect-ratio:4/3;object-fit:contain"; card.append(img); } } catch {} }
         const title = document.createElement("h3"); title.textContent = row.title;
         const detail = document.createElement("p"); detail.textContent = [row.artist,row.price,row.kind==="commission"?"Commissions":row.kind==="adopt"?"Adoptable":row.kind==="buy"?"For sale":"Artist"].filter(Boolean).join(" · ");
-        body.append(title,detail); card.append(body); results.append(card);
+        body.append(title,detail); card.append(body); (preview ? results.querySelector(`[data-art-shelf="${row.kind}"]`) : results)?.append(card);
     }
-    status.textContent = rows.length ? rows.length + " results" : "No matching public listings.";
+    if (preview) { for(const shelf of results.querySelectorAll("[data-art-shelf]")) { if(!shelf.children.length) { const note=document.createElement("p");note.className="art-empty";note.textContent="No listings available to display yet.";shelf.append(note); } } status.textContent=""; } else status.textContent = rows.length ? rows.length + " results" : "No matching public listings.";
 }
 search?.addEventListener("input", render);
 filters?.addEventListener("click", event => { const button = event.target.closest("button[data-kind]"); if (!button) return; kind = button.dataset.kind; for (const b of filters.querySelectorAll("button")) { b.classList.toggle("on",b===button); b.setAttribute("aria-pressed",String(b===button)); } render(); });
@@ -34,8 +35,8 @@ async function boot() {
     if ([commissions,characters,artworks].every(r=>r.error)) throw commissions.error;
     const ids = [...new Set([...(commissions.data||[]).map(x=>x.id),...(characters.data||[]).map(x=>x.owner_id),...(artworks.data||[]).map(x=>x.owner_id)])];
     for (let i=0;i<ids.length;i+=20) {
-        const {data,error} = await supabase.from("users").select("id,username,display_name").in("id",ids.slice(i,i+20)); if(error) throw error;
-        const galleries = await Promise.all((data||[]).filter(u=>u.username).map(async u=>({u,g:await loadPublicGallery(supabase,u)})));
+        const {data,error} = await supabase.from("users").select("id,username,display_name").in("id",ids.slice(i,i+20)); if(error) { console.warn("Art directory profiles",error); continue; }
+        const galleries = (await Promise.allSettled((data||[]).filter(u=>u.username).map(async u=>({u,g:await loadPublicGallery(supabase,u)})))).filter(r=>r.status==="fulfilled").map(r=>r.value);
         for (const {u,g} of galleries) {
             const artist=u.display_name||u.username, href=publicGalleryUrl(u.username);
             if (!g.commission && !g.buy.length && !g.adopt.length) continue;
@@ -46,4 +47,4 @@ async function boot() {
     }
     render();
 }
-boot().catch(()=>{entries=[];results.replaceChildren();status.textContent="Public listings could not be loaded. Please try again later.";});
+boot().catch(error=>{console.warn("Art directory",error);render();status.textContent="Public listings are temporarily unavailable.";});

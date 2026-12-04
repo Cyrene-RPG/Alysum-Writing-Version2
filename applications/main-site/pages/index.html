@@ -78,7 +78,9 @@
     <link rel="stylesheet" href="/css/homepage/library.css" />
     <link rel="stylesheet" href="/css/homepage/footer.css" />
     <link rel="stylesheet" href="/css/homepage/breakpoints.css" />
-</head>
+<style>
+#art-gallery{margin-top:36px!important;padding-bottom:24px} .art-row{margin:24px 0!important} .art-shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 10px} .art-shelf .fcard{flex:0 0 clamp(150px,42vw,210px);min-width:0;scroll-snap-align:start} .art-shelf .fcard img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain} .art-empty{font-size:.9rem;opacity:.75;margin:0;padding:12px 0} .art-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0} #artStatus:empty{display:none} .art-row .row-head{margin-bottom:8px} .art-row .row-head .ulink{white-space:nowrap;font-size:.8rem} #artResults .fcard{min-width:0} #artResults .fcard img{width:100%;aspect-ratio:4/5;object-fit:contain}
+</style></head>
 <body class="home-page">
     <div id="backendAlert" class="alert-banner hidden" role="status" aria-live="polite" hidden>
         <div class="alert-content">
@@ -279,13 +281,9 @@
                     <a class="now-play" href="/library" aria-label="Continue reading">▶</a>
                 </div>
             </section>
-            <section id="art-gallery" aria-labelledby="artGalleryTitle" style="margin-top:48px">
-                <div class="lib-row"><div><span class="mono-label">Discover independent creators</span><h2 id="artGalleryTitle">The Art Gallery</h2><p class="lib-sub">Find your next character, commission or favorite artist.</p></div><a class="btn btn-gold" href="/art-marketplace">Explore Gallery</a></div>
-                <div class="row-head"><h3>Discover artwork<small>Public listings from Alysum artists</small></h3><div class="arrows"><button type="button" id="artPrev" aria-label="Previous artwork">‹</button><button type="button" id="artNext" aria-label="Next artwork">›</button></div></div>
-                <p id="artStatus" role="status">Loading public listings…</p>
-                <div id="artResults" class="art-shelf" style="display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 16px"></div>
-                <div class="sorts" style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-line btn-sm" href="/art-marketplace?kind=commission">Commissions</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=buy">Artwork for sale</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=adopt">Adoptables</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=artist">Artists</a></div>
-            </section>
+            <section id="art-gallery" aria-labelledby="artGalleryTitle"><div class="lib-row"><div><span class="mono-label">Discover independent creators</span><h2 id="artGalleryTitle">The Art Gallery</h2><p class="lib-sub">Original art, commissions and characters.</p></div><a class="btn btn-gold" href="/art-marketplace">Explore Gallery</a></div><p id="artStatus" role="status"></p><div id="artResults"><div class="row-block art-row" data-art-row="commission"><div class="row-head"><h3>Open commissions<small>Find an artist for your next idea</small></h3><a class="ulink" href="/art-marketplace?kind=commission">Browse →</a></div><div class="art-shelf" data-art-shelf="commission"></div></div>
+<div class="row-block art-row" data-art-row="adopt"><div class="row-head"><h3>Adoptables<small>Discover characters looking for a home</small></h3><a class="ulink" href="/art-marketplace?kind=adopt">Browse →</a></div><div class="art-shelf" data-art-shelf="adopt"></div></div>
+<div class="row-block art-row" data-art-row="buy"><div class="row-head"><h3>Artwork for sale<small>Explore original pieces</small></h3><a class="ulink" href="/art-marketplace?kind=buy">Browse →</a></div><div class="art-shelf" data-art-shelf="buy"></div></div></div><div class="art-links"><a class="btn btn-line btn-sm" href="/art-marketplace?kind=artist">Browse artists →</a></div></section>
         </div>
     </main>
 
