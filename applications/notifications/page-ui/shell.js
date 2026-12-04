@@ -90,8 +90,9 @@ async function refreshProfile() {
     setWelcomeAvatar(preview.imageUrl, preview.name);
     void mountAccountModeToggleForSession(supabase, session, { side: modeToggleSide() });
     if (session.mode !== "cloud") return;
+    void supabase.from("users").select("profile_image_url,display_name,username").eq("id",session.user.id).maybeSingle().then(({data,error})=>{if(!error&&data?.profile_image_url&&generation===profileGeneration)setWelcomeAvatar(data.profile_image_url,data.display_name||data.username);});
     void loadWorkspaceProfile(supabase, session).then(profile => {
-        if (generation === profileGeneration) setWelcomeAvatar(profile.imageUrl, profile.name);
+        if (generation === profileGeneration) setWelcomeAvatar(profile.imageUrl || preview.imageUrl, profile.name || preview.name);
     });
 }
 let profileGeneration = 0;

@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="/css/site-responsive.css">
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40">
     <link rel="stylesheet" href="/applications/reader/reader-css/page.css?v=reader-nav-13">
-    <link rel="stylesheet" href="/applications/notifications/notifications-css/page.css">
+    <link rel="stylesheet" href="/applications/notifications/notifications-css/page.css?v=messages2">
     <title>Inbox — Alysum</title>
     <meta name="robots" content="noindex, nofollow">
 </head>
@@ -56,7 +56,7 @@
                 </div>
             </div>
             <div class="wd-welcome-copy">
-                <h1 class="wd-welcome-title" id="welcomeTitle">Your <span class="wd-name">Inbox</span></h1>
+                <h1 class="wd-welcome-title" id="welcomeTitle">Your Inbox</h1>
                 <p class="wd-welcome-sub" id="welcomeSubtitle"></p>
             </div>
         </div>
@@ -74,8 +74,8 @@
     <script src="/js/mode-chrome-boot.js?v=2"></script>
 
 <main id="main" class="inbox-page">
-    <nav class="inbox-view" aria-label="Inbox sections"><a href="/inbox">Notifications</a> · <a href="/inbox?view=messages">Messages</a></nav>
-    <section id="direct-messages" hidden><h1 class="inbox-display-title">Messages</h1><p id="dm-status" role="status"></p><button id="dm-refresh" type="button">Refresh messages</button><div id="dm-threads"></div><section id="dm-chat" hidden><h2 id="dm-peer"></h2><div id="dm-history" style="display:grid;gap:12px;margin:16px 0;overflow-wrap:anywhere"></div><form id="dm-form"><label for="dm-body">Your message</label><textarea id="dm-body" required maxlength="4000" rows="4" style="display:block;width:100%;background:var(--alysum-ui-panel);color:inherit;border:1px solid var(--border);border-radius:8px;padding:12px"></textarea><button class="inbox-primary" type="submit">Send message</button></form></section></section>
+    <nav class="inbox-tabs" aria-label="Inbox sections"><a href="/inbox" aria-current="page">Notifications</a><a href="/inbox?view=messages">Messages</a></nav>
+    <section id="direct-messages" hidden><div class="inbox-heading"><div><p class="inbox-eyebrow">Your conversations</p><h1 class="inbox-display-title">Messages</h1><p class="dm-note">Authorized Alysum staff may review conversations.</p></div><button id="dm-refresh" type="button">Refresh</button></div><div id="dm-status" role="status"></div><div class="dm-layout"><div id="dm-threads"></div><section id="dm-chat" hidden><h2 id="dm-peer"></h2><div id="dm-history"></div><form id="dm-form"><label for="dm-body">Your message</label><textarea id="dm-body" required maxlength="4000" rows="4"></textarea><button class="inbox-primary" type="submit">Send message</button></form></section></div></section>
     <div id="notification-view">
     <div class="inbox-heading">
         <div><p class="inbox-eyebrow">Your private inbox</p><h1 class="inbox-display-title">Notifications</h1><p id="inbox-unread-count"></p></div>
@@ -121,7 +121,7 @@
         </aside>
     </div>
 </div></main>
-<script type="module" src="/applications/notifications/page-ui/shell.js"></script>
+<script type="module" src="/applications/notifications/page-ui/shell.js?v=2"></script>
 <script type="module" src="/applications/notifications/page-ui/page.js?v=2"></script>
-<script type="module" src="/applications/notifications/page-ui/messages.js"></script>
+<script type="module" src="/applications/notifications/page-ui/messages.js?v=2"></script>
 </body></html>
