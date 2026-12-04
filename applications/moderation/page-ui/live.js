@@ -82,7 +82,7 @@ async function lock(message='Your moderation workspace is locked.'){
  try{await call('end');}catch{}await client.auth.signOut({scope:'local'});fresh=false;oauthPending=false;gate(message);
 }
 function nav(){
- const pages=[['dashboard','Dashboard'],['chat','Moderator Chat'],['reports','Book Reports'],['users','Users'],['books','Books'],['conversations','Conversations'],['appeals','Appeals'],['audit','Audit Log'],...(state.role==='admin'?[['security','Staff & Security']]:[])];
+ const pages=[['dashboard','Dashboard'],['chat','Moderator Chat'],['reports','Book Reports'],['users','Users'],['books','Books'],['conversations','Conversations'],['artist-messages','Artist messages'],['appeals','Appeals'],['audit','Audit Log'],...(state.role==='admin'?[['security','Staff & Security']]:[])];
  $('#md-nav').innerHTML=pages.map(([v,n])=>'<button data-live="nav" data-id="'+v+'" '+(state.view===v?'aria-current="page"':'')+'>'+n+'</button>').join('');
  $('#md-identity').textContent=label(state.role)+' · Verified';
 }
@@ -101,6 +101,12 @@ async function load(more=false){
  const token=++state.epoch;nav();
  if(!more)$('#md-screen').innerHTML=title(label(state.view),'Loading current data…')+'<p id="mc-page-error" class="md-error" role="alert"></p>';
  try{
+ if(state.view==='artist-messages'){
+ const rpc=async(name,args={})=>{const {data,error}=await client.rpc(name,args);if(error)throw error;return data;};
+ const items=await rpc('dm_staff_list');if(token!==state.epoch)return;
+ const host=$('#md-screen');host.innerHTML=title('Artist messages','Read-only unless a participant has opened a report.')+'<input id="dm-search" placeholder="Search participants"><div id="dm-list"></div><div id="dm-detail"></div>';
+ const draw=()=>{const list=$('#dm-list');list.replaceChildren();for(const t of items.filter(t=>(t.name_a+' '+t.name_b).toLowerCase().includes($('#dm-search').value.toLowerCase()))){const b=document.createElement('button');b.textContent=t.name_a+' / '+t.name_b+' · '+date(t.updated);b.style.display='block';b.onclick=async()=>{try{const d=await rpc('dm_staff_view',{p_a:t.a,p_b:t.b});if(token!==state.epoch)return;const detail=$('#dm-detail');detail.innerHTML='<h2>'+esc(t.name_a)+' / '+esc(t.name_b)+'</h2>'+d.messages.map(r=>'<article class="md-item"><strong>'+esc(r.sender_id===t.a?t.name_a:r.sender_id===t.b?t.name_b:'Alysum Moderation')+'</strong><p class="md-pre">'+esc(r.body)+'</p><small>'+date(r.created_at)+'</small></article>').join('')+d.reports.map(r=>'<p>Report: '+esc(r.reason)+'</p>').join('');const report=d.reports.find(r=>!r.closed_at);if(report){const input=document.createElement('textarea');input.maxLength=4000;const send=document.createElement('button');send.textContent='Reply as Alysum Moderation';send.onclick=async()=>{try{await rpc('dm_staff_reply',{p_report:report.id,p_body:input.value});b.click();}catch(e){showError(e);}};detail.append(input,send);}}catch(e){showError(e);}};list.append(b);}};$('#dm-search').oninput=draw;draw();return;
+ }
  if(state.view==='chat'){
   $('#md-screen').innerHTML=title('Moderator Chat','One shared room for the moderation team.');
   chat=mountModeratorChat({host:$('#md-screen'),service:createModeratorChatService(client),userId:state.user.id,onAccessLost:()=>void lock().catch(error=>gate(error.message))});
