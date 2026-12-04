@@ -36,12 +36,22 @@ function paintPortrait(url) {
     box.append(img);
 }
 
+function syncProtectionOptions() {
+    const publicPortrait = $("form").visibility.value === "public";
+    const publicArt = $("art-visibility").value === "public";
+    $("portrait-public-options").hidden = !publicPortrait;
+    $("art-public-options").hidden = !publicArt;
+    if (!publicPortrait) $("portrait-ack").checked = false;
+    if (!publicArt) $("art-ack").checked = false;
+}
+
 function fill(character) {
     const form = $("form");
     form.displayName.value = character.displayName;
     form.summary.value = character.summary || "";
     form.kind.value = character.kind;
     form.visibility.value = character.visibility;
+    syncProtectionOptions();
     form.tradePolicy.value = character.tradePolicy;
     form.termsText.value = character.termsText || "";
     form.offerKind.value = character.offerKind || "none";
@@ -161,9 +171,7 @@ function paintArt(rows) {
                 priceLabel: price.input.value,
                 checkoutUrl: link.input.value,
             }).then(() => {
-                $("status").textContent = art.visibility === "public" && art.protectionDeclared
-                    ? "Listing saved."
-                    : "Listing saved. It stays off the public gallery until this image is public and marked as a Glaze or Nightshade export.";
+                $("status").textContent = art.visibility === "private" ? "Saved. This image is private." : "Listing saved.";
             }).catch((error) => {
                 $("status").textContent = error.message || "Could not save that listing.";
             });
@@ -253,6 +261,8 @@ async function boot() {
         $("status").textContent = "That character is not on this account.";
         return;
     }
+    $("form").visibility.onchange = syncProtectionOptions;
+    $("art-visibility").onchange = syncProtectionOptions;
     fill(character);
     $("form").hidden = false;
     $("status").textContent = "";
@@ -308,7 +318,7 @@ async function boot() {
             return;
         }
         $("status").textContent = "Uploading portrait…";
-        const protection = $("portrait-ack").checked ? $("portrait-protection").value : null;
+        const protection = makingPublic && $("portrait-ack").checked ? $("portrait-protection").value : null;
         void uploadArtistImage(supabase, userId, file)
             .then((uploaded) => updateCharacter(supabase, userId, characterId, {
                 portraitUrl: uploaded.url,
@@ -348,7 +358,7 @@ async function boot() {
             return;
         }
         const total = queue.length;
-        const common = { characterId, visibility, protectionDeclared: acknowledged ? $("art-protection").value : null,
+        const common = { characterId, visibility, protectionDeclared: visibility === "public" && acknowledged ? $("art-protection").value : null,
             offerKind: $("art-offer").value, offerStatus: $("art-status").value, priceLabel: $("art-price").value };
         try {
             common.checkoutUrl = requireCheckoutUrl($("art-url").value);

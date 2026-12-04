@@ -41,10 +41,12 @@
             <div>
                 <div class="artist-portrait" id="portrait"><span>No portrait</span></div>
                 <label class="artist-field">Portrait<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-                <label class="artist-field">Portrait protection
-                    <select id="portrait-protection"><option value="both">Glaze and Nightshade</option><option value="glaze">Glaze</option><option value="nightshade">Nightshade</option></select>
-                </label>
-                <label class="artist-check"><input type="checkbox" id="portrait-ack"> This portrait is a Glaze and/or Nightshade export. Required before a public character can show it.</label>
+                <div id="portrait-public-options" hidden>
+                    <label class="artist-field">Portrait protection
+                        <select id="portrait-protection"><option value="both">Glaze and Nightshade</option><option value="glaze">Glaze</option><option value="nightshade">Nightshade</option></select>
+                    </label>
+                    <label class="artist-check"><input type="checkbox" id="portrait-ack"> This portrait is a Glaze and/or Nightshade export. Required before a public character can show it.</label>
+                </div>
             </div>
             <div>
                 <label class="artist-field">Name<input name="displayName" required maxlength="120"></label>
@@ -88,7 +90,7 @@
                 </label>
                 <label class="artist-field">Price<input name="priceLabel" maxlength="80" placeholder="40 USD, or offers"></label>
                 <label class="artist-field">Payment link<input name="checkoutUrl" maxlength="500" placeholder="https://ko-fi.com/…" inputmode="url"></label>
-                <p class="artist-status">People pay on that link. Alysum does not take money. The portrait appears on the gallery only after you confirm a Glaze or Nightshade export, and only if this character is public.</p>
+                <p class="artist-status">People pay on that link. Alysum does not take money.</p>
                 <label class="artist-field">Overview<textarea name="overview"></textarea></label>
                 <label class="artist-field">Design notes<textarea name="design"></textarea></label>
                 <label class="artist-field">Personality<textarea name="personality"></textarea></label>
@@ -115,16 +117,17 @@
         </div>
         <p class="artist-kicker">On this character</p>
         <h2 class="artist-head" style="margin-top:8px">Images</h2>
-        <p class="artist-status">Public images must be your own Glaze and/or Nightshade export. Alysum does not run protection for you.</p>
         <label class="artist-field">Add images<input multiple type="file" id="art-file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
         <div id="upload-queue"></div>
         <label class="artist-field">Image visibility
             <select id="art-visibility"><option value="private">Private</option><option value="public">Public</option></select>
         </label>
-        <label class="artist-field">Protection on this file
-            <select id="art-protection"><option value="both">Glaze and Nightshade</option><option value="glaze">Glaze</option><option value="nightshade">Nightshade</option></select>
-        </label>
-        <label class="artist-check"><input type="checkbox" id="art-ack"> This upload is a Glaze and/or Nightshade protected export.</label>
+        <div id="art-public-options" hidden>
+            <label class="artist-field">Protection on this file
+                <select id="art-protection"><option value="both">Glaze and Nightshade</option><option value="glaze">Glaze</option><option value="nightshade">Nightshade</option></select>
+            </label>
+            <label class="artist-check"><input type="checkbox" id="art-ack"> This upload is a Glaze and/or Nightshade protected export.</label>
+        </div>
         <label class="artist-field">List this image
             <select id="art-offer"><option value="none">Not for sale</option><option value="buy">For sale on your gallery</option></select>
         </label>
