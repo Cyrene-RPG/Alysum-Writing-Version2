@@ -2,7 +2,7 @@ import { supabase } from "/core/authentication/client.js";
 import { resolveStudioSession } from "/core/desktop/studio-session.js";
 import { listPublicCharacters } from "@alysum/artist/character-store.js";
 import { findUserByHandle, findUserById, publicCharacterUrl, publicGalleryUrl } from "@alysum/artist/public-profile.js";
-import { loadPublicGallery } from "@alysum/artist/shop.js";
+import { fetchCommissionSettings, loadPublicGallery } from "@alysum/artist/shop.js";
 import { portraitIsProtected } from "@alysum/artist/offers.js";
 import { paintOfferGrid } from "./offer-cards.js";
 import { useOwnerNav } from "./pfp.js";
@@ -24,7 +24,12 @@ async function signedInId() {
     }
 }
 
-function paint(user, characters, gallery, mine) {
+function paint(user, characters, gallery, mine, contact) {
+    document.getElementById("public-name").textContent=user.displayName;
+    const avatar=document.getElementById("public-avatar"); if(user.imageUrl){try{const url=new URL(user.imageUrl);if(url.protocol==="https:"){avatar.src=url.href;avatar.hidden=false;}}catch{}}
+    const message=document.getElementById("message-artist");message.href="/inbox?view=messages&to="+encodeURIComponent(user.id);message.hidden=mine;
+    const external=document.getElementById("external-contact");try{const url=new URL(contact?.commissionUrl);if(url.protocol==="https:"||url.protocol==="http:"){external.href=url.href;external.hidden=false;}}catch{}
+    document.getElementById("commission-info").textContent=contact?.commissionOpen?["Open for commissions",contact.commissionSummary,contact.commissionPrices].filter(Boolean).join("\n"):"";
     document.title = `${user.displayName} — Alysum`;
     document.getElementById("name").textContent = user.displayName;
     document.getElementById("handle").textContent = user.username ? `@${user.username}` : "";
@@ -93,12 +98,13 @@ async function boot() {
         status.textContent = "Artist not found.";
         return;
     }
-    const [characters, gallery, mineId] = await Promise.all([
+    const [characters, gallery, mineId, contact] = await Promise.all([
         listPublicCharacters(supabase, user.id),
         loadPublicGallery(supabase, user).catch(() => null),
         signedInId(),
+        fetchCommissionSettings(supabase,user.id).catch(()=>null),
     ]);
-    paint(user, characters, gallery, Boolean(mineId) && mineId === user.id);
+    paint(user, characters, gallery, Boolean(mineId) && mineId === user.id, contact);
 }
 
 void boot().catch((error) => { status.textContent = error.message || "Could not load this page."; });

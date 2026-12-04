@@ -63,6 +63,7 @@
 <main class="artist-wrap">
     <p class="artist-status" id="status">Loading…</p>
     <article id="sheet" hidden>
+        <section class="artist-panel"><div class="artist-public"><img id="public-avatar" alt="" hidden style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%"><div><h2 id="public-name"></h2><p>Artist profile</p><div id="artist-contact" class="artist-folder-tools"><a class="artist-link" id="message-artist" hidden>Message artist</a><a class="artist-link" id="external-contact" target="_blank" rel="noopener noreferrer" hidden>External contact / commissions</a></div></div></div><p id="commission-info" class="artist-prose"></p></section>
         <p class="artist-prose artist-bio-panel" id="bio" hidden></p>
         <section id="collection" hidden><h2 id="collection-name"></h2><div class="artist-shelf" id="collection-grid"></div></section>
         <section id="characters">
@@ -78,6 +79,6 @@
     </article>
 </main>
 <script type="module" src="/js/artist/shell.js"></script>
-<script type="module" src="/js/artist/profile.js"></script>
+<script type="module" src="/js/artist/profile.js?v=contact1"></script>
 </body>
 </html>

@@ -59,12 +59,12 @@ async function boot() {
     if ([commissions,characters,artworks].every(r=>r.error)) throw commissions.error;
     const ids = [...new Set([...(commissions.data||[]).map(x=>x.id),...(characters.data||[]).map(x=>x.owner_id),...(artworks.data||[]).map(x=>x.owner_id)])];
     for (let i=0;i<ids.length;i+=20) {
-        const {data,error} = await supabase.from("users").select("id,username,display_name").in("id",ids.slice(i,i+20)); if(error) { console.warn("Art directory profiles",error); continue; }
+        const {data,error} = await supabase.from("users").select("id,username,display_name,profile_image_url").in("id",ids.slice(i,i+20)); if(error) { console.warn("Art directory profiles",error); continue; }
         const galleries = (await Promise.allSettled((data||[]).filter(u=>u.username).map(async u=>({u,g:await loadPublicGallery(supabase,u)})))).filter(r=>r.status==="fulfilled").map(r=>r.value);
         for (const {u,g} of galleries) {
             const artist=u.display_name||u.username, href=publicGalleryUrl(u.username);
-            if (!g.commission && !g.buy.length && !g.adopt.length) continue;
-            entries.push({kind:"artist",title:artist,artist:"@"+u.username,href:publicArtistUrl(u.username)});
+            
+            entries.push({kind:"artist",title:artist,artist:"@"+u.username,image:u.profile_image_url,href:publicArtistUrl(u.username)});
             if(g.commission) entries.push({kind:"commission",title:"Commissions — "+artist,artist,summary:g.commission.accepting?g.commission.summary:"Slots full",price:g.commission.prices,href});
             for(const item of [...g.buy,...g.adopt]) entries.push({kind:item.type,title:item.title,artist,summary:item.summary,price:item.priceLabel,image:item.imageUrl,href:item.href || href});
         }

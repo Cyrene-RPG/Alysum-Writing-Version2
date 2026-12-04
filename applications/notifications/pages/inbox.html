@@ -74,6 +74,9 @@
     <script src="/js/mode-chrome-boot.js?v=2"></script>
 
 <main id="main" class="inbox-page">
+    <nav class="inbox-view" aria-label="Inbox sections"><a href="/inbox">Notifications</a> · <a href="/inbox?view=messages">Messages</a></nav>
+    <section id="direct-messages" hidden><h1 class="inbox-display-title">Messages</h1><p id="dm-status" role="status"></p><button id="dm-refresh" type="button">Refresh messages</button><div id="dm-threads"></div><section id="dm-chat" hidden><h2 id="dm-peer"></h2><div id="dm-history" style="display:grid;gap:12px;margin:16px 0;overflow-wrap:anywhere"></div><form id="dm-form"><label for="dm-body">Your message</label><textarea id="dm-body" required maxlength="4000" rows="4" style="display:block;width:100%;background:var(--alysum-ui-panel);color:inherit;border:1px solid var(--border);border-radius:8px;padding:12px"></textarea><button class="inbox-primary" type="submit">Send message</button></form></section></section>
+    <div id="notification-view">
     <div class="inbox-heading">
         <div><p class="inbox-eyebrow">Your private inbox</p><h1 class="inbox-display-title">Notifications</h1><p id="inbox-unread-count"></p></div>
         <button id="mark-all-read" type="button" disabled>Mark all read</button>
@@ -117,7 +120,8 @@
             </details>
         </aside>
     </div>
-</main>
+</div></main>
 <script type="module" src="/applications/notifications/page-ui/shell.js"></script>
 <script type="module" src="/applications/notifications/page-ui/page.js?v=2"></script>
+<script type="module" src="/applications/notifications/page-ui/messages.js"></script>
 </body></html>
