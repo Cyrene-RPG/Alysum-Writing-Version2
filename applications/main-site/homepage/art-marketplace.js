@@ -1,15 +1,33 @@
 import { supabase } from "/core/authentication/client.js";
 import { loadPublicGallery } from "/core/artist/shop.js";
 import { publicGalleryUrl, publicArtistUrl } from "/core/artist/public-profile.js";
+async function initGalleryShell(){
+ const {initWorkspaceShell}=await import("/js/studio/shell.js?v=13");
+ const {resolveStudioSession}=await import("/core/desktop/studio-session.js");
+ const {loadWorkspaceProfile,peekWorkspaceProfile}=await import("/core/account/workspace-profile.js");
+ const opts={lead:"The ",accent:"Art Gallery",subtitle:"Discover Alysum artists."};
+ initWorkspaceShell(opts);
+ const session=await resolveStudioSession(supabase);
+ const guest=session.mode==="none";
+ document.getElementById("artGuestLogin").hidden=!guest;
+ for(const el of document.querySelectorAll("#welcomePfpDropdown [data-logout-btn],#welcomePfpDropdown a[href='/overview'],#welcomePfpDropdown a[href='/settings']"))el.hidden=guest;
+ if(!guest){const p=peekWorkspaceProfile(session);initWorkspaceShell({...opts,name:p.name,imageUrl:p.imageUrl});const loaded=await loadWorkspaceProfile(supabase,session);initWorkspaceShell({...opts,name:loaded.name,imageUrl:loaded.imageUrl});}
+}
 const results = document.getElementById("artResults"), status = document.getElementById("artStatus"), search = document.getElementById("artSearch"), filters = document.getElementById("artFilters");
 let entries = [], kind = new URLSearchParams(location.search).get("kind") || "all";
 const preview = !search;
+if(!preview) void initGalleryShell().catch(e=>console.warn("Gallery shell",e));
+const browseView=new URLSearchParams(location.search).get("view")==="browse" || kind!=="all";
+if(browseView){document.getElementById("artDiscover")?.removeAttribute("aria-current");document.getElementById("artBrowse")?.setAttribute("aria-current","page");}
+document.getElementById("hubSearch")?.addEventListener("submit",e=>{e.preventDefault();render();});
 if (!["all","commission","buy","adopt","artist"].includes(kind)) kind="all";
 function render() {
     const heading=document.getElementById("artBrowseTitle"); if(heading) heading.textContent=({all:"Browse gallery",commission:"Commissions",buy:"Artwork for sale",adopt:"Adoptables",artist:"Artists"})[kind];
     const term = (search?.value || "").trim().toLowerCase();
     let rows = entries.filter(x => (kind === "all" || x.kind === kind) && [x.title,x.artist,x.summary].join(" ").toLowerCase().includes(term));
     if (preview) rows = rows.filter(x=>x.kind!=="artist").sort((a,b)=>Number(Boolean(b.image))-Number(Boolean(a.image))).slice(0,12);
+    const spotlight=document.getElementById("artSpotlight");
+    if(spotlight){spotlight.replaceChildren();const item=!browseView && kind==="all" && !term && rows.find(x=>x.image);if(item){try{const url=new URL(item.image);if(url.protocol==="https:"){const feature=document.createElement("section");feature.className="hub-feature";const cover=document.createElement("a");cover.className="hub-cover hub-feature-cover";cover.href=item.href;const img=document.createElement("img");img.src=url.href;img.alt=item.title;cover.append(img);const info=document.createElement("div");const eyebrow=document.createElement("p");eyebrow.className="hub-eyebrow";eyebrow.textContent="Artist spotlight";const title=document.createElement("h2");title.textContent=item.title;const artist=document.createElement("p");artist.className="hub-feature-author";artist.textContent=item.artist;const summary=document.createElement("p");summary.className="hub-feature-summary";summary.textContent=item.summary||"";const link=document.createElement("a");link.className="hub-feature-cta";link.href=item.href;link.textContent="Explore artwork →";info.append(eyebrow,title,artist,summary,link);feature.append(cover,info);spotlight.append(feature);}}catch{}}}
     if (!preview) results.replaceChildren();
     else for (const shelf of results.querySelectorAll("[data-art-shelf]")) shelf.replaceChildren();
     for (const row of rows) {
