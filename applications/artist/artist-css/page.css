@@ -381,3 +381,10 @@ a.artist-primary {
   .artist-stat { border-left: 0; padding-left: 0; }
   .artist-wrap { width: min(1040px, calc(100% - 24px)); }
 }
+
+.artist-folder-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.artist-folder-tools .artist-field { min-width: 0; max-width: 100%; }
+.artist-folder-tools[hidden], #artist-create-folder-field[hidden] { display: none; }
+.artist-filed-card { display: grid; gap: 8px; min-width: 0; }
+.artist-filed-card .artist-field { min-width: 0; margin: 0; }
+.artist-filed-card select { max-width: 100%; }

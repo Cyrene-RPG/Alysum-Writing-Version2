@@ -6,6 +6,9 @@ import { ARTIST_FOCUS_OPTIONS, CHARACTER_KINDS } from "@alysum/artist/constants.
 import { normalizeArtistFocus } from "@alysum/artist/normalize.js";
 import {
     createCharacter,
+    createCharacterFolder,
+    listCharacterFolders,
+    updateCharacter,
     fetchArtistHubProfile,
     listMyCharacters,
     saveArtistBio,
@@ -44,17 +47,105 @@ function card(character) {
     return link;
 }
 
-function paintShelf(characters) {
+function fillFolderSelect(select, folders, value, filter = false) {
+    select.replaceChildren();
+    if (filter) select.add(new Option("All characters", "*"));
+    select.add(new Option("Unfiled", ""));
+    for (const folder of folders) select.add(new Option(folder.name, folder.id));
+    select.value = value;
+}
+
+function mountShelf(userId, characters, folders) {
     const shelf = $("artist-shelf");
-    shelf.replaceChildren();
-    const create = document.createElement("button");
-    create.type = "button";
-    create.className = "artist-new";
-    create.innerHTML = `<span class="artist-plus" aria-hidden="true">+</span><span>New character</span>`;
-    create.addEventListener("click", () => $("artist-create").showModal());
-    shelf.append(create);
-    for (const character of characters) shelf.append(card(character));
-    $("artist-count").textContent = String(characters.length);
+    const filter = $("artist-folder-filter");
+    const choices = folders || [];
+    const moving = new Set();
+    const hasFolder = (id) => choices.some((folder) => folder.id === id);
+    fillFolderSelect(filter, choices, "*", true);
+    $("artist-folder-tools").hidden = !folders;
+    $("artist-create-folder-field").hidden = !folders;
+
+    function render() {
+        shelf.replaceChildren();
+        const create = document.createElement("button");
+        create.type = "button";
+        create.className = "artist-new";
+        create.innerHTML = `<span class="artist-plus" aria-hidden="true">+</span><span>New character</span>`;
+        create.onclick = () => {
+            fillFolderSelect($("artist-create-folder"), choices, filter.value === "*" ? "" : filter.value);
+            $("artist-create-error").textContent = "";
+            $("artist-create").showModal();
+        };
+        shelf.append(create);
+        let count = 0;
+        for (const character of characters) {
+            const folderId = hasFolder(character.folderId) ? character.folderId : "";
+            if (filter.value !== "*" && filter.value !== folderId) continue;
+            count++;
+            const link = card(character);
+            if (!choices.length) {
+                shelf.append(link);
+                continue;
+            }
+            const group = document.createElement("div");
+            group.className = "artist-filed-card";
+            const label = document.createElement("label");
+            label.className = "artist-field";
+            label.textContent = "Folder";
+            const select = document.createElement("select");
+            select.setAttribute("aria-label", `Folder for ${character.displayName}`);
+            fillFolderSelect(select, choices, folderId);
+            select.disabled = moving.has(character.id);
+            select.onchange = async () => {
+                moving.add(character.id);
+                select.disabled = true;
+                try {
+                    const saved = await updateCharacter(supabase, userId, character.id, { folderId: select.value || null });
+                    character.folderId = saved.folderId;
+                    $("artist-status").textContent = `Moved ${character.displayName}.`;
+                } catch (error) {
+                    $("artist-status").textContent = error.message || "Could not move character.";
+                } finally {
+                    moving.delete(character.id);
+                    render();
+                }
+            };
+            label.append(select);
+            group.append(link, label);
+            shelf.append(group);
+        }
+        $("artist-count").textContent = String(count);
+    }
+    filter.onchange = render;
+    render();
+    if (!folders) return;
+
+    const dialog = $("artist-folder-dialog");
+    const form = $("artist-folder-form");
+    $("artist-new-folder").onclick = () => {
+        form.reset();
+        $("artist-folder-error").textContent = "";
+        dialog.showModal();
+    };
+    $("artist-folder-cancel").onclick = () => dialog.close();
+    form.onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        try {
+            const folder = await createCharacterFolder(supabase, userId, new FormData(form).get("name"));
+            choices.push(folder);
+            choices.sort((a, b) => a.name.localeCompare(b.name));
+            fillFolderSelect(filter, choices, folder.id, true);
+            render();
+            dialog.close();
+            $("artist-status").textContent = `Created folder “${folder.name}”.`;
+        } catch (error) {
+            $("artist-folder-error").textContent = error.message || "Could not create folder.";
+        } finally {
+            submit.disabled = false;
+        }
+    };
 }
 
 function paintStats(characters, artworks) {
@@ -94,11 +185,15 @@ async function showHub(userId, profile) {
     $("commission-prices").value = shop.commissionPrices || "";
     $("commission-url").value = shop.commissionUrl || "";
     $("commission-slots").value = shop.commissionSlots == null ? "" : String(shop.commissionSlots);
-    const [characters, artworks] = await Promise.all([
+    const [characters, artworks, folders] = await Promise.all([
         listMyCharacters(supabase, userId),
         listArtworks(supabase, userId).catch(() => []),
+        listCharacterFolders(supabase, userId).catch(() => {
+            $("artist-status").textContent = "Folders could not be loaded. Reload to try again.";
+            return null;
+        }),
     ]);
-    paintShelf(characters);
+    mountShelf(userId, characters, folders);
     paintStats(characters, artworks);
 }
 
@@ -191,10 +286,11 @@ async function boot() {
         void createCharacter(supabase, userId, {
             displayName: data.get("name"),
             kind: data.get("kind"),
+            folderId: data.get("folder") || null,
         }).then((character) => {
             location.href = `/artist-character?id=${encodeURIComponent(character.id)}`;
         }).catch((error) => {
-            $("artist-status").textContent = error.message || "Could not create that character.";
+            $("artist-create-error").textContent = error.message || "Could not create that character.";
         });
     };
 }

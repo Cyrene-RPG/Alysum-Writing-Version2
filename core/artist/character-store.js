@@ -27,7 +27,24 @@ export async function listMyCharacters(supabase, ownerId) {
     return (data || []).map(normalizeCharacterFromRow).filter(Boolean);
 }
 
-export async function createCharacter(supabase, ownerId, { displayName, kind = "oc" } = {}) {
+export async function listCharacterFolders(supabase, ownerId) {
+    const { data, error } = await supabase.from("artist_character_folders")
+        .select("id, name").eq("owner_id", ownerId).order("name");
+    if (error) throw error;
+    return data || [];
+}
+
+export async function createCharacterFolder(supabase, ownerId, rawName) {
+    const name = String(rawName ?? "").trim();
+    if (!name || name.length > 80) throw new Error("Enter a folder name between 1 and 80 characters.");
+    const { data, error } = await supabase.from("artist_character_folders")
+        .insert({ owner_id: ownerId, name }).select("id, name").single();
+    if (error?.code === "23505") throw new Error("You already have a folder with that name.");
+    if (error) throw error;
+    return data;
+}
+
+export async function createCharacter(supabase, ownerId, { displayName, kind = "oc", folderId = null } = {}) {
     const id = String(ownerId || "").trim();
     const name = String(displayName ?? "").trim();
     if (!supabase || !id) throw new Error("Sign in to create a character.");
@@ -41,6 +58,7 @@ export async function createCharacter(supabase, ownerId, { displayName, kind = "
         slug,
         display_name: name,
         kind,
+        folder_id: folderId,
         creator_id: id,
         trade_policy: "none",
         terms_text: "",
@@ -122,6 +140,7 @@ export async function updateCharacter(supabase, ownerId, characterId, patch) {
         row.display_name = name;
         row.slug = slugifyCharacterName(name);
     }
+    if (patch.folderId !== undefined) row.folder_id = patch.folderId;
     if (patch.kind != null) row.kind = patch.kind;
     if (patch.tradePolicy != null) row.trade_policy = patch.tradePolicy;
     if (patch.termsText != null) row.terms_text = String(patch.termsText).slice(0, 8000);

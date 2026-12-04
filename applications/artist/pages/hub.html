@@ -79,6 +79,10 @@
             <span class="artist-count" id="artist-count">0</span>
             <button type="button" class="artist-link" id="artist-change-focus">Change focus</button>
         </div>
+        <div class="artist-folder-tools" id="artist-folder-tools" hidden>
+            <label class="artist-field">Show characters<select id="artist-folder-filter"></select></label>
+            <button type="button" class="artist-link" id="artist-new-folder">New folder</button>
+        </div>
         <div class="artist-shelf" id="artist-shelf"></div>
         <p class="artist-status" id="artist-status" role="status"></p>
         <div class="artist-stats" id="artist-stats"></div>
@@ -105,10 +109,23 @@
         </section>
     </section>
 </main>
+<dialog class="artist-dialog" id="artist-folder-dialog" aria-labelledby="artist-folder-title">
+    <form id="artist-folder-form">
+        <h2 id="artist-folder-title">New folder</h2>
+        <label class="artist-field">Folder name<input name="name" required maxlength="80" autofocus></label>
+        <p class="artist-status" id="artist-folder-error" role="status"></p>
+        <div class="artist-actions">
+            <button type="button" id="artist-folder-cancel">Cancel</button>
+            <button type="submit">Create folder</button>
+        </div>
+    </form>
+</dialog>
 <dialog class="artist-dialog" id="artist-create">
     <form id="artist-create-form">
         <h2>New character</h2>
         <label class="artist-field">Name<input name="name" required maxlength="120" autocomplete="off"></label>
+        <label class="artist-field" id="artist-create-folder-field" hidden>Folder<select name="folder" id="artist-create-folder"></select></label>
+        <p class="artist-status" id="artist-create-error" role="status"></p>
         <label class="artist-field">Kind
             <select name="kind">
                 <option value="oc">Original character</option>
