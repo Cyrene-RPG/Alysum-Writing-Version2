@@ -193,6 +193,7 @@
         "source": "/artist-profile",
         "destination": "/applications/artist/pages/profile.html"
       },
+      {"source":"/art-marketplace","destination":"/applications/main-site/pages/art-marketplace.html"},
       {
         "source": "/artist-shop",
         "destination": "/applications/artist/pages/shop.html"

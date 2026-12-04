@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <script type="importmap">
+    {
+      "imports": {
+        "@alysum/site-appearance/": "/site-appearance/",
+        "@alysum/writing-engine/": "/core/writing-engine/",
+        "@alysum/synchronization-engine/": "/core/synchronization-engine/",
+        "@alysum/authentication/": "/core/authentication/",
+        "@alysum/account/": "/core/account/",
+        "@alysum/desktop/": "/core/desktop/",
+        "@alysum/library/": "/core/library/",
+        "@alysum/publishing/": "/core/publishing/",
+        "@alysum/encyclopedia/": "/core/encyclopedia/",
+        "@alysum/collaboration/": "/core/collaboration/",
+        "@alysum/statistics/": "/core/statistics/"
+      }
+    }
+    </script>
+    <!-- ALYSUM:PWA:START -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#7c3aed" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#020b18" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="dark light">
+    <meta name="application-name" content="Alysum">
+    <meta name="msapplication-TileColor" content="#7c3aed">
+    <meta name="msapplication-TileImage" content="/Alysum-3.png">
+    <link rel="icon" type="image/png" sizes="any" href="/Alysum-3.png">
+    <link rel="apple-touch-icon" href="/Alysum-3.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/Alysum-3.png">
+    <script src="/js/pwa-register.js?v=5" defer></script>
+    <!-- ALYSUM:PWA:END -->
+    <!-- ALYSUM:ANALYTICS:START -->
+    <script type="module" src="/js/vercel-analytics.js"></script>
+    <!-- ALYSUM:ANALYTICS:END -->
+    <meta charset="UTF-8"><meta name="description" content="Browse public commissions, artwork and adoptables on Alysum.">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Art Gallery — Alysum</title>
+    <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=6" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/typography.css" />
+    <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css" />
+    <script src="/site-appearance/js-runtime/body-background-presets-data.js?v=3"></script>
+    <script src="/site-appearance/js-runtime/text-ink-data.js?v=5"></script>
+    <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
+    <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
+    <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" href="/css/homepage/page.css" />
+    <link rel="stylesheet" href="/css/homepage/navigation.css" />
+    <link rel="stylesheet" href="/css/homepage/hero.css" />
+    <link rel="stylesheet" href="/css/homepage/features.css" />
+    <link rel="stylesheet" href="/css/homepage/studio.css" />
+    <link rel="stylesheet" href="/css/homepage/library.css" />
+    <link rel="stylesheet" href="/css/homepage/footer.css" />
+    <link rel="stylesheet" href="/css/homepage/breakpoints.css" />
+</head>
+<body class="home-page">
+<header class="site-header"><a class="brand" href="/"><img src="/Alysum-3.png" alt="" width="34" height="34"><b><span>A</span>lysum</b></a><div class="header-right"><a class="login" href="/login">Log in</a></div></header>
+<nav class="home-tabs" aria-label="Explore Alysum"><a href="/">Home</a><a href="/#library">Library</a><a class="on" aria-current="page" href="/art-marketplace">Art Gallery</a></nav>
+<main><div class="hero"><span class="mono-label rule-label">Discover independent creators</span><h1>The Art <em>Gallery.</em></h1><p class="sub">Explore public artwork, commissions and adoptables. No artist account required.</p></div>
+<section id="library" aria-label="Browse art" style="max-width:1100px;margin:0 auto;padding:24px">
+<div class="lib-bar"><label class="lib-search"><input id="artSearch" type="search" placeholder="Find an artist or artwork…" aria-label="Find an artist or artwork"></label><div class="sorts" id="artFilters" role="group" aria-label="Listing type"><button class="on" data-kind="all" aria-pressed="true">All</button><button data-kind="commission" aria-pressed="false">Commissions</button><button data-kind="buy" aria-pressed="false">For sale</button><button data-kind="adopt" aria-pressed="false">Adoptables</button><button data-kind="artist" aria-pressed="false">Artists</button></div></div>
+<p id="artStatus" role="status">Loading public listings…</p><div id="artResults" class="feature-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))"></div><p>Payments and commission requests are handled on the artist’s own page.</p></section></main>
+<footer class="site-footer"><a href="/">Back to Alysum</a></footer><script type="module" src="/applications/main-site/homepage/art-marketplace.js"></script></body></html>
