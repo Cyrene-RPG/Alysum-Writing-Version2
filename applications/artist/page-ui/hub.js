@@ -7,6 +7,7 @@ import { normalizeArtistFocus } from "@alysum/artist/normalize.js";
 import {
     createCharacter,
     createCharacterFolder,
+    deleteCharacterFolder,
     listCharacterFolders,
     updateCharacter,
     fetchArtistHubProfile,
@@ -60,12 +61,16 @@ function mountShelf(userId, characters, folders) {
     const filter = $("artist-folder-filter");
     const choices = folders || [];
     const moving = new Set();
+    const remove = $("artist-delete-folder");
+    let deleting = false;
     const hasFolder = (id) => choices.some((folder) => folder.id === id);
     fillFolderSelect(filter, choices, "*", true);
     $("artist-folder-tools").hidden = !folders;
     $("artist-create-folder-field").hidden = !folders;
 
     function render() {
+        remove.hidden = !hasFolder(filter.value);
+        remove.disabled = deleting;
         shelf.replaceChildren();
         const create = document.createElement("button");
         create.type = "button";
@@ -119,6 +124,28 @@ function mountShelf(userId, characters, folders) {
     filter.onchange = render;
     render();
     if (!folders) return;
+
+    remove.onclick = async () => {
+        const folder = choices.find((item) => item.id === filter.value);
+        if (deleting || !folder || !window.confirm(`Delete “${folder.name}”? Its characters will move to Unfiled.`)) return;
+        deleting = true;
+        remove.disabled = true;
+        try {
+            await deleteCharacterFolder(supabase, userId, folder.id);
+            choices.splice(choices.indexOf(folder), 1);
+            for (const character of characters) {
+                if (character.folderId === folder.id) character.folderId = null;
+            }
+            fillFolderSelect(filter, choices, filter.value === folder.id ? "" : filter.value, true);
+            $("artist-status").textContent = `Deleted “${folder.name}”.`;
+            filter.focus();
+        } catch (error) {
+            $("artist-status").textContent = error.message || "Could not delete folder.";
+        } finally {
+            deleting = false;
+            render();
+        }
+    };
 
     const dialog = $("artist-folder-dialog");
     const form = $("artist-folder-form");

@@ -17,11 +17,12 @@ CREATE POLICY artist_character_folders_own ON public.artist_character_folders
   FOR ALL TO authenticated
   USING (auth.uid() = owner_id) WITH CHECK (auth.uid() = owner_id);
 
-GRANT SELECT, INSERT ON public.artist_character_folders TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.artist_character_folders TO authenticated;
 
 ALTER TABLE public.artist_characters DROP CONSTRAINT IF EXISTS artist_characters_folder_fk;
 ALTER TABLE public.artist_characters ADD CONSTRAINT artist_characters_folder_fk
   FOREIGN KEY (owner_id, folder_id) REFERENCES public.artist_character_folders (owner_id, id)
+  ON DELETE SET NULL (folder_id)
   NOT VALID;
 
 COMMIT;

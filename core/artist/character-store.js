@@ -44,6 +44,12 @@ export async function createCharacterFolder(supabase, ownerId, rawName) {
     return data;
 }
 
+export async function deleteCharacterFolder(supabase, ownerId, folderId) {
+    const { error } = await supabase.from("artist_character_folders")
+        .delete().eq("owner_id", ownerId).eq("id", folderId);
+    if (error) throw error;
+}
+
 export async function createCharacter(supabase, ownerId, { displayName, kind = "oc", folderId = null } = {}) {
     const id = String(ownerId || "").trim();
     const name = String(displayName ?? "").trim();
