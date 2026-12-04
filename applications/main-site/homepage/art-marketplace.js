@@ -6,17 +6,19 @@ let entries = [], kind = new URLSearchParams(location.search).get("kind") || "al
 const preview = !search;
 if (!["all","commission","buy","adopt","artist"].includes(kind)) kind="all";
 function render() {
+    const heading=document.getElementById("artBrowseTitle"); if(heading) heading.textContent=({all:"Browse gallery",commission:"Commissions",buy:"Artwork for sale",adopt:"Adoptables",artist:"Artists"})[kind];
     const term = (search?.value || "").trim().toLowerCase();
     let rows = entries.filter(x => (kind === "all" || x.kind === kind) && [x.title,x.artist,x.summary].join(" ").toLowerCase().includes(term));
     if (preview) rows = rows.filter(x=>x.kind!=="artist").sort((a,b)=>Number(Boolean(b.image))-Number(Boolean(a.image))).slice(0,12);
     if (!preview) results.replaceChildren();
     else for (const shelf of results.querySelectorAll("[data-art-shelf]")) shelf.replaceChildren();
     for (const row of rows) {
-        const card = document.createElement("a"); card.className = "fcard"; card.href = row.href; 
-        const body = document.createElement("div"); body.className = "body";
-        if (row.image) { try { const url = new URL(row.image); if (url.protocol === "https:") { const img = document.createElement("img"); img.src = url.href; img.alt = row.title; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.style.cssText = "width:100%;aspect-ratio:4/3;object-fit:contain"; card.append(img); } } catch {} }
+        const card = document.createElement("a"); card.className = preview ? "fcard" : "hub-book"; if(!preview) card.style.textDecoration="none"; card.href = row.href; 
+        const body = document.createElement("div"); body.className = preview ? "body" : "hub-book-info";
+        if (row.image) { try { const url = new URL(row.image); if (url.protocol === "https:") { const img = document.createElement("img"); img.src = url.href; img.alt = row.title; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.style.cssText = "width:100%;aspect-ratio:4/3;object-fit:contain"; if(preview) card.append(img); else { const cover=document.createElement("div");cover.className="hub-cover";cover.append(img);card.append(cover); } } } catch {} }
+        if(!preview && !card.firstChild){const cover=document.createElement("div");cover.className="hub-cover";const label=document.createElement("span");label.textContent=row.title;cover.append(label);card.append(cover);}
         const title = document.createElement("h3"); title.textContent = row.title;
-        const detail = document.createElement("p"); detail.textContent = [row.artist,row.price,row.kind==="commission"?"Commissions":row.kind==="adopt"?"Adoptable":row.kind==="buy"?"For sale":"Artist"].filter(Boolean).join(" · ");
+        const detail = document.createElement("p"); if(!preview) detail.className="hub-author"; detail.textContent = [row.artist,row.price,row.kind==="commission"?"Commissions":row.kind==="adopt"?"Adoptable":row.kind==="buy"?"For sale":"Artist"].filter(Boolean).join(" · ");
         body.append(title,detail); card.append(body); (preview ? results.querySelector(`[data-art-shelf="${row.kind}"]`) : results)?.append(card);
     }
     if (preview) { for(const shelf of results.querySelectorAll("[data-art-shelf]")) { if(!shelf.children.length) { const note=document.createElement("p");note.className="art-empty";note.textContent="No listings available to display yet.";shelf.append(note); } } status.textContent=""; } else status.textContent = rows.length ? rows.length + " results" : "No matching public listings.";

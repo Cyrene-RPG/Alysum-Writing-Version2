@@ -17,56 +17,23 @@
       }
     }
     </script>
-    <!-- ALYSUM:PWA:START -->
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#7c3aed" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#020b18" media="(prefers-color-scheme: dark)">
-    <meta name="color-scheme" content="dark light">
-    <meta name="application-name" content="Alysum">
-    <meta name="msapplication-TileColor" content="#7c3aed">
-    <meta name="msapplication-TileImage" content="/Alysum-3.png">
-    <link rel="icon" type="image/png" sizes="any" href="/Alysum-3.png">
-    <link rel="apple-touch-icon" href="/Alysum-3.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/Alysum-3.png">
-    <script src="/js/pwa-register.js?v=5" defer></script>
-    <!-- ALYSUM:PWA:END -->
-    <!-- ALYSUM:ANALYTICS:START -->
-    <script type="module" src="/js/vercel-analytics.js"></script>
-    <!-- ALYSUM:ANALYTICS:END -->
-    <meta charset="UTF-8"><meta name="description" content="Browse public commissions, artwork and adoptables on Alysum.">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Art Gallery — Alysum</title>
-    <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=6" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=8" />
     <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css" />
     <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css" />
-    <link rel="stylesheet" href="/site-appearance/css-styles/typography.css" />
-    <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
-    <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/typography.css?v=10" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css?v=12" />
     <script src="/site-appearance/js-runtime/body-background-presets-data.js?v=3"></script>
-    <script src="/site-appearance/js-runtime/text-ink-data.js?v=5"></script>
+    <script src="/site-appearance/js-runtime/text-ink-data.js?v=7"></script>
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
-    <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" href="/css/homepage/page.css" />
-    <link rel="stylesheet" href="/css/homepage/navigation.css" />
-    <link rel="stylesheet" href="/css/homepage/hero.css" />
-    <link rel="stylesheet" href="/css/homepage/features.css" />
-    <link rel="stylesheet" href="/css/homepage/studio.css" />
-    <link rel="stylesheet" href="/css/homepage/library.css" />
-    <link rel="stylesheet" href="/css/homepage/footer.css" />
-    <link rel="stylesheet" href="/css/homepage/breakpoints.css" />
-<style>
-#art-gallery{margin-top:36px!important;padding-bottom:24px} .art-row{margin:24px 0!important} .art-shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 10px} .art-shelf .fcard{flex:0 0 clamp(150px,42vw,210px);min-width:0;scroll-snap-align:start} .art-shelf .fcard img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain} .art-empty{font-size:.9rem;opacity:.75;margin:0;padding:12px 0} .art-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0} #artStatus:empty{display:none} .art-row .row-head{margin-bottom:8px} .art-row .row-head .ulink{white-space:nowrap;font-size:.8rem} #artResults .fcard{min-width:0} #artResults .fcard img{width:100%;aspect-ratio:4/5;object-fit:contain}
-</style></head>
-<body class="home-page">
-<header class="site-header"><a class="brand" href="/"><img src="/Alysum-3.png" alt="" width="34" height="34"><b><span>A</span>lysum</b></a><div class="header-right"><a class="login" href="/login">Log in</a></div></header>
-<nav class="home-tabs" aria-label="Explore Alysum"><a href="/">Home</a><a href="/#library">Library</a><a class="on" aria-current="page" href="/art-marketplace">Art Gallery</a></nav>
-<main><div class="hero" style="padding-bottom:24px"><span class="mono-label rule-label">Discover independent creators</span><h1>The Art <em>Gallery.</em></h1><p class="sub">Explore public artwork, commissions and adoptables. No artist account required.</p></div>
-<section id="library" aria-label="Browse art" style="max-width:1100px;margin:0 auto;padding:24px">
-<div class="lib-bar"><label class="lib-search"><input id="artSearch" type="search" placeholder="Find an artist or artwork…" aria-label="Find an artist or artwork"></label><div class="sorts" id="artFilters" role="group" aria-label="Listing type"><button class="on" data-kind="all" aria-pressed="true">All</button><button data-kind="commission" aria-pressed="false">Commissions</button><button data-kind="buy" aria-pressed="false">For sale</button><button data-kind="adopt" aria-pressed="false">Adoptables</button><button data-kind="artist" aria-pressed="false">Artists</button></div></div>
-<p id="artStatus" role="status">Loading public listings…</p><div id="artResults" class="feature-grid" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"></div><p>Payments and commission requests are handled on the artist’s own page.</p></section></main>
-<footer class="site-footer"><a href="/">Back to Alysum</a></footer><script type="module" src="/applications/main-site/homepage/art-marketplace.js"></script></body></html>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Art Gallery — Alysum</title>
+    <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
+    <link rel="stylesheet" href="/css/workspace-nav.css?v=40" />
+    <link rel="stylesheet" href="/applications/library/library-css/hub.css?v=1" />
+    <link rel="stylesheet" href="/applications/reader/reader-css/page.css?v=reader-nav-13" />
+    <script src="/site-appearance/js-runtime/gradient-theme-sync.js?v=3" defer></script>
+<style>.art-tabs{display:flex;flex-wrap:wrap;gap:8px 18px;border-bottom:1px solid var(--hub-line);padding-bottom:8px}.art-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 4px}.art-tabs button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}.art-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px}.art-gallery-grid .hub-book{display:flex;flex-direction:column;padding:0;border:0;background:transparent;gap:10px}.art-gallery-grid .hub-cover{aspect-ratio:4/5;border-radius:8px}.art-gallery-grid .hub-cover img{object-fit:contain}.art-gallery-grid .hub-book h3{font-size:19px}.art-public-nav{display:flex;flex-wrap:wrap;gap:16px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px}.art-public-nav a{color:inherit;text-decoration:none}.art-public-nav a[aria-current]{color:var(--accent)}@media(max-width:480px){.art-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.art-tabs{gap:4px 12px}.art-tabs button{font-size:12px}}</style></head>
+<body><header class="wd-welcome-bar ui-bar"><div class="wd-welcome-inner"><div class="wd-welcome-copy"><h1 class="wd-welcome-title">The <span class="wd-name">Art Gallery</span></h1><p class="wd-welcome-sub">Discover Alysum artists</p></div></div></header><nav class="art-public-nav ui-bar" aria-label="Explore Alysum"><a href="/">Home</a><a href="/library">Library</a><a href="/art-marketplace" aria-current="page">Art Gallery</a><a href="/login">Log in</a></nav><main class="hub-page"><section class="hub-heading"><div><p class="hub-eyebrow">Discover</p><h1>Explore artwork</h1><p>Browse commissions, original art and adoptable characters.</p></div><div id="hubSearch"><label for="artSearch">Search the gallery</label><div><input id="artSearch" type="search" placeholder="Artist, character or artwork"></div></div></section><div id="artFilters" class="art-tabs" role="group" aria-label="Gallery categories"><button type="button" data-kind="all" aria-pressed="true">All</button><button type="button" data-kind="commission" aria-pressed="false">Commissions</button><button type="button" data-kind="buy" aria-pressed="false">For sale</button><button type="button" data-kind="adopt" aria-pressed="false">Adoptables</button><button type="button" data-kind="artist" aria-pressed="false">Artists</button></div><div class="hub-browse-bar"><div><h2 id="artBrowseTitle">Browse gallery</h2><p id="artStatus" role="status" class="hub-status">Loading public listings…</p></div></div><div id="artResults" class="art-gallery-grid"></div><p class="hub-help">Contact artists directly for commissions and purchases.</p></main><script type="module" src="/applications/main-site/homepage/art-marketplace.js?v=3"></script></body></html>
