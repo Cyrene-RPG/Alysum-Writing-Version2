@@ -88,7 +88,7 @@ export async function mountDrawApp(root, env) {
         <section class="draw-gallery" id="draw-gallery">
             <header class="draw-gallery-head">
                 <div class="draw-gallery-bar">
-                    <a href="/artist">Characters</a>
+                    <span></span>
                     <button type="button" class="draw-new" id="draw-new">New canvas</button>
                 </div>
                 <div class="draw-gallery-heading">
@@ -362,6 +362,7 @@ export async function mountDrawApp(root, env) {
         state.doc = null;
         stage.hidden = true;
         gallery.hidden = false;
+        document.body.classList.remove("draw-canvas-open");
         panel.hidden = true;
         const cards = root.querySelector("#draw-cards");
         cards.replaceChildren();
@@ -438,6 +439,7 @@ export async function mountDrawApp(root, env) {
         painter.setDocument(state.doc);
         await Promise.all([...loaded.blobs].map(([layerId, blob]) => painter.loadLayerBlob(layerId, blob)));
         gallery.hidden = true;
+        document.body.classList.add("draw-canvas-open");
         stage.hidden = false;
         state.dirty = false;
         state.frames = [];
@@ -449,6 +451,7 @@ export async function mountDrawApp(root, env) {
         state.doc = createStudioDocument({ ...partial, characterId: env.characterId || "" });
         painter.setDocument(state.doc);
         gallery.hidden = true;
+        document.body.classList.add("draw-canvas-open");
         stage.hidden = false;
         state.dirty = true;
         state.frames = [];
@@ -1786,6 +1789,7 @@ async function boot() {
         keepMessage(root, "This account does not include Artist. Change it in Settings, then come back to Draw.");
         return;
     }
+    void import("/js/artist/shell.js").catch(error => console.warn("Draw navigation", error));
     const params = new URLSearchParams(location.search);
     const userId = session.user.id;
     await mountDrawApp(root, {

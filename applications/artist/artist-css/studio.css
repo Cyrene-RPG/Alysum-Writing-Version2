@@ -614,3 +614,14 @@ button, input, select { font: inherit; color: inherit; }
     .draw-sliders { display: none !important; }
     .draw-panel { top: auto; height: min(46dvh, 420px); width: auto; left: 8px; right: 8px; bottom: 8px; }
 }
+
+/* Shared Artist chrome on the landing page only. */
+body.draw-workspace:not(.draw-canvas-open) { overflow-y: auto; height: auto; min-height: 100dvh; }
+.draw-workspace .draw-gallery { height: auto; min-height: 0; overflow: visible; padding-bottom: 110px; }
+.draw-workspace .draw-cards:has(.draw-empty) { min-height: 0; padding: 20px 0; }
+.draw-workspace .draw-empty .draw-paper { max-width: 80%; }
+.draw-workspace .draw-gallery-bar { justify-content: flex-end; }
+.draw-workspace .draw-gallery-bar > span { display: none; }
+.draw-workspace.draw-canvas-open #draw-workspace-chrome { display: none; }
+.draw-workspace.draw-canvas-open { overflow: hidden; }
+.draw-workspace.draw-canvas-open .draw-stage { height: 100dvh; }
