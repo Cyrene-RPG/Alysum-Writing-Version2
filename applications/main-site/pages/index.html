@@ -121,7 +121,6 @@
                 <a class="btn btn-line" href="login.html" data-home-login data-home-login-label>Log in</a>
             </div>
             <a class="ulink" href="#library">Or start reading now →</a>
-            <a class="ulink" href="/art-marketplace">Or explore artwork →</a>
 
             <!-- Blurbs of random published stories drift behind the feature cards (filled by /js/homepage-library.js) -->
             <div class="prose-frame" id="proseFrame">
@@ -157,8 +156,12 @@
                         </div>
                         <div class="body"><h3>Offline &amp; synced</h3><p>Write anywhere, sync automatically the moment you're back online.</p></div>
                     </a>
+                    <a class="fcard" href="#art-gallery" style="--glow:rgba(236,72,153,.24);grid-column:1/-1">
+                        <div class="vis"><span class="num">05</span><svg width="120" height="84" viewBox="0 0 120 84" fill="none" aria-hidden="true"><rect x="22" y="10" width="76" height="64" rx="5" stroke="#a78bfa" stroke-width="2"/><circle cx="75" cy="29" r="8" stroke="#f5d489" stroke-width="2"/><path d="M24 65 48 38 64 55 76 45 96 65" stroke="#ece6da" stroke-width="2" stroke-linejoin="round"/></svg></div>
+                        <div class="body"><h3>Art Gallery</h3><p>Discover artists, commission original artwork and find adoptable characters.</p></div>
+                    </a>
                 </div>
-                <div class="library-cta"><a class="btn btn-line" href="#library">Go to Library</a></div>
+                <div class="library-cta" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px"><a class="btn btn-line" href="#library">Go to Library</a><a class="btn btn-line" href="/art-marketplace">Explore Art Gallery</a></div>
             </div>
         </div>
 
@@ -276,9 +279,12 @@
                     <a class="now-play" href="/library" aria-label="Continue reading">▶</a>
                 </div>
             </section>
-            <section id="art-gallery" aria-labelledby="artGalleryTitle">
-                <div class="lib-row"><div><span class="mono-label">Discover independent creators</span><h2 id="artGalleryTitle">The Art Gallery</h2><p class="lib-sub">Commissions, artwork and characters from Alysum artists.</p></div><a class="btn btn-gold" href="/art-marketplace">Go to Art Gallery</a></div>
-                <p>Browse public listings without signing in or switching account types.</p>
+            <section id="art-gallery" aria-labelledby="artGalleryTitle" style="margin-top:48px">
+                <div class="lib-row"><div><span class="mono-label">Discover independent creators</span><h2 id="artGalleryTitle">The Art Gallery</h2><p class="lib-sub">Find your next character, commission or favorite artist.</p></div><a class="btn btn-gold" href="/art-marketplace">Explore Gallery</a></div>
+                <div class="row-head"><h3>Discover artwork<small>Public listings from Alysum artists</small></h3><div class="arrows"><button type="button" id="artPrev" aria-label="Previous artwork">‹</button><button type="button" id="artNext" aria-label="Next artwork">›</button></div></div>
+                <p id="artStatus" role="status">Loading public listings…</p>
+                <div id="artResults" class="art-shelf" style="display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 16px"></div>
+                <div class="sorts" style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-line btn-sm" href="/art-marketplace?kind=commission">Commissions</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=buy">Artwork for sale</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=adopt">Adoptables</a><a class="btn btn-line btn-sm" href="/art-marketplace?kind=artist">Artists</a></div>
             </section>
         </div>
     </main>
@@ -295,5 +301,6 @@
         <p class="footer-bottom">© 2026 Alysum Studio · <a href="mailto:alysum.support@gmail.com">alysum.support@gmail.com</a></p>
     </footer>
     <script type="module" src="/js/homepage.js"></script>
+    <script type="module" src="/applications/main-site/homepage/art-marketplace.js"></script>
 </body>
 </html>
