@@ -52,3 +52,21 @@ body:has(#editor[open]){overflow:hidden}
 #editor #rich-body:focus{border-color:var(--border,#555);outline:none!important;box-shadow:none!important}
 #editor #rich-body p{margin:0 0 .85em}
 @media(max-width:700px){#editor .composer-header{padding:8px 12px}#editor .composer-header button{min-height:34px;padding:5px 10px}#editor .composer-scroll{padding:12px}#editor #rich-body{padding:12px;font-size:16px}#editor .composer-footer{padding-left:12px;padding-right:12px}#editor .resource-actions button{min-height:36px}}
+
+/* Articles are normal document views, not modal dialogs. */
+.resources #article{max-width:820px;margin:0 auto;padding:8px 0 48px}
+#close-article{display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-size:.88rem;padding:8px 0;margin-bottom:24px}
+#article-content .article-heading{padding-bottom:22px;border-bottom:1px solid var(--border,#555);margin-bottom:26px}
+#article-content .article-heading>span{font-size:.78rem;font-weight:600;letter-spacing:.05em;opacity:.8}
+#article-content .article-heading h1{font-size:clamp(1.85rem,4vw,3rem);line-height:1.15;margin:12px 0 14px;overflow-wrap:anywhere}
+#article-content .article-heading p{font-size:1.05rem;line-height:1.55;opacity:.8;margin:0 0 14px}
+#article-content time{font-size:.8rem;opacity:.7}
+#article-content>img{display:block;width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin:0 0 28px}
+#article-content .resource-body{font-size:1.05rem;line-height:1.75;overflow-wrap:anywhere}
+#article-content .resource-body p{margin:0 0 1em}
+#article-content .resource-body h2,#article-content .resource-body h3{line-height:1.3;margin:1.6em 0 .6em;font-size:1.4em}
+#article-content .resource-body li{margin:.35em 0}
+#article-content .resource-body img{max-width:100%;max-height:none;height:auto}
+#article-content .article-tags{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border,#555);padding-top:20px;margin-top:32px}
+#article-content .article-tags span{font-size:.8rem;border:1px solid var(--border,#555);border-radius:6px;padding:5px 9px}
+@media(max-width:700px){.resources #article{padding:0 0 28px}#close-article{margin-bottom:14px}#article-content .article-heading{margin-bottom:20px;padding-bottom:18px}#article-content .resource-body{font-size:1rem;line-height:1.7}}
