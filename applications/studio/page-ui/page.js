@@ -332,9 +332,11 @@ async function boot() {
         navLink?.classList.add("is-active");
         navLink?.setAttribute("aria-current","page");
         const picker = document.createElement("section");
-        picker.className = "panel";
-        picker.style.cssText = "padding:24px;max-width:760px;margin:20px auto";
-        picker.innerHTML = '<h1>Book Designer</h1><p>Choose a manuscript to format for publishing or bookbinding.</p><label for="designerBook">Your manuscript</label><select id="designerBook" style="display:block;width:100%;margin:12px 0;padding:10px"></select><button type="button" id="designerOpen" class="studio-action" disabled>Open Book Designer</button> <a href="/studio">Back to Studio</a><p role="status"></p>';
+        picker.className = "bd-launch";
+        picker.innerHTML = `<header class="bd-launch-intro"><span class="bd-launch-kicker">Publishing &amp; bookbinding</span><h1>Book Designer</h1><p>Turn your manuscript into a beautifully formatted book, ready for print or digital export.</p></header>
+        <div class="bd-launch-grid"><section class="bd-launch-card" aria-labelledby="bd-launch-title"><h2 id="bd-launch-title">Choose a manuscript</h2><p>Select a book from your Studio to begin or continue its design.</p><label for="designerBook">Your manuscript</label><select id="designerBook" disabled><option value="">Loading manuscripts…</option></select><div class="bd-launch-actions"><button type="button" id="designerOpen" disabled>Open Book Designer <span aria-hidden="true">→</span></button><a href="/studio">Back to Studio</a></div><p class="bd-launch-status" role="status"></p></section>
+        <aside class="bd-launch-card bd-launch-features"><h2>Design your edition</h2><div><strong>Interior layout</strong><p>Typography, trim sizes, margins and chapter styling.</p></div><div><strong>Cover design</strong><p>Front, back and spine with a bound-book preview.</p></div><div><strong>Print &amp; export</strong><p>Print-ready layout tools, folded signatures, EPUB and DOCX.</p></div></aside></div>
+        <aside class="bd-launch-note"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-5 0h10"/></svg><div><strong>Best experienced on a PC or Mac</strong><p>For precise formatting, full-page previews and print settings, we recommend using a desktop or laptop. Mobile devices are supported, but the larger workspace is better suited to detailed book design.</p></div></aside>`;
         loading.after(picker);
         loading.classList.add("hidden");
         const select = picker.querySelector("select"), open = picker.querySelector("button"), feedback = picker.querySelector('[role="status"]');
@@ -342,6 +344,9 @@ async function boot() {
         try {
             const all = await api.listBooks();
             const owned = splitStudioBooks(all, session.mode === "cloud" ? session.user?.id : null).owned;
+            select.replaceChildren();
+            select.disabled = !owned.length;
+            if (!owned.length) select.add(new Option("No manuscripts available", ""));
             for (const book of owned) {
                 const option = document.createElement("option");
                 option.value = book.id; option.textContent = bookDisplayTitle(book);
@@ -350,7 +355,7 @@ async function boot() {
             open.disabled = !owned.length;
             feedback.textContent = owned.length ? "" : "Create or upload a manuscript in Studio first.";
             open.addEventListener("click", async () => {
-                open.disabled = true; feedback.textContent = "Opening designer…";
+                open.disabled = true; select.disabled = true; feedback.textContent = "Opening designer…";
                 try {
                     const book = await api.getBook(select.value);
                     if (!book) throw new Error("Manuscript not found.");
@@ -364,7 +369,7 @@ async function boot() {
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name);
                     feedback.textContent = "";
                 } catch(error) { feedback.textContent = error.message || "Could not open Book Designer."; }
-                finally { open.disabled = false; }
+                finally { open.disabled = false; select.disabled = false; }
             });
         } catch(error) { feedback.textContent = error.message || "Could not load manuscripts. Reload to retry."; }
         return;
