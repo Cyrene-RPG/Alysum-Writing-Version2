@@ -62,7 +62,7 @@ CREATE TRIGGER track_listing_author_activity AFTER INSERT OR UPDATE ON public.li
     FOR EACH ROW EXECUTE FUNCTION public.track_book_author_activity();
 
 CREATE OR REPLACE FUNCTION public.get_book_hiatus(p_book_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $alysum$
     SELECT jsonb_build_object('isOnHiatus',coalesce(a.on_hiatus,false) AND NOT public.is_book_marked_complete(l.data,coalesce(b.publish_meta,'{}'::jsonb)),
         'lastAuthorUpdate',coalesce(a.last_author_update,to_timestamp(coalesce(b.updated,b.created)/1000.0),CASE WHEN jsonb_typeof(l.data->'updated')='number' THEN to_timestamp((l.data->>'updated')::numeric/1000.0) END),
         'isComplete',public.is_book_marked_complete(l.data,b.publish_meta),
@@ -70,10 +70,10 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pu
     FROM public.library l LEFT JOIN public.books b ON b.id=l.id AND b.user_id=l.user_id LEFT JOIN public.book_inactivity a ON a.book_id=l.id
     WHERE l.id=p_book_id AND (l.user_id=auth.uid() OR (
         coalesce(l.data->>'isPublished','true')='true' AND public.mc_visible(l.id)));
-$;
+$alysum$;
 
 CREATE OR REPLACE FUNCTION public.set_book_hiatus(p_book_id text,p_on_hiatus boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $alysum$
 DECLARE complete boolean;
 BEGIN
     IF auth.uid() IS NULL OR p_on_hiatus IS NULL THEN RAISE EXCEPTION 'Sign in and choose a hiatus status.'; END IF;
@@ -89,7 +89,7 @@ BEGIN
         ON CONFLICT(book_id) DO UPDATE SET on_hiatus=excluded.on_hiatus;
     RETURN public.get_book_hiatus(p_book_id);
 END;
-$;
+$alysum$;
 
 CREATE OR REPLACE FUNCTION public.get_book_inactivity_notification_target(p_notification_id bigint)
 RETURNS TABLE(book_id text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $$
