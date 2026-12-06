@@ -70,3 +70,5 @@ body:has(#editor[open]){overflow:hidden}
 #article-content .article-tags{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border,#555);padding-top:20px;margin-top:32px}
 #article-content .article-tags span{font-size:.8rem;border:1px solid var(--border,#555);border-radius:6px;padding:5px 9px}
 @media(max-width:700px){.resources #article{padding:0 0 28px}#close-article{margin-bottom:14px}#article-content .article-heading{margin-bottom:20px;padding-bottom:18px}#article-content .resource-body{font-size:1rem;line-height:1.7}}
+
+#trash-feedback:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:8px}#trash-feedback:has(#trash-message:empty){display:none}#undo-delete{cursor:pointer}.resource-tabs{flex-wrap:wrap}
