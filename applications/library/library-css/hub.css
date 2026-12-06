@@ -210,3 +210,4 @@ html[data-ui-tone=light] { --hub-error: #b42318; }
 #hubFilterForm summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
 .hub-term-picker [data-picked], .hub-term-picker [data-matches] { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .hub-term-picker [data-picked] button { border-color: var(--accent); }
+@media (max-width: 520px) { .hub-tabs { justify-content: space-between; gap: 8px; flex-wrap: wrap; } }
