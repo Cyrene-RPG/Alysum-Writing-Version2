@@ -28,6 +28,13 @@ export function drawCover(doc, d, count, guides) {
     `;
     doc.body.innerHTML = `<article class="wrap"><div class="face back"><p class="blurb">${esc(d.blurb)}</p></div><div class="spine"><span>${esc(d.spineLabel)}</span></div><div class="face front"><h1 class="title">${esc(d.title)}</h1><p class="byline">${esc(d.author)}</p></div></article>`;
     const wrap = doc.querySelector(".wrap");
+    if (d.frontArtwork && !d.jacket) {
+        const front = wrap.querySelector(".front");
+        front.querySelectorAll(".title,.byline").forEach(el => el.remove());
+        const img = doc.createElement("img"); img.src = d.frontArtwork; img.alt = "Front cover artwork";
+        Object.assign(img.style, {position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"cover"});
+        front.prepend(img);
+    }
     if (d.jacket) {
         const img = doc.createElement("img");
         img.className = "jacket";

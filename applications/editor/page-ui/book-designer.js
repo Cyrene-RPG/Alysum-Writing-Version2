@@ -215,6 +215,8 @@ function panel(name, d, chapters, report) {
             num("caliper", "Printer’s spine factor (in per page)", 0.0001, 0.02, 0.00001),
             check("manualSpine", "Use printer-supplied spine width"),
             ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
+            upload("front-cover", "Finished front cover — drop here or browse"),
+            ...(d.frontArtwork ? [button("clear-front", "Remove finished front cover")] : []),
             upload("jacket", "Full-wrap artwork — drop an image here or browse"),
             ...(d.jacket
                 ? [
@@ -400,6 +402,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         }
         cover.contentDocument.body.style.perspective = "";
         const size = drawCover(cover.contentDocument, d, count, true);
+        if (d.frontArtwork && d.frontArtworkPixels / d.width < 200) warnings.push("The front cover image is below 200 pixels per printed inch.");
         if (d.jacket && d.jacketPixels / size.width < 200)
             warnings.push("The full-wrap image is below 200 pixels per printed inch.");
         if (
@@ -587,6 +590,11 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     pixels: test.naturalWidth,
                     aspect: test.naturalWidth + "/" + test.naturalHeight,
                 });
+            } else if (el.dataset.upload === "front-cover") {
+                d.frontArtwork = src;
+                d.frontArtworkPixels = test.naturalWidth;
+                d.jacket = "";
+                if (d.autoCoverPalette) { try { matchPalette(test); } catch {} }
             } else if (el.dataset.upload === "layer") {
                 d.layers.push({ ...layer("image"), ...placement, src, pixels: test.naturalWidth });
                 if (d.autoCoverPalette && (!placement || placement.face === "front")) matchPalette(test);
@@ -601,6 +609,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     caption: list[index].caption || "",
                 });
             } else {
+                d.frontArtwork = "";
                 d.jacket = src;
                 d.jacketPixels = test.naturalWidth;
             }
@@ -611,7 +620,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes("Files");
     function dropInput(e) {
-        return e.target.closest("label")?.querySelector('input[data-upload="jacket"],input[data-upload="layer"]');
+        return e.target.closest("label")?.querySelector('input[data-upload="front-cover"],input[data-upload="jacket"],input[data-upload="layer"]');
     }
     function highlight(el, active) {
         if (el) { el.style.outline = active ? "2px dashed #429bce" : ""; el.style.outlineOffset = active ? "-2px" : ""; }
@@ -644,6 +653,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         proofDoc.querySelectorAll(".face").forEach(el => highlight(el, false));
         if (view !== "cover" || busy || !face) { error.textContent = "Switch to Full cover and drop onto the front or back, or use Full-wrap artwork."; return; }
         if (e.dataTransfer.files.length !== 1) { error.textContent = "Drop one cover image at a time."; return; }
+        if (face.classList.contains("front")) { void importArtwork({dataset:{upload:"front-cover"}}, e.dataTransfer.files[0]); return; }
         const rect = face.getBoundingClientRect();
         const placement = {face: face.classList.contains("back") ? "back" : "front", x: Math.max(0, Math.min(40, Math.round((e.clientX-rect.left)/rect.width*100-30))), y: Math.max(0, Math.min(70, Math.round((e.clientY-rect.top)/rect.height*100-15))), width:60};
         void importArtwork({dataset:{upload:"layer"}}, e.dataTransfer.files[0], placement);
@@ -745,11 +755,12 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             render();
             return;
         }
+        if (a === "clear-front") { d.frontArtwork = ""; changed(true); return; }
         if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
         if (a === "match-palette") {
             const front = [...d.layers].reverse().find(l => l.kind === "image" && l.face === "front");
-            if (!front) { error.textContent = "Add front-cover artwork first."; return; }
-            try { const image = new Image(); image.src = front.src; await image.decode(); matchPalette(image); changed(true); } catch(err) { error.textContent = err.message; }
+            if (!front && !d.frontArtwork) { error.textContent = "Add front-cover artwork first."; return; }
+            try { const image = new Image(); image.src = d.frontArtwork || front.src; await image.decode(); matchPalette(image); changed(true); } catch(err) { error.textContent = err.message; }
             return;
         }
         const [list, index] = group(btn);
