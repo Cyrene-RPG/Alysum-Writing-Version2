@@ -82,3 +82,17 @@ function importMarkdownText(source){
 $("import-markdown").onclick=()=>$("markdown-file").click();
 $("markdown-file").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;try{if(file.size>1000000)throw Error("Markdown file is too large.");if($("rich-body").textContent.trim()&&!confirm("Replace current article content with this Markdown file?"))return;importMarkdownText(await file.text());}catch(err){$("edit-error").textContent=err.message||"Could not import Markdown.";}};
 $("convert-markdown").onclick=()=>{const body=$("rich-body"),source=body.innerText;if(!source.trim())return;if(!hasMarkdown(source)){$("edit-error").textContent="No Markdown formatting detected.";return;}if(confirm("Convert current article text to formatted Markdown? Existing rich formatting and images will be replaced."))importMarkdownText(source);};
+
+$("preview-article").onclick=()=>{
+ const p=snapshot(),host=$("preview-content"),header=el("header");header.className="article-heading";
+ header.append(el("span",p.category||"Uncategorised"),el("h1",p.title||"Untitled article"));
+ if(p.summary)header.append(el("p",p.summary));
+ const date=new Date(p.schedule||Date.now());if(!isNaN(date))header.append(el("time",date.toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"})));
+ host.replaceChildren(header);
+ if(p.cover){try{const u=new URL(p.cover);if(u.protocol==="https:"){const img=el("img");img.src=u.href;img.alt="";host.append(img);}}catch{}}
+ const body=el("div");body.className="resource-body rich";body.innerHTML=cleanHtml(p.body);host.append(body);
+ if(p.tags){const tags=el("div");tags.className="article-tags";for(const tag of p.tags.split(",").map(t=>t.trim()).filter(Boolean))tags.append(el("span",tag));host.append(tags);}
+ $("resource-preview").showModal();$("resource-preview").querySelector(".preview-scroll").scrollTop=0;
+};
+$("preview-back").onclick=()=>$("resource-preview").close();
+$("resource-preview").addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault();});
