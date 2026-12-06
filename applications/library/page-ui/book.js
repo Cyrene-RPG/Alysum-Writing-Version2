@@ -1,4 +1,4 @@
-import { mountBookHiatus } from "./hiatus.js";
+import { mountBookHiatus } from "./hiatus.js?v=2";
 import {mountReporting} from "./report-book.js?v=2";
 import { renderContentWarnings } from "/site-appearance/components/content-warnings.js";
 import { authorProfileUrl } from "/core/library/author-links.js";

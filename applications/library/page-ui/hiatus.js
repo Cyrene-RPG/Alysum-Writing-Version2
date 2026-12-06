@@ -44,11 +44,11 @@ export async function mountBookHiatus({ client, work, isActive = () => true }) {
             proceed.href = cta.href;
             dialog.showModal();
             cancel.focus();
-        } catch (error) { if (isActive()) feedback.textContent = error.message; }
+        } catch (error) { if (isActive()) { if (status?.isOnHiatus) { document.getElementById('bookHiatusDialogMessage').textContent = hiatusNotice(status); proceed.href = cta.href; dialog.showModal(); cancel.focus(); } else { window.location.assign(cta.href); } } }
         finally { cta.removeAttribute('aria-busy'); }
     });
     try {
         status = await getBookHiatus(client, work.id);
         if (isActive()) paint();
-    } catch (error) { if (isActive()) feedback.textContent = error.message; }
+    } catch (error) { if (isActive()) { panel.hidden = true; feedback.textContent = ''; console.warn('Optional hiatus status unavailable', error); } }
 }
