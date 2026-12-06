@@ -46,11 +46,11 @@ export function readerNavActiveFromLocation() {
 
 export function readerNavHtml(active) {
     const items = [
-        { id: "resources", href: "/resources", label: "Resources", icon: "resources" },
         { id: "home", href: READER_ROUTES.home, label: "Reader", icon: "reader" },
         { id: "discover", href: READER_ROUTES.discover, label: "Discover", icon: "discover" },
         { id: "art", href: "/art-marketplace", label: "Art Gallery", icon: "art" },
         { id: "updates", href: READER_ROUTES.updates, label: "What’s New", icon: "updates" },
+        { id: "resources", href: "/resources", label: "Resources", icon: "resources" },
     ];
     const link = (item) => {
         const current = item.id === active ? ' aria-current="page"' : "";

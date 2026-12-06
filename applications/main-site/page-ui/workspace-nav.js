@@ -26,6 +26,7 @@ function detectActivePage() {
     if (key === "word-wars-lobby" || key === "word-wars") return "word-wars";
     if (key === "art-marketplace") return "art-gallery";
     if (key === "library") return "library";
+    if (key === "resources") return "resources";
     if (key === "updates") return "updates";
     if (key === "index" || key === "") return "index";
     if (key === "login") return "login";
@@ -64,6 +65,7 @@ function renderNavHtml(active) {
                 <a href="${navHref("/library")}"${activeClass("library", active)}>Library</a>
                 <a href="/art-marketplace"${activeClass("art-gallery", active)}>Art Gallery</a>
                 <a href="${navHref("/updates")}"${activeClass("updates", active)}>What’s New</a>
+                <a href="/resources"${activeClass("resources", active)}>Resources</a>
             </div>
         </nav>
     `;
@@ -89,6 +91,8 @@ export function initWorkspaceNav() {
     if (!navWrap) return null;
     const nav = navWrap.querySelector(".wd-nav");
     if (nav && !nav.querySelector('a[href="/art-marketplace"]')) { const a=document.createElement("a"); a.href="/art-marketplace"; a.textContent="Art Gallery"; nav.insertBefore(a,nav.querySelector('a[href="/updates"]')); }
+
+    if(nav){let a=nav.querySelector('a[href="/resources"]');if(!a){a=document.createElement("a");a.href="/resources";a.textContent="Resources";nav.append(a);}if(location.pathname.replace(/\/$/,"")==="/resources"){a.classList.add("is-active");a.setAttribute("aria-current","page");}}
     wireLogoutButtons(document);
     initWelcomePfpMenu();
     initAppearanceLoadoutMenu({ openRoadmap });

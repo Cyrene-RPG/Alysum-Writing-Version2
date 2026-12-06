@@ -110,6 +110,8 @@ export function applyModeChrome(options = {}) {
 
     const nav=writerNav.querySelector(".wd-nav");
     if(nav && !nav.querySelector('a[href="/art-marketplace"]')){const a=document.createElement("a");a.href="/art-marketplace";a.textContent="Art Gallery";nav.insertBefore(a,nav.querySelector('a[href="/updates"]'));}
+
+    if(nav){let a=nav.querySelector('a[href="/resources"]');if(!a){a=document.createElement("a");a.href="/resources";a.textContent="Resources";nav.append(a);}if(location.pathname.replace(/\/$/,"")==="/resources"){a.classList.add("is-active");a.setAttribute("aria-current","page");}}
     const readerMode = isReaderUiMode();
     const readerIcons = ensureReaderIcons(writerNav);
     writerNav.hidden = readerMode;
