@@ -33,14 +33,16 @@ test('advanced search combines field matches, inclusive ranges and required warn
   assert.deepEqual(filterHubBooks([book],{...filters,...override}),[]);
  }
 });
-test('daily genre spotlights rotate at UTC midnight and ignore catalog order',async()=>{
+test('daily genre spotlights rotate at 2 AM Pacific and ignore catalog order',async()=>{
  const {dailyGenreSpotlights}=await import('../../library/weekly-feature.js');
  const catalog=['a','b','c','d'].map(id=>({id,chapters:1,genres:[id]}));
  catalog.push({id:'a2',chapters:1,genres:['a','extra']});
  const picks=(rows,time)=>dailyGenreSpotlights(rows,new Date(time)).map(p=>p.book.id);
- const today=picks(catalog,'2026-12-05T00:00:00Z');
+ const today=picks(catalog,'2026-12-05T10:00:00Z');
  assert.deepEqual(dailyGenreSpotlights(catalog).map(p=>p.genre),['a','b','c','d','extra']);
- assert.deepEqual(picks([...catalog].reverse(),'2026-12-05T23:59:59Z'),today);
- assert.notDeepEqual(picks(catalog,'2026-12-06T00:00:00Z'),today);
+ assert.deepEqual(picks([...catalog].reverse(),'2026-12-06T09:59:59Z'),today);
+ assert.notDeepEqual(picks(catalog,'2026-12-06T10:00:00Z'),today);
  assert.deepEqual(dailyGenreSpotlights([{id:'draft',chapters:0,genres:['a']}]),[]);
 });
+
+test('spotlight cutoff follows Pacific daylight saving and spring transition',async()=>{const {spotlightDay}=await import('../../library/weekly-feature.js');for(const cutoff of ['2026-07-01T09:00:00Z','2026-03-08T10:00:00Z','2026-11-01T10:00:00Z']){const at=new Date(cutoff);assert.equal(spotlightDay(at),spotlightDay(new Date(+at-1))+1);}});

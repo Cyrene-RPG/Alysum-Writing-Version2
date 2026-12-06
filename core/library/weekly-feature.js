@@ -19,6 +19,12 @@ export function selectWeeklyFeature(books, date = new Date()) {
   }, null).book;
 }
 
+const pacificClock = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'});
+export function spotlightDay(date = new Date()) {
+  const p = Object.fromEntries(pacificClock.formatToParts(date).map(({type,value})=>[type,Number(value)]));
+  return Math.floor(Date.UTC(p.year,p.month-1,p.day)/86400000) - (p.hour < 2 ? 1 : 0);
+}
+
 export function dailyGenreSpotlights(books, date = new Date()) {
   const groups = new Map();
   for (const book of books) {
@@ -29,7 +35,7 @@ export function dailyGenreSpotlights(books, date = new Date()) {
     }
   }
   const genres = [...groups.keys()].sort();
-  const day = Math.floor(date.getTime() / 86400000);
+  const day = spotlightDay(date);
   return genres.map(genre => {
     const pool = groups.get(genre);
     pool.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

@@ -1,7 +1,7 @@
 import {mountTermPicker} from './filter-terms.js';
 import {CORE_WARNINGS,searchWarnings} from '/core/publishing/warning-catalog.js';
 import {THEME_TAGS} from '/core/publishing/work-tags.js';
-import {selectWeeklyFeature,dailyGenreSpotlights} from '/core/library/weekly-feature.js';
+import {selectWeeklyFeature,dailyGenreSpotlights,spotlightDay} from '/core/library/weekly-feature.js';
 import {HUB_SHELVES,filterHubBooks,catalogFacets,readingRecommendations} from '/core/library/hub.js';
 import {genreLabel,matchingGenreKeys} from '/core/publishing/genres.js';
 import {safeCoverUrl,cropFrameStyle} from '/core/publishing/cover-upload.js';
@@ -98,7 +98,9 @@ export function mountLibraryHub(root,{api,opened,preview=false}){
    else if(view==='browse'||view==='mine')html=await browse(turn,{mine:view==='mine'});
    else if(view==='collections'||view==='lists')html=await collections(turn,view==='lists');
    else if(view==='spotlights'){
-    const picks=dailyGenreSpotlights(await api.catalog());
+    const catalog=await api.catalog();
+    const now=new Date();lastSpotlightDay=spotlightDay(now);
+    const picks=dailyGenreSpotlights(catalog,now);
     html=picks.length?picks.map(({book,genre})=>featuredBook(book,genre)).join(''):'<p class="hub-empty">Daily spotlights appear once a story has a genre and a released chapter.</p>';
    }
    else if(view==='collection')html=await collection(turn);
@@ -202,5 +204,9 @@ export function mountLibraryHub(root,{api,opened,preview=false}){
  document.getElementById('hubDialogClose').addEventListener('click',()=>dialog.close());
  window.addEventListener('popstate',()=>void render());
  let scrollTimer;window.addEventListener('scroll',()=>{if(scrollTimer)return;scrollTimer=setTimeout(()=>{scrollTimer=null;history.replaceState({...history.state,libraryScroll:scrollY},'',location.href);},200);},{passive:true});
- void render();return{render,route,stop(){active=false;epoch++;books.clear();root.replaceChildren();dialog.close();dialogBody.replaceChildren();}};
+ let lastSpotlightDay=spotlightDay();
+ function refreshSpotlights(){if(active&&!document.hidden&&current().searchParams.get('view')==='spotlights'&&spotlightDay()!==lastSpotlightDay){lastSpotlightDay=spotlightDay();void render();}}
+ const spotlightTimer=setInterval(refreshSpotlights,1000);
+ document.addEventListener('visibilitychange',refreshSpotlights);window.addEventListener('focus',refreshSpotlights);
+ void render();return{render,route,stop(){clearInterval(spotlightTimer);document.removeEventListener('visibilitychange',refreshSpotlights);window.removeEventListener('focus',refreshSpotlights);active=false;epoch++;books.clear();root.replaceChildren();dialog.close();dialogBody.replaceChildren();}};
 }
