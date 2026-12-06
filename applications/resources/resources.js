@@ -62,7 +62,7 @@ function markdownPaste(input){
  flush();return cleanHtml(root.innerHTML);
 }
 function hasMarkdown(s){return /(?:^|\n) {0,3}(?:#{1,6}\s+|[-+*]\s+|\d+[.)]\s+|>\s?)|(?:\*\*|__)\S.+?(?:\*\*|__)|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|(?:^|[\s(])(?:\*[^*\n]+\*|_[^_\n]+_)(?=$|[\s.,!?;:)])/m.test(s);}
-$("rich-body").addEventListener("paste",e=>{if(!e.clipboardData)return;e.preventDefault();const h=e.clipboardData.getData("text/html"),plain=e.clipboardData.getData("text/plain");const safe=h?cleanHtml(h):"";const parsed=new DOMParser().parseFromString(safe,"text/html");const rich=parsed.body.querySelector("h2,h3,h4,strong,b,em,i,u,ul,ol,blockquote,a,img");if(hasMarkdown(plain)&&!rich)document.execCommand("insertHTML",false,markdownPaste(plain));else document.execCommand(safe?"insertHTML":"insertText",false,safe||plain);rememberRange();queueDraft();});
+$("rich-body").addEventListener("paste",e=>{if(!e.clipboardData)return;e.preventDefault();const h=e.clipboardData.getData("text/html"),plain=e.clipboardData.getData("text/plain");const safe=h?cleanHtml(h):"";const parsed=new DOMParser().parseFromString(safe,"text/html");if(hasMarkdown(plain))document.execCommand("insertHTML",false,markdownPaste(plain));else document.execCommand(safe?"insertHTML":"insertText",false,safe||plain);rememberRange();queueDraft();});
 $("rich-body").addEventListener("drop",e=>e.preventDefault());
 $("form").addEventListener("input",queueDraft);
 $("cover-upload").onclick=()=>{uploadTarget="cover";$("image-file").click();};
@@ -74,3 +74,11 @@ async function countRead(p){if(admin||!publicPost(p))return;try{let token=localS
 async function loadStats(){stats={};if(!managing())return;const {data,error}=await supabase.rpc("resource_readership");if(!error)for(const r of data||[])stats[r.post_id]=r;}
 
 supabase.auth.onAuthStateChange(()=>setTimeout(()=>{rows=[];render();void load();},0));void load();
+function importMarkdownText(source){
+ const body=$("rich-body"),converted=markdownPaste(source.replace(/^\uFEFF/,"").replace(/^\s*```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/i,"$1"));
+ if(converted.length>60000){$("edit-error").textContent="Formatted article exceeds the 60,000 character limit. Split it into smaller articles.";return;}
+ body.innerHTML=converted;range=null;body.focus();queueDraft();$("edit-error").textContent="";$("autosave").textContent="Markdown converted";
+}
+$("import-markdown").onclick=()=>$("markdown-file").click();
+$("markdown-file").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;try{if(file.size>250000)throw Error("Markdown file is too large.");if($("rich-body").textContent.trim()&&!confirm("Replace current article content with this Markdown file?"))return;importMarkdownText(await file.text());}catch(err){$("edit-error").textContent=err.message||"Could not import Markdown.";}};
+$("convert-markdown").onclick=()=>{const body=$("rich-body"),source=body.innerText;if(!source.trim())return;if(!hasMarkdown(source)){$("edit-error").textContent="No Markdown formatting detected.";return;}if(confirm("Convert current article text to formatted Markdown? Existing rich formatting and images will be replaced."))importMarkdownText(source);};
