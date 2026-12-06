@@ -3,6 +3,7 @@ import { READER_ROUTES } from "@alysum/account/mode.js";
 
 /* Clean SF-style glyphs: outline idle, solid when aria-current. */
 const ICONS = {
+    resources: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`,
     art: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="15.5" cy="9" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg>`,
     discover: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="reader-glyph-ring" cx="12" cy="12" r="8.15" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="reader-glyph-shape" fill="currentColor" stroke="none" d="m15.55 8.2-2.35 6.15a.7.7 0 0 1-.4.4L6.65 17.1l2.35-6.15a.7.7 0 0 1 .4-.4L15.55 8.2Z"/><circle cx="12" cy="12" r="1.15" fill="var(--alysum-ui-chrome, #0b1220)" stroke="none"/></svg>`,
     reader: `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="reader-glyph-shape" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 6.4c-1.55-1.05-3.55-1.65-5.7-1.65H4.4v12.9h1.95c2.05 0 3.95.55 5.65 1.55 1.7-1 3.6-1.55 5.65-1.55h1.95V4.75h-1.9c-2.15 0-4.15.6-5.7 1.65Z"/><path class="reader-glyph-shape" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 6.4v12.55"/></svg>`,
@@ -11,6 +12,7 @@ const ICONS = {
 
 export function readerNavActiveFromLocation() {
     const path = location.pathname || "";
+    if (path === "/resources") return "resources";
     const view = new URLSearchParams(location.search).get("view") || "";
     if (path === "/art-marketplace" || path === "/art-marketplace/") return "art";
     if (path === "/reader" || path === "/reader/") return "home";
@@ -44,6 +46,7 @@ export function readerNavActiveFromLocation() {
 
 export function readerNavHtml(active) {
     const items = [
+        { id: "resources", href: "/resources", label: "Resources", icon: "resources" },
         { id: "home", href: READER_ROUTES.home, label: "Reader", icon: "reader" },
         { id: "discover", href: READER_ROUTES.discover, label: "Discover", icon: "discover" },
         { id: "art", href: "/art-marketplace", label: "Art Gallery", icon: "art" },

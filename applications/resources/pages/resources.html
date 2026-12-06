@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <script type="importmap">
+    {
+      "imports": {
+        "@alysum/site-appearance/": "/site-appearance/",
+        "@alysum/writing-engine/": "/core/writing-engine/",
+        "@alysum/synchronization-engine/": "/core/synchronization-engine/",
+        "@alysum/authentication/": "/core/authentication/",
+        "@alysum/account/": "/core/account/",
+        "@alysum/desktop/": "/core/desktop/",
+        "@alysum/library/": "/core/library/",
+        "@alysum/publishing/": "/core/publishing/",
+        "@alysum/encyclopedia/": "/core/encyclopedia/",
+        "@alysum/collaboration/": "/core/collaboration/",
+        "@alysum/statistics/": "/core/statistics/"
+      }
+    }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/site-appearance/css-styles/theme.css">
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css">
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css">
+    <link rel="stylesheet" href="/site-appearance/css-styles/typography.css">
+    <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css">
+    <script src="/site-appearance/js-runtime/body-background-presets-data.js"></script>
+    <script src="/site-appearance/js-runtime/text-ink-data.js"></script>
+    <script src="/site-appearance/js-runtime/boot.js"></script>
+    <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
+    <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
+    <link rel="stylesheet" href="/css/site-responsive.css">
+    <link rel="stylesheet" href="/css/workspace-nav.css?v=40">
+    <link rel="stylesheet" href="/applications/updates/updates-css/page.css">
+    <link rel="stylesheet" href="/applications/reader/reader-css/page.css?v=reader-nav-13">
+    <title>Resources — Alysum</title>
+    <meta name="description" content="Helpful resources for the Alysum community.">
+<link rel="stylesheet" href="/applications/resources/resources.css?v=1"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+    <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+        <div class="wd-welcome-inner">
+            <div class="wd-pfp-menu" id="welcomePfpMenu">
+                <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
+                    <span class="wd-pfp" id="welcomePfp">
+                        <img id="welcomePfpImg" alt="" hidden />
+                        <span class="wd-pfp-initial" id="welcomePfpInitial" aria-hidden="true">A</span>
+                    </span>
+                </button>
+                <div class="wd-pfp-dropdown" id="welcomePfpDropdown" role="menu" hidden>
+                    <a role="menuitem" href="/library" data-close-pfp-menu>Home</a>
+                    <a role="menuitem" href="/overview" data-close-pfp-menu>Profile</a>
+                    <a role="menuitem" href="/settings" data-close-pfp-menu>Settings</a>
+                    <button type="button" role="menuitem" class="settings-nav-logout" data-logout-btn data-close-pfp-menu>Log out</button>
+                </div>
+            </div>
+            <div class="wd-welcome-copy">
+                <h1 class="wd-welcome-title" id="welcomeTitle">Resources</h1>
+                <p class="wd-welcome-sub" id="welcomeSubtitle"></p>
+            </div>
+        </div>
+    </header>
+    <nav class="wd-nav-wrap ui-bar" id="writerUpdatesNav" aria-label="Workspace">
+        <div class="wd-nav">
+            <a href="/studio">Studio</a>
+            <a href="/word-wars-lobby">Word Wars</a>
+            <a href="/library">Library</a>
+            <a href="/art-marketplace">Art Gallery</a>
+            <a href="/updates" >What’s New</a><a href="/resources" class="is-active" aria-current="page">Resources</a>
+        </div>
+    </nav>
+    <div id="reader-icons" class="reader-nav-slot" hidden></div>
+    <script src="/js/mode-chrome-boot.js?v=2"></script>
+<main id="main" class="updates-page resources">
+<div class="updates-heading-row"><div><h1 class="updates-display-title">Resources</h1><p>Helpful information for the Alysum community.</p></div><div id="admin" hidden><label>View as <select id="mode"><option value="user">User</option><option value="admin">Admin</option></select></label> <button id="create">Create post</button></div></div>
+<div class="resource-toolbar"><label>Search resources<input id="search" type="search" placeholder="Search articles and guides"></label><label>Category<select id="category"><option value="">All categories</option></select></label></div>
+<section class="resource-panel"><h2>Quick Start</h2><p>New to Alysum? Explore these tools to get started.</p><div class="quick-links"><a href="/studio">Writing Studio — create and manage books</a><a href="/library">Library — discover stories</a><a href="/artist">Art Studio — create and manage art</a><a href="/settings">Settings — personalize your account</a></div></section>
+<div id="management" hidden><label>Posts <select id="status"><option value="published">Published</option><option value="draft">Drafts</option><option value="scheduled">Scheduled</option></select></label></div>
+<p id="notice" role="status" aria-live="polite">Loading resources…</p><section id="featured" hidden><h2>Featured</h2><div id="featured-list"></div></section><section><h2>Articles</h2><div id="posts"></div></section>
+<dialog id="editor"><form id="form"><h2>Create or edit post</h2><label>Title<input name="title" required maxlength="160"></label><label>Description<textarea name="summary" maxlength="500"></textarea></label><label>Category<input name="category" required maxlength="80"></label><label>Tags (comma separated)<input name="tags" maxlength="300"></label><label>Cover image HTTPS URL<input name="cover" type="url"></label><label>Article (plain text)<textarea name="body" required rows="14" maxlength="60000"></textarea></label><label>Schedule for (local time)<input name="schedule" type="datetime-local"></label><label><input name="featured" type="checkbox"> Featured</label><p id="edit-error" role="alert"></p><div class="resource-actions"><button type="button" id="cancel">Cancel</button><button type="submit" value="draft">Save draft</button><button type="submit" value="scheduled">Schedule</button><button type="submit" value="published">Publish</button></div></form></dialog>
+<dialog id="article"><button id="close-article">Close</button><div id="article-content"></div></dialog>
+</main><script type="module" src="/applications/updates/page-ui/shell.js"></script><script type="module" src="/applications/resources/resources.js?v=1"></script></body></html>
