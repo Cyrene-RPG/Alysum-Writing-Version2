@@ -354,7 +354,7 @@ async function boot() {
             }
             open.disabled = !owned.length;
             feedback.textContent = owned.length ? "" : "Create or upload a manuscript in Studio first.";
-            open.addEventListener("click", async () => {
+            async function launchDesigner() {
                 open.disabled = true; select.disabled = true; feedback.textContent = "Opening designer…";
                 try {
                     const book = await api.getBook(select.value);
@@ -366,11 +366,20 @@ async function boot() {
                         document.head.append(script);
                     });
                     const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js");
-                    await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name);
+                    const url = new URL(location.href); url.searchParams.set("book", book.id);
+                    history.replaceState(history.state, "", url);
+                    await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
+                        returnLabel: "Back to books",
+                        onClose() { const next = new URL(location.href); next.searchParams.delete("book"); history.replaceState(history.state, "", next); }
+                    });
                     feedback.textContent = "";
                 } catch(error) { feedback.textContent = error.message || "Could not open Book Designer."; }
                 finally { open.disabled = false; select.disabled = false; }
-            });
+            }
+            open.addEventListener("click", launchDesigner);
+            const resume = new URLSearchParams(location.search).get("book");
+            if (resume && owned.some(book => String(book.id) === resume)) { select.value = resume; await launchDesigner(); }
+            else if (resume) { feedback.textContent = "The previously selected manuscript is unavailable. Choose another book."; }
         } catch(error) { feedback.textContent = error.message || "Could not load manuscripts. Reload to retry."; }
         return;
     }

@@ -260,7 +260,7 @@ async function prepareImages(chapters) {
     return warnings;
 }
 
-export async function openBookDesigner(book, key, author = "") {
+export async function openBookDesigner(book, key, author = "", options = {}) {
     const chapters = readChapters(book);
     let saved,
         storageIssue = "";
@@ -293,7 +293,7 @@ export async function openBookDesigner(book, key, author = "") {
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Interior</option><option value="cover">Full cover</option><option value="bound">Bound book</option></select></label><label data-turn hidden>Turn <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
     const [interior, cover] = dialog.querySelectorAll("iframe");
@@ -341,15 +341,22 @@ export async function openBookDesigner(book, key, author = "") {
             .querySelectorAll(".bd-tabs button")
             .forEach((b) => b.setAttribute("aria-pressed", b.dataset.action === tab));
     }
+    const spreadStyle = interior.contentDocument.createElement("style");
+    interior.contentDocument.head.append(spreadStyle);
     function showView() {
-        const isCover = view !== "interior";
+        const isCover = view !== "interior" && view !== "spread";
+        spreadStyle.textContent = view === "spread" ? `@media screen {
+            body { display:grid; grid-template-columns:repeat(2, ${d.width}in); gap: 12px 0; justify-content:center; align-content:start; padding:12px; min-width: max-content; }
+            .page { margin:0 !important; }
+            .page:first-child { grid-column:2; }
+        }` : "";
         dialog.querySelector("[data-turn]").hidden = view !== "bound";
         appearance.closest("label").hidden = isCover;
         interior.hidden = isCover;
         cover.hidden = !isCover;
         dialog.querySelector("[data-view]").value = view;
         const frame = isCover ? cover : interior;
-        const width = view === "bound" ? d.width + 1 : isCover ? coverSize(d, count).width : d.width;
+        const width = view === "bound" ? d.width + 1 : isCover ? coverSize(d, count).width : view === "spread" ? d.width * 2 : d.width;
         frame.contentDocument.body.style.zoom =
             zoom === "fit" ? Math.max(0.1, Math.min(1.2, (frame.clientWidth - 28) / (width * 96))) : zoom;
     }
@@ -363,6 +370,7 @@ export async function openBookDesigner(book, key, author = "") {
             hard.push("Margins leave less than an inch for the text.");
         // A hidden frame has no layout metrics; keep it measurable while typesetting.
         interior.hidden = false;
+        spreadStyle.textContent = "";
         interior.contentDocument.head.querySelector("style").textContent = interiorStyles(d);
         interior.contentDocument.body.style.zoom = 1;
         if (!hard.length) {
@@ -602,6 +610,7 @@ export async function openBookDesigner(book, key, author = "") {
         observer.disconnect();
         dialog.close();
         dialog.remove();
+        options.onClose?.();
     }
     dialog.addEventListener("cancel", (e) => {
         e.preventDefault();
@@ -646,7 +655,7 @@ export async function openBookDesigner(book, key, author = "") {
                         throw new Error(
                             "Resolve the interior layout or missing-image issues before printing.",
                         );
-                    if(a === "signatures"){const screenCss = comfortStyle.textContent; comfortStyle.textContent = ""; try { await printSignatures(interior.contentDocument,d); } finally { comfortStyle.textContent = screenCss; } return;}
+                    if(a === "signatures"){const screenCss = comfortStyle.textContent, spreadCss = spreadStyle.textContent; comfortStyle.textContent = ""; spreadStyle.textContent = ""; try { await printSignatures(interior.contentDocument,d); } finally { comfortStyle.textContent = screenCss; spreadStyle.textContent = spreadCss; } return;}
                     if(d.publisher === "Barnes & Noble Press" && a === "wrap") throw new Error("Use the exact B&N Press cover template for your binding. Generic wrap export is not validated for B&N Press.");
                     if(d.publisher === "Barnes & Noble Press" && (count < 18 || count > (d.width===11&&d.height===8.5?400:800) || !bnTrims.includes([d.width,d.height].join(",")))) throw new Error("Check B&N Press trim size and page count.");
                     view = a === "print" ? "interior" : "cover";
