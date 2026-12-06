@@ -22,6 +22,7 @@ function setPreferences(value) {
     el("pref-followers").checked = value.newFollowers;
     el("pref-authors").checked = value.authorAnnouncements;
     el("pref-site").checked = value.siteUpdates;
+    if(el("pref-resources")) el("pref-resources").checked = value.newResources;
     el("pref-books").checked = value.newBooks;
     el("pref-chapters").checked = value.newChapters;
     if(el("pref-comments")) el("pref-comments").checked = value.newComments;
@@ -149,6 +150,7 @@ el("notification-preferences-form").addEventListener("submit", async event => {
             newFollowers: el("pref-followers").checked,
             authorAnnouncements: el("pref-authors").checked,
             siteUpdates: el("pref-site").checked,
+            newResources: el("pref-resources")?.checked ?? true,
             newBooks: el("pref-books").checked, newChapters: el("pref-chapters").checked,
             newComments: el("pref-comments")?.checked ?? true, authorReplies: el("pref-replies")?.checked ?? true,
         });

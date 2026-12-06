@@ -1,16 +1,16 @@
 export const NOTIFICATION_PAGE_SIZE = 25;
 export const DEFAULT_NOTIFICATION_PREFERENCES = Object.freeze({
-    newFollowers: true, authorAnnouncements: true, siteUpdates: false, newBooks: true, newChapters: true, newComments: true, authorReplies: true,
+    newResources: true, newFollowers: true, authorAnnouncements: true, siteUpdates: false, newBooks: true, newChapters: true, newComments: true, authorReplies: true,
 });
 export const NOTIFICATION_KINDS = Object.freeze({
-    moderation_message: "Moderation messages", follower: "Followers", author_announcement: "Author announcements", site_update: "Alysum updates",
+    moderation_message: "Moderation messages", follower: "Followers", author_announcement: "Author announcements", site_update: "Alysum updates", resource_post: "New resource posts",
     chapter_comment: "Comments on your books", author_reply: "Author replies",
     book_inactivity: "Book inactivity reminders",
     book_reminder: "Your book reminders",
     new_book: "New books", new_chapter: "New chapters",
     follow_confirmation: "Follow confirmations", subscription_confirmation: "Subscription confirmations",
 });
-const COLUMNS = "id,kind,actor_id,announcement_id,book_id,chapter_id,title,message,created_at,read_at";
+const COLUMNS = "id,kind,actor_id,announcement_id,book_id,chapter_id,resource_post_id,title,message,created_at,read_at";
 
 function checkError(error) {
     if (!error) return;
@@ -33,12 +33,13 @@ function requireId(id, allowZero = false) {
 export function normalizeNotification(row) {
     return {
         id: String(row.id), kind: row.kind, actorId: row.actor_id || "",
-        announcementId: row.announcement_id || "", bookId: row.book_id || "", chapterId: row.chapter_id || "", title: String(row.title || ""),
+        resourcePostId: row.resource_post_id || "", announcementId: row.announcement_id || "", bookId: row.book_id || "", chapterId: row.chapter_id || "", title: String(row.title || ""),
         message: String(row.message || ""), createdAt: row.created_at, readAt: row.read_at || null,
     };
 }
 export function normalizeNotificationPreferences(row) {
     return {
+        newResources: row?.new_resources ?? true,
         newFollowers: row?.new_followers ?? true,
         authorAnnouncements: row?.author_announcements ?? true,
         siteUpdates: row?.site_updates ?? false,
@@ -80,7 +81,7 @@ export async function getNotificationSummary(client) {
 }
 export async function getNotificationPreferences(client, userId) {
     requireUser(userId);
-    let { data, error } = await client.from("notification_preferences").select("new_followers,author_announcements,site_updates,new_books,new_chapters,new_comments,author_replies")
+    let { data, error } = await client.from("notification_preferences").select("new_followers,author_announcements,site_updates,new_books,new_chapters,new_comments,author_replies,new_resources")
         .eq("user_id", userId).maybeSingle();
     if (error && ["42703", "PGRST204"].includes(error.code) && /new_comments|author_replies/.test(error.message || "")) {
         ({data,error} = await client.from("notification_preferences").select("new_followers,author_announcements,site_updates,new_books,new_chapters").eq("user_id",userId).maybeSingle());
@@ -92,7 +93,8 @@ export async function saveNotificationPreferences(client, value) {
     if (![value.newFollowers, value.authorAnnouncements, value.siteUpdates, value.newBooks, value.newChapters, value.newComments, value.authorReplies].every(v => typeof v === "boolean")) {
         throw new Error("Choose a setting for every category.");
     }
-    let { data, error } = await client.rpc("set_all_notification_preferences", {
+    let { data, error } = await client.rpc("set_resource_notification_preferences", {
+        p_new_resources: value.newResources ?? true,
         p_new_followers: value.newFollowers,
         p_author_announcements: value.authorAnnouncements,
         p_site_updates: value.siteUpdates,
@@ -126,6 +128,10 @@ export async function markNotificationsRead(client, throughId) {
 }
 export async function resolveNotificationDestination(client, entry) {
     if (["follower", "follow_confirmation"].includes(entry.kind)) return null;
+    if (entry.kind === "resource_post") {
+        if (!entry.resourcePostId) throw new Error("This resource is no longer available.");
+        const {data,error}=await client.from("resource_posts").select("id").eq("id",entry.resourcePostId).in("status",["published","scheduled"]).lte("publish_at",new Date().toISOString()).maybeSingle();checkError(error);if(!data)throw new Error("This resource is no longer available.");return "/resources?post="+encodeURIComponent(data.id);
+    }
     if (entry.kind === "book_reminder") {
         const {data,error}=await client.rpc("get_book_reminder_notification_target",{p_notification_id:requireId(entry.id)});
         checkError(error); const target=Array.isArray(data)?data[0]:data;
