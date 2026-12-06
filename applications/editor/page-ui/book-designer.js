@@ -285,7 +285,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         report = "",
         timer,
         generation = 0;
-    let angle = -28;
+    let angle = -28, tilt = 5;
     let count = 0,
         blocked = false,
         busy = false;
@@ -293,7 +293,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
     const [interior, cover] = dialog.querySelectorAll("iframe");
@@ -398,7 +398,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             )
         )
             warnings.push("A cover image layer is below 200 pixels per printed inch.");
-        if (view === "bound") proofCover(cover.contentDocument, d, count, angle);
+        if (view === "bound") {
+            proofCover(cover.contentDocument, d, count, angle);
+            updateRotation();
+        }
+        cover.contentDocument.body.style.cursor = view === "bound" ? "grab" : "";
+        cover.contentDocument.body.style.touchAction = view === "bound" ? "none" : "";
+        cover.contentDocument.body.style.userSelect = view === "bound" ? "none" : "";
         if (d.spineLabel && size.spine < 0.25)
             warnings.push("The spine is narrow. Check your printer’s minimum for spine lettering.");
         if (d.inside < 0.375 || d.outside < 0.25)
@@ -476,10 +482,14 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             size: 18,
         };
     }
+    function updateRotation() {
+        const bound = cover.contentDocument.querySelector(".bound-proof");
+        if (bound) bound.style.transform = "rotateX(" + tilt + "deg) rotateY(" + angle + "deg)";
+        dialog.querySelector("[data-angle]").value = angle;
+    }
     dialog.querySelector("[data-angle]").addEventListener("input", (e) => {
         angle = Number(e.target.value);
-        const bound = cover.contentDocument.querySelector(".bound-proof");
-        if (bound) bound.style.transform = "rotateX(5deg) rotateY(" + angle + "deg)";
+        updateRotation();
     });
     dialog.addEventListener("change", async (e) => {
         const el = e.target;
@@ -570,8 +580,17 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     // Moving a layer updates its stored position in trim-relative coordinates.
     const coverDoc = cover.contentDocument;
-    let drag;
+    let drag, rotationDrag;
+    coverDoc.addEventListener("dragstart", e => { if (view === "bound") e.preventDefault(); });
     coverDoc.addEventListener("pointerdown", (e) => {
+        if (view === "bound" && !busy && e.button === 0 && e.isPrimary) {
+            const target = coverDoc.body;
+            rotationDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, angle, tilt };
+            target.setPointerCapture(e.pointerId);
+            target.style.cursor = "grabbing";
+            e.preventDefault();
+            return;
+        }
         const el = e.target.closest("[data-layer-index]");
         if (!el || view !== "cover" || busy || e.button !== 0) return;
         const layer = d.layers[Number(el.dataset.layerIndex)];
@@ -581,6 +600,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         e.preventDefault();
     });
     coverDoc.addEventListener("pointermove", (e) => {
+        if (rotationDrag && rotationDrag.id === e.pointerId) {
+            if (view !== "bound") { finishRotation(e); return; }
+            angle = ((rotationDrag.angle + (e.clientX - rotationDrag.x) * .65 + 180) % 360 + 360) % 360 - 180;
+            tilt = Math.max(-35, Math.min(35, rotationDrag.tilt - (e.clientY - rotationDrag.y) * .35));
+            updateRotation();
+            return;
+        }
         if (!drag) return;
         const { el, layer, rect, startX, startY, x, y } = drag;
         const clamp = (v) => Math.max(-50, Math.min(100, Math.round(v)));
@@ -594,6 +620,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         drag = null;
         changed(true);
     }
+    function finishRotation(e) {
+        if (!rotationDrag || rotationDrag.id !== e.pointerId) return;
+        rotationDrag = null;
+        coverDoc.body.style.cursor = view === "bound" ? "grab" : "";
+        if (coverDoc.body.hasPointerCapture(e.pointerId)) coverDoc.body.releasePointerCapture(e.pointerId);
+    }
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) coverDoc.addEventListener(event, finishRotation);
     coverDoc.addEventListener("pointerup", finishDrag);
     coverDoc.addEventListener("pointercancel", finishDrag);
     const observer = new ResizeObserver(showView);
