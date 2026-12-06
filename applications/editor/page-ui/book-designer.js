@@ -7,7 +7,7 @@ import {
     interiorStyles,
     paginate,
     escapeText as esc,
-} from "./book-interior.js";
+} from "./book-interior.js?v=20261206complete";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206spine12";
@@ -118,7 +118,7 @@ function panel(name, d, chapters, report) {
             area("copyright", "Copyright page"),
             area("dedication", "Dedication"),
             area("acknowledgments", "Acknowledgments"),
-            '<details><summary>Chapter order and headings</summary><div class="bd-fields">' +
+            '<details><summary>Chapter order and headings (' + chapters.filter(c=>c.section==="body").length + ' manuscript chapters)</summary><div class="bd-fields">' +
                 d.outline
                     .map((item, index) => {
                         const f = fields(item);
@@ -316,6 +316,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     d.matchingColor ||= d.coverColor;
     d.matchingInk ||= d.ink;
     const byId = new Map(chapters.map((ch) => [ch.id, ch]));
+    const unavailableOutline = (d.outline || []).filter(item => !byId.has(item.id));
     const remembered = (d.outline || []).filter((item) => byId.has(item.id));
     const known = new Set(remembered.map((item) => item.id));
     d.outline = [
@@ -413,6 +414,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const sections = editionSections(chapters, d);
         const warnings = [...imageWarnings],
             hard = [];
+        if (unavailableOutline.length) hard.push("Some previously included manuscript chapters are unavailable. Reopen the latest manuscript before printing.");
         if (!sections.length) hard.push("Add a chapter or a custom page to export.");
         if (d.width - d.inside - d.outside < 1 || d.height - d.top - d.bottom < 1)
             hard.push("Margins leave less than an inch for the text.");
@@ -467,7 +469,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         showView();
     }
     let saveQueue=Promise.resolve();
-    function persist(){const snapshot=structuredClone(d);const version=++generation;saveQueue=saveQueue.catch(()=>{}).then(()=>persistSnapshot(snapshot,version));return saveQueue;}
+    function persist(){const snapshot=structuredClone(d);snapshot.outline.push(...unavailableOutline);const version=++generation;saveQueue=saveQueue.catch(()=>{}).then(()=>persistSnapshot(snapshot,version));return saveQueue;}
     async function persistSnapshot(snapshot,version) {
         status.textContent = "Saving design…";
         try {

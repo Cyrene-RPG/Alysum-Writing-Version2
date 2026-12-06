@@ -357,7 +357,8 @@ async function boot() {
             async function launchDesigner() {
                 open.disabled = true; select.disabled = true; feedback.textContent = "Opening designer…";
                 try {
-                    const book = await api.getBook(select.value);
+                    const book = await api.getBook(select.value, { refresh: true });
+                    if (api.readFromCache?.()) feedback.textContent = "Using a device copy of the manuscript; check that all chapters are present.";
                     if (!book) throw new Error("Manuscript not found.");
                     if (!window.JSZip) await new Promise((resolve,reject) => {
                         const script = document.createElement("script");
@@ -365,7 +366,7 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=20261206sync14");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=20261206complete15");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {

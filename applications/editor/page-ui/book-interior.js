@@ -273,6 +273,7 @@ export function paginate(doc, sections, d) {
         if (d.folios && type !== "title" && type !== "blank") label("folio", doc.body.childElementCount);
     }
     const starts = [];
+    const normalizeText = value => value.replace(/\s+/gu, " ").trim();
     for (const section of sections) {
         if (d.recto && section.type === "body" && doc.body.childElementCount % 2) newPage("blank", true);
         newPage(section.type, true);
@@ -289,6 +290,8 @@ export function paginate(doc, sections, d) {
             rule.replaceWith(ornament);
         }
         if (section.type === "body" && d.drop) template.content.querySelector("p,div")?.classList.add("drop");
+        const expectedText = normalizeText(template.content.textContent);
+        const firstPage = doc.body.childElementCount - 1;
         for (let node of [...template.content.childNodes]) {
             if (node.nodeType !== 1 && (node.nodeType !== 3 || !node.textContent.trim())) continue;
             if (node.nodeType === 3) {
@@ -316,6 +319,8 @@ export function paginate(doc, sections, d) {
             }
         }
         if (area.scrollHeight > area.clientHeight + 1) issues.add("Content overflows a page.");
+        const actualText = normalizeText([...doc.body.children].slice(firstPage).map(page => [...page.querySelector(".body").childNodes].filter(node => node !== heading).map(node => node.textContent).join(" ")).join(" "));
+        if (actualText !== expectedText && actualText.replace(/\s/gu,"") !== expectedText.replace(/\s/gu,"")) issues.add("Manuscript text verification failed in " + section.title + ". Check the preview before printing.");
     }
     for (const el of doc.querySelectorAll("[data-destination]")) {
         el.textContent = starts[Number(el.dataset.destination)];
