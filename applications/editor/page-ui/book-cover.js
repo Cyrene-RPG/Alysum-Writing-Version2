@@ -31,8 +31,8 @@ export function drawCover(doc, d, count, guides) {
     if (d.frontArtwork && !d.jacket) {
         const front = wrap.querySelector(".front");
         front.querySelectorAll(".title,.byline").forEach(el => el.remove());
-        const img = doc.createElement("img"); img.src = d.frontArtwork; img.alt = "Front cover artwork";
-        Object.assign(img.style, {position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"cover"});
+        const img = doc.createElement("img"); img.src = d.frontArtwork; img.alt = "Front cover artwork"; img.className="front-artwork"; img.draggable=false; front.style.overflow="hidden";
+        Object.assign(img.style, {position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:d.frontFit==="Fit"?"contain":"cover",transform:`translate(${d.frontX||0}%,${d.frontY||0}%) scale(${(d.frontZoom||100)/100})`,cursor:"grab",touchAction:"none",userSelect:"none"});
         front.prepend(img);
     }
     if (d.jacket) {

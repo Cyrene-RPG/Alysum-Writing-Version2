@@ -55,6 +55,7 @@ function defaults(book, author) {
         jacketTheme: "Botanical",
         gradient: false,
         autoCoverPalette: true,
+        frontX: 0, frontY: 0, frontZoom: 100, frontFit: "Fill",
         matchingColor: "",
         matchingInk: "",
         endColor: "#395f4a",
@@ -216,7 +217,7 @@ function panel(name, d, chapters, report) {
             check("manualSpine", "Use printer-supplied spine width"),
             ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
             upload("front-cover", "Finished front cover — drop here or browse"),
-            ...(d.frontArtwork ? [button("clear-front", "Remove finished front cover")] : []),
+            ...(d.frontArtwork ? [select("frontFit", "Artwork fit", ["Fill","Fit"]), num("frontZoom", "Artwork zoom (%)", 25, 300, 1), num("frontX", "Horizontal position (%)", -100, 100, 1), num("frontY", "Vertical position (%)", -100, 100, 1), button("reset-front-position", "Reset artwork position"), button("clear-front", "Remove finished front cover")] : []),
             upload("jacket", "Full-wrap artwork — drop an image here or browse"),
             ...(d.jacket
                 ? [
@@ -592,6 +593,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                 });
             } else if (el.dataset.upload === "front-cover") {
                 d.frontArtwork = src;
+                d.frontX = d.frontY = 0; d.frontZoom = 100; d.frontFit = "Fill";
                 d.frontArtworkPixels = test.naturalWidth;
                 d.jacket = "";
                 if (d.autoCoverPalette) { try { matchPalette(test); } catch {} }
@@ -670,7 +672,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     // Moving a layer updates its stored position in trim-relative coordinates.
     const coverDoc = cover.contentDocument;
-    let drag, rotationDrag;
+    let drag, rotationDrag, artworkDrag;
     coverDoc.addEventListener("dragstart", e => { if (view === "bound") e.preventDefault(); });
     coverDoc.addEventListener("pointerdown", (e) => {
         if (view === "bound" && !busy && e.button === 0 && e.isPrimary) {
@@ -680,6 +682,11 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             target.style.cursor = "grabbing";
             e.preventDefault();
             return;
+        }
+        const artwork = e.target.closest(".front-artwork");
+        if (artwork && view === "cover" && !busy && e.button === 0 && e.isPrimary) {
+            artworkDrag = {id:e.pointerId, el:artwork, rect:artwork.parentElement.getBoundingClientRect(), startX:e.clientX,startY:e.clientY,x:d.frontX,y:d.frontY};
+            artwork.setPointerCapture(e.pointerId); artwork.style.cursor="grabbing"; e.preventDefault(); return;
         }
         const el = e.target.closest("[data-layer-index]");
         if (!el || view !== "cover" || busy || e.button !== 0) return;
@@ -697,6 +704,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             updateRotation();
             return;
         }
+        if (artworkDrag && artworkDrag.id === e.pointerId) {
+            const a=artworkDrag, clamp=v=>Math.max(-100,Math.min(100,Math.round(v)));
+            d.frontX=clamp(a.x+(e.clientX-a.startX)*100/a.rect.width);
+            d.frontY=clamp(a.y+(e.clientY-a.startY)*100/a.rect.height);
+            a.el.style.transform=`translate(${d.frontX}%,${d.frontY}%) scale(${d.frontZoom/100})`;
+            return;
+        }
         if (!drag) return;
         const { el, layer, rect, startX, startY, x, y } = drag;
         const clamp = (v) => Math.max(-50, Math.min(100, Math.round(v)));
@@ -705,6 +719,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         el.style.left = layer.x + "%";
         el.style.top = layer.y + "%";
     });
+    function finishArtwork(e) {
+        if (!artworkDrag || artworkDrag.id !== e.pointerId) return;
+        const el=artworkDrag.el; artworkDrag=null; el.style.cursor="grab";
+        if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        changed(true);
+    }
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]) coverDoc.addEventListener(event,finishArtwork);
     function finishDrag() {
         if (!drag) return;
         drag = null;
@@ -755,6 +776,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             render();
             return;
         }
+        if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }
         if (a === "clear-front") { d.frontArtwork = ""; changed(true); return; }
         if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
         if (a === "match-palette") {
