@@ -293,7 +293,7 @@ export async function openBookDesigner(book, key, author = "") {
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Interior</option><option value="cover">Full cover</option><option value="bound">Bound book</option></select></label><label data-turn hidden>Turn <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Interior</option><option value="cover">Full cover</option><option value="bound">Bound book</option></select></label><label data-turn hidden>Turn <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
     const [interior, cover] = dialog.querySelectorAll("iframe");
@@ -301,6 +301,33 @@ export async function openBookDesigner(book, key, author = "") {
         frame.contentDocument.head.append(document.createElement("style"));
         frame.contentDocument.title = d.title;
     }
+    // Screen-only styles are separate from the printable document styles.
+    const appearanceKey = "alysum:book-designer:preview:" + JSON.stringify((() => { try { return JSON.parse(key)[0] || "guest"; } catch { return "guest"; } })());
+    const appearance = dialog.querySelector("[data-appearance]");
+    const palette = {
+        original: ["#ffffff", "#211e1c", "#dad7d1"],
+        cream: ["#e4dac4", "#393329", "#a49a88"],
+        dim: ["#aaa9a5", "#292929", "#555555"],
+        dark: ["#242424", "#c4c4c4", "#171717"]
+    };
+    const bg = getComputedStyle(dialog).backgroundColor.match(/[\d.]+/g)?.map(Number);
+    const darkProfile = bg && bg.length >= 3 ? (bg[0]*.2126 + bg[1]*.7152 + bg[2]*.0722 < 128) : matchMedia("(prefers-color-scheme: dark)").matches;
+    let preferred = darkProfile ? "dim" : "original";
+    try { const stored = localStorage.getItem(appearanceKey); if (Object.hasOwn(palette, stored)) preferred = stored; } catch {}
+    appearance.value = preferred;
+    const comfortStyle = interior.contentDocument.createElement("style");
+    comfortStyle.dataset.previewAppearance = "";
+    interior.contentDocument.head.append(comfortStyle);
+    function applyAppearance() {
+        const [paper, ink, surround] = palette[appearance.value] || palette.original;
+        comfortStyle.textContent = appearance.value === "original" ? "" :
+            `@media screen { body { background: ${surround} !important; color: ${ink} !important; } .page { background: ${paper} !important; color: ${ink} !important; } }`;
+    }
+    appearance.addEventListener("change", () => {
+        try { localStorage.setItem(appearanceKey, appearance.value); } catch {}
+        applyAppearance();
+    });
+    applyAppearance();
     const fieldPane = dialog.querySelector(".bd-fields");
     const status = dialog.querySelector("[data-save]"),
         error = dialog.querySelector("[role=alert]");
@@ -317,6 +344,7 @@ export async function openBookDesigner(book, key, author = "") {
     function showView() {
         const isCover = view !== "interior";
         dialog.querySelector("[data-turn]").hidden = view !== "bound";
+        appearance.closest("label").hidden = isCover;
         interior.hidden = isCover;
         cover.hidden = !isCover;
         dialog.querySelector("[data-view]").value = view;
@@ -618,7 +646,7 @@ export async function openBookDesigner(book, key, author = "") {
                         throw new Error(
                             "Resolve the interior layout or missing-image issues before printing.",
                         );
-                    if(a === "signatures"){await printSignatures(interior.contentDocument,d);return;}
+                    if(a === "signatures"){const screenCss = comfortStyle.textContent; comfortStyle.textContent = ""; try { await printSignatures(interior.contentDocument,d); } finally { comfortStyle.textContent = screenCss; } return;}
                     if(d.publisher === "Barnes & Noble Press" && a === "wrap") throw new Error("Use the exact B&N Press cover template for your binding. Generic wrap export is not validated for B&N Press.");
                     if(d.publisher === "Barnes & Noble Press" && (count < 18 || count > (d.width===11&&d.height===8.5?400:800) || !bnTrims.includes([d.width,d.height].join(",")))) throw new Error("Check B&N Press trim size and page count.");
                     view = a === "print" ? "interior" : "cover";
