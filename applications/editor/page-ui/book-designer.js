@@ -1,3 +1,4 @@
+import { coverFontChoices } from "./book-cover-fonts.js";
 import { openArtworkEditor } from "./book-artwork-editor.js?v=2";
 import {
     themes,
@@ -9,7 +10,7 @@ import {
 } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206palette7";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206fonts8";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
@@ -208,6 +209,10 @@ function panel(name, d, chapters, report) {
             input("matchingInk", "Back and spine lettering", "color"),
             button("match-palette", "Match colors from front artwork"),
             button("reset-palette", "Use original cover colors"),
+            select("coverFont", "Front title and author font", coverFontChoices(d)),
+            select("backFont", "Back cover font", coverFontChoices(d)),
+            select("spineFont", "Spine font", coverFontChoices(d)),
+            '<label>Upload custom typeface<input type="file" data-upload="font" accept=".woff,.woff2,.ttf,.otf"></label>',
             select("coverAlign", "Title alignment", ["left", "center", "right"]),
             num("titleSize", "Title size (pt)", 12, 88, 1),
             num("titleY", "Title position from top (%)", 0, 80, 1),
@@ -230,7 +235,7 @@ function panel(name, d, chapters, report) {
             "<h3>Cover layers</h3>",
             ...d.layers.map((layer, i) => {
                 const f = fields(layer);
-                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", ["Georgia","Arial","Times New Roman","Verdana","Courier New",d.font]) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
+                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
             }),
             button("text", "Add text"),
             button("sync-spine-font", "Match spine to front text font"),
@@ -499,7 +504,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             angle: 0,
             color: kind === "shape" ? "#ad945c" : d.ink,
             text: "Cover text",
-            size: 18, font:d.font, weight:"normal", spacing:0, align:"center", outline:0, outlineColor:"#000000", shadow:0,
+            size: 18, font:d.coverFont||d.font, weight:"normal", spacing:0, align:"center", outline:0, outlineColor:"#000000", shadow:0,
         };
     }
     function updateRotation() {
@@ -787,7 +792,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             render();
             return;
         }
-        if (a === "sync-spine-font") { const text=[...d.layers].reverse().find(l=>l.kind==="text"&&l.face==="front"); d.spineFont=text?.font||d.font; changed(true); return; }
+        if (a === "sync-spine-font") { const text=[...d.layers].reverse().find(l=>l.kind==="text"&&l.face==="front"); d.spineFont=text?.font||d.coverFont||d.font; changed(true); return; }
         if (a === "edit-artwork") { await editArtwork(); return; }
         if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.artworkProject=null;d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
         if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }

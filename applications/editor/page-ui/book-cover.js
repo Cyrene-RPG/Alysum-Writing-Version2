@@ -1,3 +1,4 @@
+import { loadCoverFonts } from "./book-cover-fonts.js";
 import { escapeText as esc, fontStyle } from "./book-interior.js";
 
 export function coverSize(d, count) {
@@ -8,10 +9,11 @@ export function coverSize(d, count) {
 
 export function drawCover(doc, d, count, guides) {
     const size = coverSize(d, count);
+    loadCoverFonts(doc,d);
     doc.head.querySelector("style").textContent = `
         ${fontStyle(d)}
         *{box-sizing:border-box}body{margin:0;background:#dad7d1}
-        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${!d.jacket && d.frontArtwork && d.matchingColor ? d.matchingColor : d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${d.font}",serif;isolation:isolate}
+        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${!d.jacket && d.frontArtwork && d.matchingColor ? d.matchingColor : d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${String(d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;isolation:isolate}
         .face{position:absolute;top:${d.bleed}in;height:${d.height}in;width:${d.width}in}
         .back{left:${d.bleed}in}.front{right:${d.bleed}in}
         ${!d.jacket && d.matchingColor ? `.back,.spine{background:${d.matchingColor};color:${d.matchingInk || d.ink}}` : ""}
@@ -19,9 +21,9 @@ export function drawCover(doc, d, count, guides) {
         .title,.byline,.blurb,.layer{position:absolute;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
         .title,.byline{left:8%;width:84%;text-align:${d.coverAlign}}
         .title{top:${d.titleY}%;font-size:${d.titleSize}pt;line-height:1.05}.byline{bottom:9%;font-size:16pt}
-        .blurb{left:10%;width:80%;top:20%;font:12pt/1.45 "${d.font}",serif}
+        .blurb{left:10%;width:80%;top:20%;font:12pt/1.45 "${String(d.backFont||d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif}
         .spine{position:absolute;left:${d.bleed + d.width}in;top:${d.bleed}in;width:${size.spine}in;height:${d.height}in;display:grid;place-items:center;overflow:hidden}
-        .spine span{font-family:"${String(d.spineFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;writing-mode:vertical-rl;white-space:nowrap;font-size:${Math.min(14, size.spine * 48)}pt}
+        .spine span{font-family:"${String(d.spineFont||d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;writing-mode:vertical-rl;white-space:nowrap;font-size:${Math.min(14, size.spine * 48)}pt}
         .guides{position:absolute;inset:0;border:1px dashed #d35959;pointer-events:none}.guides:after{content:"";position:absolute;inset:.25in;border:1px dotted #39a2a1}
         @page{size:${size.width}in ${size.height}in;margin:0}
         @media print{body{zoom:1!important;background:white}.wrap{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.guides{display:none}}
@@ -62,7 +64,7 @@ export function drawCover(doc, d, count, guides) {
         } else if (layer.kind === "shape") {
             el.style.background = layer.color;
             el.style.height = layer.height + "%";
-        } else { el.textContent = layer.text; Object.assign(el.style,{fontFamily:layer.font||d.font,fontWeight:layer.weight||"normal",letterSpacing:(layer.spacing||0)+"pt",textAlign:layer.align||"center",webkitTextStroke:(layer.outline||0)+"px "+(layer.outlineColor||"#000000"),textShadow:layer.shadow?"0 2px "+layer.shadow+"px #000":"none"}); }
+        } else { el.textContent = layer.text; Object.assign(el.style,{fontFamily:layer.font||d.coverFont||d.font,fontWeight:layer.weight||"normal",letterSpacing:(layer.spacing||0)+"pt",textAlign:layer.align||"center",webkitTextStroke:(layer.outline||0)+"px "+(layer.outlineColor||"#000000"),textShadow:layer.shadow?"0 2px "+layer.shadow+"px #000":"none"}); }
         doc.querySelector(".face." + layer.face).append(el);
     }
     if (guides)
