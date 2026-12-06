@@ -1,3 +1,4 @@
+import { openArtworkEditor } from "./book-artwork-editor.js?v=1";
 import {
     themes,
     readChapters,
@@ -523,74 +524,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     });
     async function editArtwork() {
         if (!d.frontArtwork || busy) return;
-        const img=new Image(); img.src=d.frontArtwork;
-        try { await img.decode(); } catch { error.textContent="Could not open artwork."; return; }
-        const modal=document.createElement("dialog");
-        modal.style.cssText="width:96vw;max-width:1600px;height:94vh;max-height:94vh;overflow:auto;background:var(--panel,#252525);color:var(--text,#eee);border:1px solid var(--border,#777);padding:16px";
-        modal.innerHTML=`<style>
-        .art-shell{display:grid;grid-template-columns:150px minmax(0,1fr) 245px;gap:12px;height:calc(100% - 90px);min-height:350px}
-        .art-tools,.art-properties{background:var(--alysum-ui-panel,#222);border:1px solid var(--border,#555);border-radius:8px;padding:12px;overflow:auto}
-        .art-tools button,.art-properties button{display:block;width:100%;margin:5px 0;text-align:left}
-        .art-tools button[aria-pressed=true]{outline:2px solid var(--accent,#6abaff)}
-        .art-properties label{display:block;margin:8px 0}.art-properties input:not([type=color]){width:100%}
-        .art-stage{overflow:auto;background:#29292d;display:flex;align-items:flex-start;justify-content:center;padding:24px}
-        .art-paper{position:relative;flex:none;line-height:0}.art-paper canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
-        .art-paper [data-overlay]{position:absolute;inset:0;pointer-events:none!important;z-index:2}
-        .art-paper canvas:first-child{pointer-events:auto!important}
-        .art-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.art-top h2{margin:0 auto 0 0}
-        @media(max-width:800px){.art-shell{grid-template-columns:100px minmax(0,1fr);height:auto}.art-properties{grid-column:1/-1}.art-stage{height:55vh}}
-        </style><div class="art-top"><h2>Cover artwork editor</h2><button data-undo>Undo</button><button data-redo>Redo</button><button data-apply>Apply changes</button><button data-cancel>Cancel</button></div>
-        <div class="art-shell"><aside class="art-tools"><strong>Tools</strong><select data-tool hidden><option>Lettering</option><option>Transform</option><option>Mask add</option><option>Mask subtract</option><option>Rectangle</option><option>Lasso</option><option>Color selection</option><option>Paint</option><option>Color picker</option><option>Clone source</option><option>Clone stamp</option><option>Eraser</option><option>Pan</option></select>
-        ${["Lettering","Transform","Mask add","Mask subtract","Rectangle","Lasso","Color selection","Paint","Color picker","Clone source","Clone stamp","Eraser","Pan"].map(t=>'<button data-mode="'+t+'">'+t+'</button>').join("")}
-        <p>Selection tools isolate pixels, not editable fonts.</p></aside><div class="art-stage"><div class="art-paper"><canvas></canvas><canvas data-overlay></canvas></div></div>
-        <aside class="art-properties"><strong>Selection &amp; transform</strong><p data-hint>Drag a tight box around lettering, then click a letter to sample its color.</p><label>Contour sensitivity / color tolerance <input data-tolerance type="range" min="0" max="150" value="45"></label><button data-extract>Copy selected pixels</button><button data-clear-selection>Clear selection</button><label>Horizontal offset (px)<input data-x type="number" value="0"></label><label>Vertical offset (px)<input data-y type="number" value="0"></label><label>Width (%)<input data-w type="number" min="1" max="500" value="100"></label><label>Height (%)<input data-h type="number" min="1" max="500" value="100"></label><label>Rotation (°)<input data-rotate type="number" value="0"></label><button data-place>Place transformed copy</button><hr><strong>Retouch</strong><label>Color <input type="color" value="#000000"></label><label>Brush size <input data-brush type="range" min="2" max="250" value="30"></label><label>Opacity <input data-opacity type="range" min="1" max="100" value="100"></label><hr><label>Canvas zoom <input data-zoom type="range" min="25" max="250" value="100"></label><button data-fit>Fit canvas</button><p>Repair original lettering with clone or paint before placing the transformed copy.</p></aside></div>`;
-        dialog.append(modal);
-        const canvas=modal.querySelector("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
-        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.drawImage(img,0,0);
-        const tool=modal.querySelector("[data-tool]"),color=modal.querySelector('input[type=color]'),brush=modal.querySelector('[data-brush]'),hint=modal.querySelector("[data-hint]");
-        const overlay=modal.querySelector("[data-overlay]"),oc=overlay.getContext("2d"),paper=modal.querySelector(".art-paper"),stage=modal.querySelector(".art-stage");
-        overlay.width=canvas.width;overlay.height=canvas.height;
-        let selection=null,copy=null,selectDrag=null,pan=null,transformDrag=null,maskDrag=null,raw=null,samples=[];
-        const get=k=>modal.querySelector("[data-"+k+"]"), val=k=>Number(get(k).value)||0;
-        function fit(){paper.style.width=Math.max(100,Math.min(stage.clientWidth-48,(stage.clientHeight-48)*canvas.width/canvas.height))+"px";get("zoom").value=100;}
-        let fitWidth=0;get("zoom").oninput=()=>{paper.style.width=(fitWidth||paper.clientWidth)*val("zoom")/100+"px";};get("fit").onclick=()=>{fit();fitWidth=paper.clientWidth;};
-        function mode(m){tool.value=m;modal.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===m)));outline();}
-        modal.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>mode(b.dataset.mode));mode("Lettering");
-        function selectionOutline(){oc.clearRect(0,0,overlay.width,overlay.height);if(!selection)return;oc.save();oc.strokeStyle="#fff";oc.lineWidth=Math.max(2,canvas.width/500);oc.setLineDash([12,8]);oc.strokeRect(selection.x,selection.y,selection.w,selection.h);if(selection.path){oc.beginPath();selection.path.forEach((p,i)=>i?oc.lineTo(p.x,p.y):oc.moveTo(p.x,p.y));oc.closePath();oc.stroke();}oc.restore();}
-        function geometry(){const w=copy.width*Math.max(1,val("w"))/100,h=copy.height*Math.max(1,val("h"))/100;return {w,h,cx:copy.origin.x+copy.width/2+val("x"),cy:copy.origin.y+copy.height/2+val("y"),angle:val("rotate")*Math.PI/180};}
-        function outline(){selectionOutline();if(!copy)return;const g=geometry(),k=Math.max(5,9*canvas.width/canvas.getBoundingClientRect().width);oc.clearRect(0,0,overlay.width,overlay.height);oc.save();if(tool.value==="Transform"||tool.value.startsWith("Mask")){oc.fillStyle="rgba(0,0,0,.35)";oc.fillRect(0,0,overlay.width,overlay.height);}oc.translate(g.cx,g.cy);oc.rotate(g.angle);oc.drawImage(copy,-g.w/2,-g.h/2,g.w,g.h);oc.strokeStyle="#59baff";oc.lineWidth=k/5;oc.strokeRect(-g.w/2,-g.h/2,g.w,g.h);for(const x of [-g.w/2,g.w/2])for(const y of [-g.h/2,g.h/2]){oc.fillStyle="#fff";oc.fillRect(x-k/2,y-k/2,k,k);oc.strokeRect(x-k/2,y-k/2,k,k);}oc.restore();}
-        function rebuildMask(){if(!raw||!copy)return;const cc=copy.getContext("2d"),data=raw.getContext("2d").getImageData(0,0,raw.width,raw.height),w=raw.width,h=raw.height,n=w*h,mask=new Uint8Array(n),edge=new Uint8Array(n),outside=new Uint8Array(n),queue=new Int32Array(n);const tolerance=val("tolerance"),threshold=Math.max(12,85-tolerance*.5),pixels=data.data;
-        // Detect RGB boundaries, including dark bevels, rather than thresholding brightness.
-        for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,k=i*4;let g=0;for(let c=0;c<3;c++)g+=Math.abs(pixels[k+4+c]-pixels[k-4+c])+Math.abs(pixels[k+w*4+c]-pixels[k-w*4+c]);if(g/3>threshold)edge[i]=1;}
-        // Close small gaps in outlines, then flood the exterior from the crop border.
-        const dilated=new Uint8Array(n);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(edge[i]||edge[i-1]||edge[i+1]||edge[i-w]||edge[i+w])dilated[i]=1;}
-        for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;mask[i]=edge[i]||(dilated[i]&&dilated[i-1]&&dilated[i+1]&&dilated[i-w]&&dilated[i+w])?1:0;}
-        let head=0,tail=0;function visit(i){if(!outside[i]&&!mask[i]){outside[i]=1;queue[tail++]=i;}}for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}while(head<tail){const i=queue[head++],x=i%w;if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<n-w)visit(i+w);}
-        // Retain enclosed contours connected to sampled lettering colors. Preserve original RGB and alpha.
-        const seen=new Uint8Array(n);for(let i=0;i<n;i++){if(outside[i]||seen[i])continue;head=0;tail=0;queue[tail++]=i;seen[i]=1;let match=false;while(head<tail){const j=queue[head++],k=j*4,x=j%w;if(samples.some(rgb=>Math.hypot(pixels[k]-rgb[0],pixels[k+1]-rgb[1],pixels[k+2]-rgb[2])<=tolerance))match=true;for(const q of [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(q>=0&&q<n&&!outside[q]&&!seen[q]){seen[q]=1;queue[tail++]=q;}}if(match)for(let j=0;j<tail;j++)edge[queue[j]]=2;}
-        for(let i=0;i<n;i++){const k=i*4;if(edge[i]!==2&&!samples.some(rgb=>Math.hypot(pixels[k]-rgb[0],pixels[k+1]-rgb[1],pixels[k+2]-rgb[2])<=tolerance))pixels[k+3]=0;}cc.putImageData(data,0,0);outline();}
-        function sampleLetter(p){if(!selection)return;const x=Math.floor(p.x-selection.x),y=Math.floor(p.y-selection.y);if(x<0||y<0||x>=selection.w||y>=selection.h)return;if(!raw){raw=document.createElement("canvas");raw.width=selection.w;raw.height=selection.h;raw.getContext("2d").drawImage(canvas,selection.x,selection.y,selection.w,selection.h,0,0,selection.w,selection.h);copy=document.createElement("canvas");copy.width=raw.width;copy.height=raw.height;copy.origin={x:selection.x,y:selection.y};}samples.push(raw.getContext("2d").getImageData(x,y,1,1).data);rebuildMask();hint.textContent="Click more lettering colors to include them, or choose Transform and drag a corner. Retouch the original before placing.";}
-        for(const k of ["x","y","w","h","rotate"])get(k).oninput=outline;
-        get("tolerance").oninput=rebuildMask;
-        function localPoint(p,g){const x=p.x-g.cx,y=p.y-g.cy;return{x:x*Math.cos(g.angle)+y*Math.sin(g.angle),y:-x*Math.sin(g.angle)+y*Math.cos(g.angle)};}
-        function refine(p,add){if(!raw||!copy)return;const g=geometry(),l=localPoint(p,g),x=(l.x/g.w+.5)*copy.width,y=(l.y/g.h+.5)*copy.height,r=Math.max(1,val("brush")*copy.width/g.w/2);const cc=copy.getContext("2d");cc.save();cc.beginPath();cc.arc(x,y,r,0,Math.PI*2);cc.clip();if(add)cc.drawImage(raw,0,0);else cc.clearRect(0,0,copy.width,copy.height);cc.restore();outline();}
-        function bounds(points){const xs=points.map(p=>p.x),ys=points.map(p=>p.y),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys));return{x,y,w:Math.max(1,Math.ceil(Math.max(...xs))-x),h:Math.max(1,Math.ceil(Math.max(...ys))-y)};}
-        get("clear-selection").onclick=()=>{selection=null;copy=null;raw=null;samples=[];outline();};
-        get("extract").onclick=()=>{if(!selection){hint.textContent="Select pixels first.";return;}const {x,y,w,h,path,rgb}=selection;copy=document.createElement("canvas");copy.width=w;copy.height=h;const cc=copy.getContext("2d");if(path){cc.beginPath();path.forEach((p,i)=>i?cc.lineTo(p.x-x,p.y-y):cc.moveTo(p.x-x,p.y-y));cc.closePath();cc.clip();}cc.drawImage(canvas,x,y,w,h,0,0,w,h);if(rgb){const data=cc.getImageData(0,0,w,h);for(let i=0;i<data.data.length;i+=4){if(Math.hypot(data.data[i]-rgb[0],data.data[i+1]-rgb[1],data.data[i+2]-rgb[2])>val("tolerance"))data.data[i+3]=0;}cc.putImageData(data,0,0);}copy.origin={x,y};raw=null;samples=[];mode("Transform");outline();hint.textContent="Pixels copied. Retouch the original area, then adjust transform and place the copy.";};
-        get("place").onclick=()=>{if(!copy){hint.textContent="Copy selected pixels first.";return;}remember();ctx.save();ctx.translate(copy.origin.x+copy.width/2+val("x"),copy.origin.y+copy.height/2+val("y"));ctx.rotate(val("rotate")*Math.PI/180);const w=copy.width*Math.max(1,val("w"))/100,h=copy.height*Math.max(1,val("h"))/100;ctx.drawImage(copy,-w/2,-h/2,w,h);ctx.restore();copy=null;raw=null;samples=[];selection=null;outline();hint.textContent="Transformed copy placed. Undo to adjust again.";};
-        const undo=[],redo=[]; let source=null,stroke=null;
-        const snapshot=()=>ctx.getImageData(0,0,canvas.width,canvas.height);
-        const remember=()=>{undo.push(snapshot());if(undo.length>Math.max(1,Math.min(12,Math.floor(96000000/(canvas.width*canvas.height*4)))))undo.shift();redo.length=0;};
-        const point=e=>{const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(canvas.width-1,(e.clientX-r.left)*canvas.width/r.width)),y:Math.max(0,Math.min(canvas.height-1,(e.clientY-r.top)*canvas.height/r.height))};};
-        function dab(p){const radius=Number(brush.value)/2;ctx.save();ctx.globalAlpha=val("opacity")/100;if(stroke.mode==="Eraser")ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.clip();if(stroke.mode==="Clone stamp"){ctx.drawImage(stroke.copy,p.x+stroke.dx-radius,p.y+stroke.dy-radius,radius*2,radius*2,p.x-radius,p.y-radius,radius*2,radius*2);}else{ctx.fillStyle=color.value;ctx.fillRect(p.x-radius,p.y-radius,radius*2,radius*2);}ctx.restore();}
-        canvas.addEventListener("pointerdown",e=>{if(e.button!==0||stroke)return;e.preventDefault();const p=point(e);if(tool.value==="Transform"&&!copy){hint.textContent="Select lettering first.";return;}if(tool.value==="Transform"&&copy){const g=geometry(),l=localPoint(p,g),k=18*canvas.width/canvas.getBoundingClientRect().width;const corner=Math.abs(Math.abs(l.x)-g.w/2)<k&&Math.abs(Math.abs(l.y)-g.h/2)<k;transformDrag={id:e.pointerId,p,g,corner,x:val("x"),y:val("y")};canvas.setPointerCapture(e.pointerId);return;}if(["Mask add","Mask subtract"].includes(tool.value)&&copy){maskDrag={id:e.pointerId,add:tool.value==="Mask add"};canvas.setPointerCapture(e.pointerId);refine(p,maskDrag.add);return;}if(tool.value==="Lettering"&&selection&&p.x>=selection.x&&p.x<=selection.x+selection.w&&p.y>=selection.y&&p.y<=selection.y+selection.h){sampleLetter(p);return;}if(tool.value==="Pan"){pan={id:e.pointerId,x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};canvas.setPointerCapture(e.pointerId);return;}if(["Lettering","Rectangle","Lasso","Color selection"].includes(tool.value)){selectDrag={id:e.pointerId,start:p,points:[p],mode:tool.value};canvas.setPointerCapture(e.pointerId);return;}if(tool.value==="Color picker"){const rgb=ctx.getImageData(Math.floor(p.x),Math.floor(p.y),1,1).data;color.value="#"+Array.from(rgb.slice(0,3),v=>v.toString(16).padStart(2,"0")).join("");mode("Paint");return;}if(tool.value==="Clone source"){source=p;mode("Clone stamp");hint.textContent="Clone source selected. Paint over the lettering.";return;}if(tool.value==="Clone stamp"&&!source){hint.textContent="Select Clone source first.";return;}remember();stroke={id:e.pointerId,mode:tool.value,last:p};if(source&&tool.value==="Clone stamp"){stroke.dx=source.x-p.x;stroke.dy=source.y-p.y;stroke.copy=document.createElement("canvas");stroke.copy.width=canvas.width;stroke.copy.height=canvas.height;stroke.copy.getContext("2d").drawImage(canvas,0,0);}canvas.setPointerCapture(e.pointerId);dab(p);});
-        canvas.addEventListener("pointermove",e=>{if(transformDrag&&transformDrag.id===e.pointerId){const a=transformDrag,p=point(e);if(a.corner){const l=localPoint(p,a.g),scale=Math.max(.01,Math.min(5,Math.max(Math.abs(l.x)*2/a.g.w,Math.abs(l.y)*2/a.g.h)));get("w").value=Math.round(a.g.w*scale/copy.width*100);get("h").value=Math.round(a.g.h*scale/copy.height*100);}else{get("x").value=Math.round(a.x+p.x-a.p.x);get("y").value=Math.round(a.y+p.y-a.p.y);}outline();return;}if(maskDrag&&maskDrag.id===e.pointerId){refine(point(e),maskDrag.add);return;}if(pan&&pan.id===e.pointerId){stage.scrollLeft=pan.left+pan.x-e.clientX;stage.scrollTop=pan.top+pan.y-e.clientY;return;}if(selectDrag&&selectDrag.id===e.pointerId){const p=point(e),a=selectDrag;if(a.mode==="Lasso")a.points.push(p);selection=bounds(a.mode==="Lasso"?a.points:[a.start,p]);if(a.mode==="Lasso")selection.path=a.points;outline();return;}if(!stroke||stroke.id!==e.pointerId)return;const p=point(e),a=stroke.last,n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/Math.max(1,Number(brush.value)/4)));for(let i=1;i<=n;i++)dab({x:a.x+(p.x-a.x)*i/n,y:a.y+(p.y-a.y)*i/n});stroke.last=p;});
-        for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{if(selectDrag&&selectDrag.id===e.pointerId){const a=selectDrag;selectDrag=null;const p=point(e);if(a.mode==="Color selection"){const rgb=ctx.getImageData(Math.floor(a.start.x),Math.floor(a.start.y),1,1).data;selection=bounds([a.start,p]);if(selection.w<3&&selection.h<3)selection={x:0,y:0,w:canvas.width,h:canvas.height};selection.rgb=rgb;}else if(a.mode==="Rectangle"||a.mode==="Lettering"){selection=bounds([a.start,p]);copy=null;raw=null;samples=[];if(a.mode==="Lettering"){hint.textContent="Click a bright letter to sample its color, then choose Transform."; if(selection.w>3&&selection.h>3){const data=ctx.getImageData(selection.x,selection.y,selection.w,selection.h).data;let best=-1,bx=0,by=0;for(let i=0;i<data.length;i+=4){const lum=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];if(lum>best){best=lum;bx=(i/4)%selection.w;by=Math.floor(i/4/selection.w);}}sampleLetter({x:selection.x+bx,y:selection.y+by});mode("Transform");hint.textContent="Letter contours selected. Drag a white corner to resize. Sample additional letters or refine the mask.";} }}outline();}pan=null;stroke=null;transformDrag=null;maskDrag=null;});
-        modal.querySelector("[data-undo]").onclick=()=>{if(undo.length){redo.push(snapshot());ctx.putImageData(undo.pop(),0,0);}};
-        modal.querySelector("[data-redo]").onclick=()=>{if(redo.length){undo.push(snapshot());ctx.putImageData(redo.pop(),0,0);}};
-        modal.querySelector("[data-apply]").onclick=()=>{try{if(copy){hint.textContent="Place the transformed copy or clear selection before applying.";return;}const result=canvas.toDataURL("image/png");d.originalFrontArtwork ||= d.frontArtwork;d.frontArtwork=result;modal.close();changed(true);}catch(err){hint.textContent=err.message;}};
-        modal.querySelector("[data-cancel]").onclick=()=>modal.close();
-        modal.addEventListener("close",()=>modal.remove(),{once:true});modal.showModal();fit();fitWidth=paper.clientWidth;
+        try { await openArtworkEditor(dialog,d.frontArtwork,d.artworkProject,(png,project)=>{d.originalFrontArtwork ||= d.frontArtwork;d.frontArtwork=png;d.artworkProject=project;changed(true);}); } catch(err){error.textContent=err.message;}
     }
     function matchPalette(image) {
         const canvas = document.createElement("canvas");
@@ -665,7 +599,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                 });
             } else if (el.dataset.upload === "front-cover") {
                 d.originalFrontArtwork = src;
-                d.frontArtwork = src;
+                d.artworkProject = null; d.frontArtwork = src;
                 d.frontX = d.frontY = 0; d.frontZoom = 100; d.frontFit = "Fill";
                 d.frontArtworkPixels = test.naturalWidth;
                 d.jacket = "";
@@ -684,7 +618,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     caption: list[index].caption || "",
                 });
             } else {
-                d.frontArtwork = "";
+                d.artworkProject = null; d.frontArtwork = "";
                 d.jacket = src;
                 d.jacketPixels = test.naturalWidth;
             }
@@ -853,9 +787,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         }
         if (a === "sync-spine-font") { const text=[...d.layers].reverse().find(l=>l.kind==="text"&&l.face==="front"); d.spineFont=text?.font||d.font; changed(true); return; }
         if (a === "edit-artwork") { await editArtwork(); return; }
-        if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
+        if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.artworkProject=null;d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
         if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }
-        if (a === "clear-front") { d.frontArtwork = ""; changed(true); return; }
+        if (a === "clear-front") { d.artworkProject = null; d.frontArtwork = ""; changed(true); return; }
         if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
         if (a === "match-palette") {
             const front = [...d.layers].reverse().find(l => l.kind === "image" && l.face === "front");
