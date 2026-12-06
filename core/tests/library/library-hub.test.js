@@ -25,3 +25,11 @@ test('personal shelf fallback excludes DNF and removed books from reading withou
  assert.equal(positions.A.progress,37);assert.equal(positions.B.progress,12);
  shelves.A='reading';assert.ok((await api.query({shelf:'reading'})).items.some(b=>b.id==='A'));
 });
+test('advanced search combines field matches, inclusive ranges and required warnings',()=>{
+ const book={...b,warnings:['Storms']};
+ const filters={title:'ARB',author:'wri',minWords:'14000',maxWords:'14000',minChapters:'3',maxChapters:'3',warnings:['storms']};
+ assert.deepEqual(filterHubBooks([book],filters),[book]);
+ for(const override of [{title:'writer'},{author:'harbor'},{maxWords:'0'},{minChapters:'4'},{warnings:['storms','fire']},{excludeWarnings:['storms']}]){
+  assert.deepEqual(filterHubBooks([book],{...filters,...override}),[]);
+ }
+});

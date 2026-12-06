@@ -38,6 +38,14 @@ function g(label, color) {
 
 export const GENRES = {
     fantasy: g("Fantasy", C.fantasy),
+    "cozy-fantasy": g("Cozy Fantasy", C.fantasy),
+    "progression-fantasy": g("Progression Fantasy", C.fantasy),
+    romantasy: g("Romantasy", C.romance),
+    "gothic-romance": g("Gothic Romance", C.romance),
+    "science-fantasy": g("Science Fantasy", C.scifi),
+    "climate-fiction": g("Climate Fiction", C.scifi),
+    "locked-room-mystery": g("Locked-Room Mystery", C.mystery),
+    "weird-west": g("Weird West", C.adventure),
     "high-fantasy": g("High Fantasy", C.fantasy),
     "low-fantasy": g("Low Fantasy", C.fantasy),
     "dark-fantasy": g("Dark Fantasy", C.fantasy),

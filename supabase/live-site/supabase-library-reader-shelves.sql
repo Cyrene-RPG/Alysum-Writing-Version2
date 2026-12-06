@@ -19,6 +19,13 @@ begin
    or (p_filters->>'shelf'='subscriptions' and exists(select 1 from public.book_subscriptions sub where sub.subscriber_id=auth.uid() and sub.book_id=i.book_id))
   )))
  and (q='' or i.search_document@@websearch_to_tsquery('simple',q) or strpos(lower(i.meta->>'title'),lower(q))>0 or strpos(lower(i.meta->>'author'),lower(q))>0 or strpos(lower(array_to_string(i.genres||i.tags,' ')),lower(q))>0)
+ and strpos(lower(coalesce(i.meta->>'title','')),lower(coalesce(p_filters->>'title','')))>0
+ and strpos(lower(coalesce(i.meta->>'author','')),lower(coalesce(p_filters->>'author','')))>0
+ and (nullif(p_filters->>'minWords','') is null or i.words>=public.library_hub_number(p_filters->>'minWords'))
+ and (nullif(p_filters->>'maxWords','') is null or i.words<=public.library_hub_number(p_filters->>'maxWords'))
+ and (nullif(p_filters->>'minChapters','') is null or (i.meta->>'chapters')::bigint>=public.library_hub_number(p_filters->>'minChapters'))
+ and (nullif(p_filters->>'maxChapters','') is null or (i.meta->>'chapters')::bigint<=public.library_hub_number(p_filters->>'maxChapters'))
+ and i.warnings@>public.library_hub_strings(p_filters->'warnings')
  and (cardinality(wanted_genres)=0 or i.genres&&wanted_genres) and i.tags@>wanted_tags and not(i.tags&&excluded_tags) and not(i.warnings&&excluded_warnings)
  and (coalesce(p_filters->>'status','') in ('','all') or i.status=p_filters->>'status')
  and (coalesce(p_filters->>'format','') in ('','all') or i.meta->>'format'=p_filters->>'format')

@@ -15,6 +15,10 @@ export function normalizeHubBook(row){
 export function filterHubBooks(books,filters={}){
  const q=String(filters.q||'').toLowerCase().trim(),genres=filters.genres||[],tags=filters.tags||[],exclude=filters.excludeTags||[],warnings=filters.excludeWarnings||[];
  return books.filter(b=>(!q||[b.title,b.author,b.summary,...b.genres,...b.tags].join(' ').toLowerCase().includes(q))
+ &&['title','author'].every(key=>!filters[key]||b[key].toLowerCase().includes(filters[key].toLowerCase()))
+ &&(!filters.minWords||b.words>=Number(filters.minWords))&&(!filters.maxWords||b.words<=Number(filters.maxWords))
+ &&(!filters.minChapters||b.chapters>=Number(filters.minChapters))&&(!filters.maxChapters||b.chapters<=Number(filters.maxChapters))
+ &&(filters.warnings||[]).every(w=>b.warnings.some(v=>v.toLowerCase()===w.toLowerCase()))
  &&(!genres.length||genres.some(g=>b.genres.some(v=>v.toLowerCase()===String(g).toLowerCase())))&&tags.every(t=>b.tags.map(x=>x.toLowerCase()).includes(t.toLowerCase()))&&!exclude.some(t=>b.tags.map(x=>x.toLowerCase()).includes(t.toLowerCase()))
  &&!warnings.some(t=>b.warnings.map(x=>x.toLowerCase()).includes(t.toLowerCase()))&&(!filters.status||filters.status==='all'||b.status===filters.status)
  &&(!filters.format||filters.format==='all'||b.format===filters.format)&&(!filters.rating||filters.rating==='all'||b.rating===filters.rating)
