@@ -6,6 +6,8 @@ import {
     paginate,
     escapeText as esc,
 } from "./book-interior.js";
+import { printSignatures } from "./book-signatures.js";
+const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
@@ -19,6 +21,7 @@ const jackets = {
 function defaults(book, author) {
     return {
         editionId: crypto.randomUUID(),
+        publisher: "Custom", binding: "Paperback", stock: "B&W / cream 50 lb", finish: "Matte", signaturePages: "16", sheet: "Letter",
         title: book.title || "Untitled Book",
         author: author || "",
         language: "en",
@@ -140,7 +143,9 @@ function panel(name, d, chapters, report) {
         ].join("");
     if (name === "Interior")
         return [
-            select("trim", "Trim size", [
+            select("publisher", "Publishing platform", ["Custom", "Barnes & Noble Press"]),
+            ...(d.publisher === "Barnes & Noble Press" ? [select("binding","Binding",["Paperback","Hardcover printed case","Hardcover dust jacket"]),select("stock","Ink and paper",["B&W / cream 50 lb","B&W / white 50 lb","B&W / groundwood 38 lb","Standard color / white 50 lb","Standard color / white 70 lb","Premium color / white 70 lb"]),select("finish","Cover finish",["Matte","Glossy"]),'<p>Confirm availability for your selected trim and binding in B&amp;N Press. Use their exact cover template dimensions.</p>'] : []),
+            select("trim", "Trim size", d.publisher === "Barnes & Noble Press" ? bnTrims.map(v=>[v,v.replace(","," × ")+" in"]) : [
                 ["custom", "Custom"],
                 ["5,8", "5 × 8 in"],
                 ["5.5,8.5", "5½ × 8½ in"],
@@ -219,7 +224,7 @@ function panel(name, d, chapters, report) {
             button("shape", "Add shape"),
             upload("layer", "Add image layer"),
         ].join("");
-    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
+    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
 }
 
 async function prepareImages(chapters) {
@@ -301,7 +306,7 @@ export async function openBookDesigner(book, key, author = "") {
         error = dialog.querySelector("[role=alert]");
     status.textContent = storageIssue || "Design saves on this device";
     function showPanel() {
-        d.trim = ["5,8", "5.5,8.5", "6,9", "8.5,11"].includes([d.width, d.height].join(","))
+        d.trim = bnTrims.includes([d.width, d.height].join(","))
             ? [d.width, d.height].join(",")
             : "custom";
         fieldPane.innerHTML = panel(tab, d, chapters, report);
@@ -414,9 +419,10 @@ export async function openBookDesigner(book, key, author = "") {
         if (name === "jacketTheme")
             [d.coverColor, d.ink, d.endColor, d.coverAlign, d.titleSize, d.titleY] = jackets[d.jacketTheme];
         if (name === "theme") [d.font, d.size, d.leading, d.ornament] = themes[d.theme];
+        if(name === "publisher" && d.publisher === "Barnes & Noble Press"){if(!bnTrims.includes(d.trim)){d.trim="6,9";d.width=6;d.height=9;}d.bleed=.125;d.manualSpine=true;}
         if (name === "trim" && d.trim !== "custom") [d.width, d.height] = d.trim.split(",").map(Number);
         changed(
-            ["theme", "manualSpine", "jacketTheme", "gradient"].includes(name) ||
+            ["theme", "manualSpine", "jacketTheme", "gradient", "publisher"].includes(name) ||
                 (name === "trim" && d.trim !== "custom"),
         );
     });
@@ -598,7 +604,7 @@ export async function openBookDesigner(book, key, author = "") {
         else if (a === "text" || a === "shape") d.layers.push(layer(a));
         else if (a === "clear-illustration") delete list[index].image;
         else if (a === "clear-jacket") d.jacket = "";
-        else if (["print", "wrap", "epub", "docx"].includes(a)) {
+        else if (["print", "wrap", "epub", "docx", "signatures"].includes(a)) {
             busy = true;
             btn.disabled = true;
             try {
@@ -612,6 +618,9 @@ export async function openBookDesigner(book, key, author = "") {
                         throw new Error(
                             "Resolve the interior layout or missing-image issues before printing.",
                         );
+                    if(a === "signatures"){await printSignatures(interior.contentDocument,d);return;}
+                    if(d.publisher === "Barnes & Noble Press" && a === "wrap") throw new Error("Use the exact B&N Press cover template for your binding. Generic wrap export is not validated for B&N Press.");
+                    if(d.publisher === "Barnes & Noble Press" && (count < 18 || count > (d.width===11&&d.height===8.5?400:800) || !bnTrims.includes([d.width,d.height].join(",")))) throw new Error("Check B&N Press trim size and page count.");
                     view = a === "print" ? "interior" : "cover";
                     render();
                     const frame = a === "print" ? interior : cover;
