@@ -1,0 +1,582 @@
+import {
+    themes,
+    readChapters,
+    editionSections,
+    interiorStyles,
+    paginate,
+    escapeText as esc,
+} from "./book-interior.js";
+import { drawCover, coverSize, proofCover } from "./book-cover.js";
+import { exportEpub, exportWord } from "./book-files.js";
+import { readDesign, saveDesign } from "./book-storage.js";
+
+function defaults(book, author) {
+    return {
+        editionId: crypto.randomUUID(),
+        title: book.title || "Untitled Book",
+        author: author || "",
+        language: "en",
+        front: true,
+        back: true,
+        contents: true,
+        titlePage: true,
+        copyright: "",
+        dedication: "",
+        acknowledgments: "",
+        pages: [],
+        illustrations: [],
+        width: 6,
+        height: 9,
+        inside: 0.8,
+        outside: 0.65,
+        top: 0.75,
+        bottom: 0.75,
+        theme: "Literary",
+        font: "Georgia",
+        size: 11,
+        leading: 1.45,
+        spacing: 2,
+        indent: 1.2,
+        align: "justify",
+        drop: false,
+        recto: false,
+        folios: true,
+        header: "",
+        ornament: "⁂",
+        coverColor: "#1d3934",
+        ink: "#fff4d7",
+        titleY: 27,
+        titleSize: 38,
+        coverAlign: "center",
+        blurb: "",
+        spineLabel: book.title || "",
+        manualSpine: false,
+        spine: 0.5,
+        caliper: 0.0023,
+        bleed: 0.125,
+        imageX: 50,
+        imageY: 50,
+        jacket: "",
+        layers: [],
+    };
+}
+
+function button(action, label, primary = false) {
+    return `<button type="button" data-action="${action}" class="${primary ? "bd-primary" : ""}">${label}</button>`;
+}
+function fields(d) {
+    return {
+        input: (key, label, type = "text", extra = "") =>
+            `<label>${label}<input data-key="${key}" type="${type}" value="${esc(d[key])}" ${extra}></label>`,
+        num: (key, label, min, max, step) =>
+            `<label>${label}<input data-key="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${d[key]}"></label>`,
+        check: (key, label) =>
+            `<label class="check"><input type="checkbox" data-key="${key}" ${d[key] ? "checked" : ""}>${label}</label>`,
+        area: (key, label) => `<label>${label}<textarea data-key="${key}">${esc(d[key])}</textarea></label>`,
+        select: (key, label, choices) =>
+            `<label>${label}<select data-key="${key}">${choices
+                .map((option) => {
+                    const [value, text] = Array.isArray(option) ? option : [option, option];
+                    return `<option value="${esc(value)}" ${String(d[key]) === String(value) ? "selected" : ""}>${esc(text)}</option>`;
+                })
+                .join("")}</select></label>`,
+    };
+}
+function upload(key, label) {
+    return `<label>${label}<input type="file" data-upload="${key}" accept="image/jpeg,image/png,image/webp"></label>`;
+}
+function panel(name, d, chapters, report) {
+    const { input, num, check, area, select } = fields(d);
+    if (name === "Structure")
+        return [
+            input("title", "Book title", "text", "required"),
+            input("author", "Author"),
+            input("language", "Language tag", "text", 'required pattern="[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*"'),
+            check("titlePage", "Generate a title page"),
+            check("contents", "Generate a table of contents"),
+            check("front", "Include manuscript front matter"),
+            check("back", "Include manuscript back matter"),
+            area("copyright", "Copyright page"),
+            area("dedication", "Dedication"),
+            area("acknowledgments", "Acknowledgments"),
+            "<h3>Custom pages</h3>",
+            ...d.pages.map((p, i) => {
+                const f = fields(p);
+                return `<div class="bd-item" data-page="${i}">${f.input("title", "Heading")}${f.area("text", "Page text")}${upload("illustration", "Page illustration")}${p.image ? f.input("caption", "Caption and alt text") + f.num("scale", "Image width (%)", 10, 100, 1) + button("clear-illustration", "Remove illustration") : ""}${f.select("before", "Insert before", [["", "End of manuscript"], ...chapters.map((c) => [c.id, c.title])])}${button("up", "Move up")}${button("remove", "Remove page")}</div>`;
+            }),
+            button("page", "Add custom page"),
+        ].join("");
+    if (name === "Interior")
+        return [
+            select("trim", "Trim size", [
+                ["custom", "Custom"],
+                ["5,8", "5 × 8 in"],
+                ["5.5,8.5", "5½ × 8½ in"],
+                ["6,9", "6 × 9 in"],
+                ["8.5,11", "8½ × 11 in"],
+            ]),
+            num("width", "Trim width (in)", 3, 15, 0.01),
+            num("height", "Trim height (in)", 4, 18, 0.01),
+            "<h3>Margins</h3>",
+            ...["inside", "outside", "top", "bottom"].map((k) =>
+                num(k, k[0].toUpperCase() + k.slice(1) + " (in)", 0.1, 3, 0.01),
+            ),
+            "<h3>Typography</h3>",
+            select("theme", "Interior theme", Object.keys(themes)),
+            select("font", "Typeface", [
+                "Georgia",
+                "Times New Roman",
+                "Palatino",
+                "Arial",
+                "Verdana",
+                "Courier New",
+                ...(d.fontFile ? ["Uploaded font"] : []),
+            ]),
+            '<label>Upload typeface<input type="file" data-upload="font" accept=".woff,.woff2,.ttf,.otf"></label>',
+            num("size", "Body size (pt)", 8, 24, 0.5),
+            num("leading", "Line height", 1, 2.5, 0.05),
+            num("indent", "Paragraph indent (em)", 0, 4, 0.1),
+            num("spacing", "Paragraph spacing (pt)", 0, 24, 0.5),
+            select("align", "Alignment", ["justify", "left"]),
+            input("ornament", "Scene break"),
+            input("header", "Running header"),
+            check("drop", "Drop cap on chapter openings"),
+            check("recto", "Start chapters on right-hand pages"),
+            check("folios", "Print page numbers"),
+            "<h3>Chapter illustrations</h3>",
+            ...d.illustrations.map((i, index) => {
+                const f = fields(i);
+                return `<div class="bd-item" data-illustration="${index}">${f.select(
+                    "chapter",
+                    "Chapter",
+                    chapters.map((c) => [c.id, c.title]),
+                )}${f.num("paragraph", "After paragraph (0 for start)", 0, 99999, 1)}${f.input("caption", "Caption and alt text")}${f.num("width", "Width (%)", 5, 100, 1)}${f.select("align", "Position", ["left", "center", "right"])}${f.select("ratio", "Crop", ["Original", "1/1", "4/3", "3/2", "16/9"])}${f.num("x", "Horizontal crop (%)", 0, 100, 1)}${f.num("y", "Vertical crop (%)", 0, 100, 1)}${button("remove", "Remove illustration")}</div>`;
+            }),
+            ...(chapters.length ? [upload("chapter-image", "Add chapter illustration")] : []),
+        ].join("");
+    if (name === "Cover")
+        return [
+            input("coverColor", "Cover color", "color"),
+            input("ink", "Lettering color", "color"),
+            select("coverAlign", "Title alignment", ["left", "center", "right"]),
+            num("titleSize", "Title size (pt)", 12, 88, 1),
+            num("titleY", "Title position from top (%)", 0, 80, 1),
+            area("blurb", "Back cover copy"),
+            input("spineLabel", "Spine lettering"),
+            num("bleed", "Bleed on each edge (in)", 0, 0.5, 0.001),
+            num("caliper", "Printer’s spine factor (in per page)", 0.0001, 0.02, 0.00001),
+            check("manualSpine", "Use printer-supplied spine width"),
+            ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
+            upload("jacket", "Full-wrap artwork"),
+            ...(d.jacket
+                ? [
+                      num("imageX", "Horizontal crop (%)", 0, 100, 1),
+                      num("imageY", "Vertical crop (%)", 0, 100, 1),
+                      button("clear-jacket", "Remove artwork"),
+                  ]
+                : []),
+            "<h3>Cover layers</h3>",
+            ...d.layers.map((layer, i) => {
+                const f = fields(layer);
+                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
+            }),
+            button("text", "Add text"),
+            button("shape", "Add shape"),
+            upload("layer", "Add image layer"),
+        ].join("");
+    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
+}
+
+async function prepareImages(chapters) {
+    const sizes = new Map(),
+        warnings = [];
+    for (const chapter of chapters) {
+        const template = document.createElement("template");
+        template.innerHTML = chapter.html;
+        for (const el of template.content.querySelectorAll("img")) {
+            const src = el.getAttribute("src");
+            if (!sizes.has(src)) {
+                const img = new Image();
+                img.src = src;
+                sizes.set(
+                    src,
+                    img
+                        .decode()
+                        .then(() => [img.naturalWidth, img.naturalHeight])
+                        .catch(() => null),
+                );
+            }
+            const size = await sizes.get(src);
+            if (!size) warnings.push("An image in “" + chapter.title + "” could not load.");
+            else {
+                el.width = size[0];
+                el.style.height = "auto";
+                el.style.aspectRatio = size.join("/");
+                el.dataset.pixels = size[0];
+            }
+        }
+        chapter.html = template.innerHTML;
+    }
+    return warnings;
+}
+
+export async function openBookDesigner(book, key, author = "") {
+    const chapters = readChapters(book);
+    let saved,
+        storageIssue = "";
+    try {
+        saved = await readDesign(key);
+    } catch {
+        storageIssue = "Device storage is unavailable.";
+    }
+    const d = Object.assign(defaults(book, author), saved);
+    let tab = "Structure",
+        view = "interior",
+        zoom = "fit",
+        report = "",
+        timer,
+        generation = 0;
+    let angle = -28;
+    let count = 0,
+        blocked = false,
+        busy = false;
+    const imageWarnings = await prepareImages(chapters);
+    const dialog = document.createElement("dialog");
+    dialog.className = "book-designer";
+    dialog.setAttribute("aria-labelledby", "bd-title");
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Interior</option><option value="cover">Full cover</option><option value="bound">Bound book</option></select></label><label data-turn hidden>Turn <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    document.body.append(dialog);
+    dialog.showModal();
+    const [interior, cover] = dialog.querySelectorAll("iframe");
+    for (const frame of [interior, cover]) {
+        frame.contentDocument.head.append(document.createElement("style"));
+        frame.contentDocument.title = d.title;
+    }
+    const fieldPane = dialog.querySelector(".bd-fields");
+    const status = dialog.querySelector("[data-save]"),
+        error = dialog.querySelector("[role=alert]");
+    status.textContent = storageIssue || "Design saves on this device";
+    function showPanel() {
+        d.trim = ["5,8", "5.5,8.5", "6,9", "8.5,11"].includes([d.width, d.height].join(","))
+            ? [d.width, d.height].join(",")
+            : "custom";
+        fieldPane.innerHTML = panel(tab, d, chapters, report);
+        dialog
+            .querySelectorAll(".bd-tabs button")
+            .forEach((b) => b.setAttribute("aria-pressed", b.dataset.action === tab));
+    }
+    function showView() {
+        const isCover = view !== "interior";
+        dialog.querySelector("[data-turn]").hidden = view !== "bound";
+        interior.hidden = isCover;
+        cover.hidden = !isCover;
+        dialog.querySelector("[data-view]").value = view;
+        const frame = isCover ? cover : interior;
+        const width = view === "bound" ? d.width + 1 : isCover ? coverSize(d, count).width : d.width;
+        frame.contentDocument.body.style.zoom =
+            zoom === "fit" ? Math.max(0.1, Math.min(1.2, (frame.clientWidth - 28) / (width * 96))) : zoom;
+    }
+    function render() {
+        clearTimeout(timer);
+        const sections = editionSections(chapters, d);
+        const warnings = [...imageWarnings],
+            hard = [];
+        if (!sections.length) hard.push("Add a chapter or a custom page to export.");
+        if (d.width - d.inside - d.outside < 1 || d.height - d.top - d.bottom < 1)
+            hard.push("Margins leave less than an inch for the text.");
+        // A hidden frame has no layout metrics; keep it measurable while typesetting.
+        interior.hidden = false;
+        interior.contentDocument.head.querySelector("style").textContent = interiorStyles(d);
+        interior.contentDocument.body.style.zoom = 1;
+        if (!hard.length) {
+            const proof = paginate(interior.contentDocument, sections, d);
+            count = proof.count;
+            hard.push(...proof.issues);
+        } else {
+            count = 0;
+            interior.contentDocument.body.replaceChildren();
+        }
+        for (const img of interior.contentDocument.images) {
+            if (
+                +img.dataset.pixels &&
+                Number(img.dataset.pixels) / (img.getBoundingClientRect().width / 96) < 200
+            )
+                warnings.push("An interior image is below 200 pixels per printed inch.");
+        }
+        cover.contentDocument.body.style.perspective = "";
+        const size = drawCover(cover.contentDocument, d, count, true);
+        if (d.jacket && d.jacketPixels / size.width < 200)
+            warnings.push("The full-wrap image is below 200 pixels per printed inch.");
+        if (
+            d.layers.some(
+                (layer) => layer.kind === "image" && layer.pixels / ((d.width * layer.width) / 100) < 200,
+            )
+        )
+            warnings.push("A cover image layer is below 200 pixels per printed inch.");
+        if (view === "bound") proofCover(cover.contentDocument, d, count, angle);
+        if (d.spineLabel && size.spine < 0.25)
+            warnings.push("The spine is narrow. Check your printer’s minimum for spine lettering.");
+        if (d.inside < 0.375 || d.outside < 0.25)
+            warnings.push("Check the narrow margins against your printer’s specification.");
+        blocked = hard.length > 0 || imageWarnings.length > 0;
+        report = `<p>${count} interior pages · ${d.width} × ${d.height} in</p><p>Wrap ${size.width.toFixed(3)} × ${size.height.toFixed(3)} in · Spine ${size.spine.toFixed(3)} in</p>${[...new Set([...hard, ...warnings])].map((w) => "<p>• " + esc(w) + "</p>").join("") || "<p>Layout checks passed.</p>"}<p>Confirm bleed and spine measurements with your printer.</p>`;
+        if (tab === "Export") fieldPane.querySelector("[data-report]").innerHTML = report;
+        dialog.querySelector("[data-count]").textContent = count + (count === 1 ? " page" : " pages");
+        interior.contentDocument.title = d.title + " — interior";
+        cover.contentDocument.title = d.title + " — cover";
+        showView();
+    }
+    async function persist() {
+        const version = ++generation;
+        status.textContent = "Saving design…";
+        try {
+            await saveDesign(key, d);
+            if (version === generation) status.textContent = "Design saved on this device";
+            return true;
+        } catch {
+            status.textContent = "Design could not be saved on this device";
+            return false;
+        }
+    }
+    function changed(redraw = false) {
+        if (redraw) showPanel();
+        clearTimeout(timer);
+        timer = setTimeout(render, 180);
+        void persist();
+    }
+    function group(el) {
+        const illustration = el.closest("[data-illustration]");
+        if (illustration) return [d.illustrations, Number(illustration.dataset.illustration)];
+        const layer = el.closest("[data-layer]"),
+            page = el.closest("[data-page]");
+        if (layer) return [d.layers, Number(layer.dataset.layer)];
+        if (page) return [d.pages, Number(page.dataset.page)];
+        return [null, 0];
+    }
+    fieldPane.addEventListener("input", (e) => {
+        const el = e.target,
+            name = el.dataset.key;
+        if (!name) return;
+        if (!el.checkValidity()) {
+            el.reportValidity();
+            return;
+        }
+        const [list, index] = group(el);
+        const target = list ? list[index] : d;
+        target[name] =
+            el.type === "checkbox" ? el.checked : el.type === "number" ? el.valueAsNumber : el.value;
+        if (name === "theme") [d.font, d.size, d.leading, d.ornament] = themes[d.theme];
+        if (name === "trim" && d.trim !== "custom") [d.width, d.height] = d.trim.split(",").map(Number);
+        changed(["theme", "manualSpine"].includes(name) || (name === "trim" && d.trim !== "custom"));
+    });
+    function layer(kind) {
+        return {
+            kind,
+            face: "front",
+            x: 10,
+            y: 45,
+            width: 60,
+            height: 8,
+            angle: 0,
+            color: kind === "shape" ? "#ad945c" : d.ink,
+            text: "Cover text",
+            size: 18,
+        };
+    }
+    dialog.querySelector("[data-angle]").addEventListener("input", (e) => {
+        angle = Number(e.target.value);
+        const bound = cover.contentDocument.querySelector(".bound-proof");
+        if (bound) bound.style.transform = "rotateX(5deg) rotateY(" + angle + "deg)";
+    });
+    dialog.addEventListener("change", async (e) => {
+        const el = e.target;
+        if (el.hasAttribute("data-view")) {
+            view = el.value;
+            render();
+        }
+        if (el.hasAttribute("data-zoom")) {
+            zoom = el.value;
+            showView();
+        }
+        if (!el.dataset.upload || !el.files?.length) return;
+        try {
+            const file = el.files[0];
+            if (el.dataset.upload === "font") {
+                if (!/\.(woff2?|ttf|otf)$/i.test(file.name))
+                    throw new Error("Choose a WOFF, WOFF2, TTF, or OTF font.");
+                const data = await file.arrayBuffer();
+                const face = new FontFace("Uploaded font", data);
+                await face.load();
+                const src = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(reader.error);
+                    reader.readAsDataURL(new Blob([data], { type: "application/octet-stream" }));
+                });
+                d.fontFile = src;
+                d.fontExtension = file.name.split(".").pop().toLowerCase();
+                d.font = "Uploaded font";
+                await installFont();
+                changed(true);
+                return;
+            }
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+                throw new Error("Choose a JPEG, PNG, or WebP image.");
+            const src = await new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(r.result);
+                r.onerror = () => reject(r.error);
+                r.readAsDataURL(file);
+            });
+            const test = new Image();
+            test.src = src;
+            await test.decode();
+            if (el.dataset.upload === "chapter-image") {
+                d.illustrations.push({
+                    chapter: chapters[0].id,
+                    paragraph: 0,
+                    image: src,
+                    caption: "",
+                    width: 80,
+                    align: "center",
+                    ratio: "Original",
+                    x: 50,
+                    y: 50,
+                    pixels: test.naturalWidth,
+                    aspect: test.naturalWidth + "/" + test.naturalHeight,
+                });
+            } else if (el.dataset.upload === "layer")
+                d.layers.push({ ...layer("image"), src, pixels: test.naturalWidth });
+            else if (el.dataset.upload === "illustration") {
+                const [list, index] = group(el);
+                Object.assign(list[index], {
+                    image: src,
+                    scale: 100,
+                    pixels: test.naturalWidth,
+                    aspect: test.naturalWidth + "/" + test.naturalHeight,
+                    caption: list[index].caption || "",
+                });
+            } else {
+                d.jacket = src;
+                d.jacketPixels = test.naturalWidth;
+            }
+            changed(true);
+        } catch (err) {
+            error.textContent = err.message;
+        }
+    });
+    async function installFont() {
+        if (!d.fontFile) return;
+        await Promise.all(
+            [interior, cover].map(async (frame) => {
+                const face = new FontFace("Uploaded font", 'url("' + d.fontFile + '")');
+                await face.load();
+                frame.contentDocument.fonts.add(face);
+            }),
+        );
+    }
+    // Moving a layer updates its stored position in trim-relative coordinates.
+    const coverDoc = cover.contentDocument;
+    let drag;
+    coverDoc.addEventListener("pointerdown", (e) => {
+        const el = e.target.closest("[data-layer-index]");
+        if (!el || view !== "cover" || busy || e.button !== 0) return;
+        const layer = d.layers[Number(el.dataset.layerIndex)];
+        const rect = el.parentElement.getBoundingClientRect();
+        drag = { el, layer, rect, startX: e.clientX, startY: e.clientY, x: layer.x, y: layer.y };
+        el.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    coverDoc.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const { el, layer, rect, startX, startY, x, y } = drag;
+        const clamp = (v) => Math.max(-50, Math.min(100, Math.round(v)));
+        layer.x = clamp(x + ((e.clientX - startX) * 100) / rect.width);
+        layer.y = clamp(y + ((e.clientY - startY) * 100) / rect.height);
+        el.style.left = layer.x + "%";
+        el.style.top = layer.y + "%";
+    });
+    function finishDrag() {
+        if (!drag) return;
+        drag = null;
+        changed(true);
+    }
+    coverDoc.addEventListener("pointerup", finishDrag);
+    coverDoc.addEventListener("pointercancel", finishDrag);
+    const observer = new ResizeObserver(showView);
+    observer.observe(dialog.querySelector(".bd-frames"));
+    async function close() {
+        if (busy) return;
+        if (
+            generation &&
+            !(await persist()) &&
+            !window.confirm("Close without saving the latest design changes?")
+        )
+            return;
+        clearTimeout(timer);
+        observer.disconnect();
+        dialog.close();
+        dialog.remove();
+    }
+    dialog.addEventListener("cancel", (e) => {
+        e.preventDefault();
+        void close();
+    });
+    dialog.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn || busy) return;
+        const a = btn.dataset.action;
+        error.textContent = "";
+        if (a === "close") return close();
+        if (["Structure", "Interior", "Cover", "Export"].includes(a)) {
+            const invalid = fieldPane.querySelector(":invalid");
+            if (invalid) return invalid.reportValidity();
+            tab = a;
+            if (a === "Cover") view = "cover";
+            if (a === "Structure" || a === "Interior") view = "interior";
+            showPanel();
+            render();
+            return;
+        }
+        const [list, index] = group(btn);
+        if (a === "remove") list.splice(index, 1);
+        else if (a === "up" && index > 0) [list[index - 1], list[index]] = [list[index], list[index - 1]];
+        else if (a === "page") d.pages.push({ title: "Custom page", text: "", before: "" });
+        else if (a === "text" || a === "shape") d.layers.push(layer(a));
+        else if (a === "clear-illustration") delete list[index].image;
+        else if (a === "clear-jacket") d.jacket = "";
+        else if (["print", "wrap", "epub", "docx"].includes(a)) {
+            busy = true;
+            btn.disabled = true;
+            try {
+                render();
+                const sections = editionSections(chapters, d);
+                if (!sections.length) throw new Error("Add a chapter or custom page first.");
+                if (a === "epub") await exportEpub(sections, d);
+                else if (a === "docx") await exportWord(sections, d);
+                else {
+                    if (blocked)
+                        throw new Error(
+                            "Resolve the interior layout or missing-image issues before printing.",
+                        );
+                    view = a === "print" ? "interior" : "cover";
+                    render();
+                    const frame = a === "print" ? interior : cover;
+                    await Promise.all([...frame.contentDocument.images].map((img) => img.decode()));
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                }
+            } catch (err) {
+                error.textContent = err.message || "Export failed.";
+            } finally {
+                busy = false;
+                btn.disabled = false;
+            }
+            return;
+        }
+        changed(true);
+    });
+    await installFont();
+    showPanel();
+    render();
+}

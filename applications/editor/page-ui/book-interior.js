@@ -1,0 +1,320 @@
+import { walkBookChapters } from "../../../core/writing-engine/outline.js";
+
+export function escapeText(value) {
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
+}
+
+const allowed = new Set(
+    "p div span h1 h2 h3 h4 h5 h6 b strong i em u s sub sup ol ul li blockquote pre br hr img figure figcaption table tbody thead tr th td".split(
+        " ",
+    ),
+);
+
+function clean(node, target) {
+    if (node.nodeType === 3) return target.append(node.textContent);
+    if (node.nodeType !== 1 || node.matches("script,style,template,noscript")) return;
+    let tag = node.localName;
+    if (node.matches(".scene-break,.scene-spacer")) tag = "hr";
+    if (
+        tag === "img" &&
+        !/^(https?:\/\/|data:image\/(png|jpeg|webp|gif);base64,|\/(?!\/))/i.test(
+            node.getAttribute("src") || "",
+        )
+    ) {
+        throw new Error(
+            "A chapter image uses an unsupported source. Replace it before formatting this edition.",
+        );
+    }
+    if (node.matches("video,audio,iframe,svg,canvas,object"))
+        throw new Error("This edition contains media that cannot be laid out for print.");
+    if (allowed.has(tag)) {
+        const el = document.createElement(tag);
+        if (tag === "img") {
+            el.src = node.getAttribute("src");
+            el.alt = node.getAttribute("alt") || "";
+        }
+        if (node.style.fontStyle === "italic") el.style.fontStyle = "italic";
+        if (["bold", "700"].includes(node.style.fontWeight)) el.style.fontWeight = "bold";
+        target.append(el);
+        target = el;
+    }
+    if (tag !== "hr") node.childNodes.forEach((child) => clean(child, target));
+}
+
+export function readChapters(book) {
+    return ["front", "body", "back"].flatMap((section) =>
+        walkBookChapters(book.sections?.[section]).map((chapter, index) => {
+            const template = document.createElement("template");
+            template.innerHTML = chapter.content || "";
+            const container = document.createElement("div");
+            template.content.childNodes.forEach((child) => clean(child, container));
+            // Editor versions can store all the paragraphs inside a wrapper.
+            while (
+                container.children.length === 1 &&
+                container.firstElementChild.matches("div") &&
+                container.firstElementChild.querySelector("p,div") &&
+                !Array.from(container.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())
+            ) {
+                container.firstElementChild.replaceWith(...container.firstElementChild.childNodes);
+            }
+            return {
+                id: String(chapter.id || section + index),
+                section,
+                title: chapter.title || "Untitled",
+                html: container.innerHTML,
+            };
+        }),
+    );
+}
+
+function illustratedChapter(chapter, illustrations) {
+    const additions = illustrations.filter((i) => i.chapter === chapter.id && i.image);
+    if (!additions.length) return chapter.html;
+    const body = document.createElement("div");
+    body.innerHTML = chapter.html;
+    const paragraphs = [...body.querySelectorAll("p")];
+    for (const i of additions.slice().reverse()) {
+        const figure = document.createElement("figure");
+        figure.style.width = i.width + "%";
+        figure.style.marginLeft = i.align === "left" ? "0" : "auto";
+        figure.style.marginRight = i.align === "right" ? "0" : "auto";
+        const img = document.createElement("img");
+        img.src = i.image;
+        img.alt = i.caption;
+        img.width = i.pixels;
+        img.dataset.pixels = i.pixels;
+        Object.assign(img.style, {
+            width: "100%",
+            aspectRatio: i.ratio === "Original" ? i.aspect : i.ratio,
+            objectFit: "cover",
+            objectPosition: i.x + "% " + i.y + "%",
+        });
+        figure.append(img);
+        if (i.caption) {
+            const caption = document.createElement("figcaption");
+            caption.textContent = i.caption;
+            figure.append(caption);
+        }
+        const anchor = paragraphs[Math.min(i.paragraph, paragraphs.length) - 1];
+        if (anchor) anchor.after(figure);
+        else body.prepend(figure);
+    }
+    return body.innerHTML;
+}
+
+export function editionSections(chapters, design) {
+    const sections = [];
+    function addText(title, value, type = "matter") {
+        sections.push({
+            title,
+            type,
+            html: String(value)
+                .split(/\r?\n/)
+                .map((line) => "<p>" + escapeText(line) + "</p>")
+                .join(""),
+        });
+    }
+    if (design.titlePage) addText(design.title, design.author, "title");
+    if (design.copyright) addText("Copyright", design.copyright);
+    if (design.dedication) addText("Dedication", design.dedication);
+    if (design.contents) sections.push({ title: "Contents", type: "contents", html: "" });
+    function addPage(page) {
+        addText(page.title || "Untitled page", page.text);
+        if (page.image)
+            sections.at(-1).html +=
+                '<figure><img src="' +
+                escapeText(page.image) +
+                '" alt="' +
+                escapeText(page.caption) +
+                '" data-pixels="' +
+                Number(page.pixels || 0) +
+                '" style="aspect-ratio:' +
+                escapeText(page.aspect || "auto") +
+                ";width:" +
+                Number(page.scale || 100) +
+                '%"><figcaption>' +
+                escapeText(page.caption) +
+                "</figcaption></figure>";
+    }
+    function insertCustom(anchor) {
+        design.pages.filter((page) => page.before === anchor).forEach(addPage);
+    }
+    for (const chapter of chapters) {
+        insertCustom(chapter.id);
+        if (chapter.section === "body" || design[chapter.section])
+            sections.push({
+                ...chapter,
+                html: illustratedChapter(chapter, design.illustrations || []),
+                type: chapter.section,
+            });
+    }
+    insertCustom("");
+    for (const page of design.pages.filter((p) => p.before && !chapters.some((c) => c.id === p.before)))
+        addPage(page);
+    if (design.acknowledgments) addText("Acknowledgments", design.acknowledgments);
+    const contents = sections.find((s) => s.type === "contents");
+    if (contents)
+        contents.html = sections
+            .flatMap((s, index) =>
+                ["body", "back", "matter"].includes(s.type) && index > sections.indexOf(contents)
+                    ? [
+                          '<p class="entry"><a href="section' +
+                              index +
+                              '.xhtml">' +
+                              escapeText(s.title) +
+                              '</a><span data-destination="' +
+                              index +
+                              '"></span></p>',
+                      ]
+                    : [],
+            )
+            .join("");
+    return sections;
+}
+
+export const themes = {
+    Literary: ["Georgia", 11, 1.45, "⁂"],
+    Classic: ["Times New Roman", 12, 1.4, "* * *"],
+    Modern: ["Arial", 10.5, 1.55, "—"],
+    Memoir: ["Palatino", 11.5, 1.5, "◇"],
+    Compact: ["Georgia", 10, 1.3, "•"],
+    Spacious: ["Georgia", 12, 1.65, "❦"],
+};
+
+export function fontStyle(d) {
+    return d.font === "Uploaded font" && d.fontFile
+        ? '@font-face{font-family:"Uploaded font";src:url("' + d.fontFile + '")}'
+        : "";
+}
+
+export function interiorStyles(d) {
+    return `
+    ${fontStyle(d)}
+    *{box-sizing:border-box}body{margin:0;color:#211e1c;background:#dad7d1}
+    .page{width:${d.width}in;height:${d.height}in;background:white;margin:12px auto;padding:${d.top}in ${d.outside}in ${d.bottom}in ${d.inside}in;position:relative;break-after:page}
+    .page:nth-child(even){padding-left:${d.outside}in;padding-right:${d.inside}in}
+    .body{height:100%;display:flow-root;overflow:hidden;font:${d.size}pt/${d.leading} "${d.font}",serif;text-align:${d.align};overflow-wrap:anywhere}
+    .body p,.body div{margin:0 0 ${d.spacing}pt;text-indent:${d.indent}em}
+    h1{font:normal 2em/1.15 "${d.font}",serif;margin:.7em 0 1.1em;text-align:center}
+    .title h1{margin-top:34%}.title p{text-align:center;text-indent:0}
+    .drop::first-letter{float:left;font-size:3em;line-height:.9;margin-right:.07em}
+    img{display:block;max-width:100%;max-height:${Math.max(1, d.height - d.top - d.bottom - 0.8)}in;object-fit:contain;margin:auto}figure{margin:1em 0}table{max-width:100%;border-collapse:collapse}
+    .scene{text-indent:0!important;text-align:center;margin:.6em 0!important}
+    .entry{display:flex;justify-content:space-between;gap:1em;text-indent:0!important}.entry a{color:inherit;text-decoration:none}.entry span{min-width:3ch;text-align:right}figcaption{text-align:center;font-size:.9em}
+    .continued{text-indent:0!important}.folio,.running{position:absolute;left:0;right:0;text-align:center;font:9pt Georgia,serif}.folio{bottom:${d.bottom / 2}in}.running{top:${d.top / 2}in}
+    @page{size:${d.width}in ${d.height}in;margin:0}
+    @media print{body{background:white;zoom:1!important}.page{margin:0;break-inside:avoid}.page:last-child{break-after:auto}}
+    `;
+}
+
+// Find the longest prefix that fits the actual typeset page, retaining inline markup.
+function splitParagraph(el, area) {
+    const doc = area.ownerDocument;
+    const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const ends = [];
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        for (const match of node.data.matchAll(/\S+\s*/gu)) ends.push([node, match.index + match[0].length]);
+    }
+    if (ends.length < 2) return null;
+    const prefix = el.cloneNode(false);
+    el.replaceWith(prefix);
+    const range = doc.createRange();
+    range.selectNodeContents(el);
+    function render(count) {
+        range.setEnd(...ends[count - 1]);
+        prefix.replaceChildren(range.cloneContents());
+    }
+    let low = 0,
+        high = ends.length - 1;
+    while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        render(mid);
+        if (area.scrollHeight <= area.clientHeight + 1) low = mid;
+        else high = mid - 1;
+    }
+    if (!low) {
+        prefix.replaceWith(el);
+        return null;
+    }
+    render(low);
+    range.deleteContents();
+    el.classList.remove("drop");
+    el.classList.add("continued");
+    return el;
+}
+
+export function paginate(doc, sections, d) {
+    doc.body.replaceChildren();
+    const issues = new Set();
+    let area;
+    function newPage(type = "", opening = false) {
+        const page = doc.createElement("article");
+        page.className = "page";
+        area = doc.createElement("div");
+        area.className = "body " + type;
+        page.append(area);
+        doc.body.append(page);
+        function label(cls, value) {
+            const span = doc.createElement("span");
+            span.className = cls;
+            span.textContent = value;
+            page.append(span);
+        }
+        if (!opening && d.header) label("running", d.header);
+        if (d.folios && type !== "title" && type !== "blank") label("folio", doc.body.childElementCount);
+    }
+    const starts = [];
+    for (const section of sections) {
+        if (d.recto && section.type === "body" && doc.body.childElementCount % 2) newPage("blank", true);
+        newPage(section.type, true);
+        starts.push(doc.body.childElementCount);
+        const heading = doc.createElement("h1");
+        heading.textContent = section.title;
+        area.append(heading);
+        const template = doc.createElement("template");
+        template.innerHTML = section.html;
+        for (const rule of template.content.querySelectorAll("hr")) {
+            const ornament = doc.createElement("p");
+            ornament.className = "scene";
+            ornament.textContent = d.ornament || "\u00a0";
+            rule.replaceWith(ornament);
+        }
+        if (section.type === "body" && d.drop) template.content.querySelector("p,div")?.classList.add("drop");
+        for (let node of [...template.content.childNodes]) {
+            if (node.nodeType !== 1 && (node.nodeType !== 3 || !node.textContent.trim())) continue;
+            if (node.nodeType === 3) {
+                const paragraph = doc.createElement("p");
+                paragraph.append(node);
+                node = paragraph;
+            }
+            while (true) {
+                const hadContent = area.hasChildNodes();
+                area.append(node);
+                if (area.scrollHeight <= area.clientHeight + 1) break;
+                const tail =
+                    node.matches?.("p,div,blockquote,pre") &&
+                    !node.querySelector("img,table,figure") &&
+                    splitParagraph(node, area);
+                if (!tail && !hadContent) {
+                    issues.add(
+                        "A block exceeds a page. Reduce its size or increase the usable page area before printing.",
+                    );
+                    break;
+                }
+                if (tail) node = tail;
+                else node.remove();
+                newPage();
+            }
+        }
+        if (area.scrollHeight > area.clientHeight + 1) issues.add("Content overflows a page.");
+    }
+    for (const el of doc.querySelectorAll("[data-destination]")) {
+        el.textContent = starts[Number(el.dataset.destination)];
+        el.previousElementSibling?.removeAttribute("href");
+    }
+    return { count: doc.body.childElementCount, issues: [...issues] };
+}

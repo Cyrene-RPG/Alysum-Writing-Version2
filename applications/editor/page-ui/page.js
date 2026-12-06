@@ -518,6 +518,21 @@ async function boot() {
             page.id === selectedId ? { ...page, content: live } : page
         ));
     }
+    document.getElementById("bookDesigner").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js");
+            const sections = selectedKind() === "chapter"
+                ? setChapterContent(book.sections, selectedId, editor.getHtml())
+                : book.sections;
+            await openBookDesigner({ ...book, sections }, JSON.stringify([session.user?.id || "guest", bookId]), profile.name);
+        } catch (error) {
+            window.alert(error.message || "Book Designer could not open.");
+        } finally {
+            button.disabled = false;
+        }
+    });
     mountSnippetSharing({
         button: document.getElementById("share-snippet"),
         getManuscriptPages,
