@@ -357,6 +357,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             ? [d.width, d.height].join(",")
             : "custom";
         fieldPane.innerHTML = panel(tab, d, chapters, report);
+        searchableFonts();
         dialog
             .querySelectorAll(".bd-tabs button")
             .forEach((b) => b.setAttribute("aria-pressed", b.dataset.action === tab));
@@ -466,6 +467,22 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         if (layer) return [d.layers, Number(layer.dataset.layer)];
         if (page) return [d.pages, Number(page.dataset.page)];
         return [null, 0];
+    }
+    // Keep the actual select as the source of truth for existing persistence.
+    const fontAliases={"sci fi":"science fiction futuristic techno space geometric cinematic","fantasy":"magic medieval epic gothic ornamental","romance":"romantic script calligraphy handwritten","horror":"dark gothic distressed creepy","chrome":"futuristic techno geometric","serif":"literary elegant historical","sans":"modern cinematic geometric"};
+    function searchableFonts(){
+        for(const select of fieldPane.querySelectorAll('select[data-key="font"],select[data-key="coverFont"],select[data-key="backFont"],select[data-key="spineFont"]')){
+            if(select.options.length<30||select.dataset.searchable)continue;
+            select.dataset.searchable="true";
+            const options=Array.from(select.options).map(o=>({value:o.value,label:o.textContent}));
+            const search=document.createElement("input");search.type="search";search.placeholder="Search fonts or styles…";search.setAttribute("aria-label","Search "+select.parentElement.firstChild.textContent.trim());
+            const status=document.createElement("small");status.setAttribute("aria-live","polite");
+            select.before(search);select.after(status);
+            const normalize=v=>v.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+            const keywords=o=>{let k=normalize(o.label);if(/michroma|orbitron|audiowide|oxanium|rajdhani|exo 2|bruno ace|electrolize|tektur|syncopate|zen dots|nasalization|neuropol/.test(k))k+=" sci fi science fiction futuristic techno geometric extended space";if(/cinzel|almendra|medieval|uncial|pirata|grenze|unifraktur|jacquard/.test(k))k+=" fantasy medieval gothic blackletter epic";if(/cursive|script|calligraphy|romance|handwritten/.test(k))k+=" romantic wedding elegant";for(const [term,alias] of Object.entries(fontAliases))if(k.includes(term))k+=" "+alias;return k;};
+            const update=()=>{const selected=select.value,terms=normalize(search.value).split(" ").filter(Boolean),matches=options.filter(o=>terms.every(t=>keywords(o).includes(t)));select.replaceChildren();if(!matches.some(o=>o.value===selected)){const current=options.find(o=>o.value===selected);if(current)select.add(new Option(current.label+" (current)",current.value));}for(const o of matches)select.add(new Option(o.label,o.value));select.value=selected;status.textContent=matches.length+" matching fonts";};
+            search.addEventListener("input",update);update();
+        }
     }
     fieldPane.addEventListener("input", (e) => {
         const el = e.target,
