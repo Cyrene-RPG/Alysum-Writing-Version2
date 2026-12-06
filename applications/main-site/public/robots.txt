@@ -228,4 +228,4 @@ Disallow: /library.html
 Disallow: /api/book-content
 Disallow: /fonts/
 
-Sitemap: /sitemap.xml
+Sitemap: https://alysumwriting.com/sitemap.xml

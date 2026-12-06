@@ -1,3 +1,4 @@
+import {resourcePath} from "../applications/resources/resource-urls.js";
 /**
  * Cloudflare Pages Function: GET /sitemap.xml.
  *
@@ -10,6 +11,7 @@ const SUPABASE_URL = "https://jrfxgpkpbacajhcwimgz.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FnVMe0O37DKb87PCYdg6-g_DbI28pcE";
 
 const STATIC_PAGES = [
+    { loc: "/resources", changefreq: "daily", priority: "0.8" },
     { loc: "/", changefreq: "weekly", priority: "1.0" },
     { loc: "/signup.html", changefreq: "yearly", priority: "0.5" },
     { loc: "/login.html", changefreq: "yearly", priority: "0.4" },
@@ -106,6 +108,8 @@ export async function onRequestGet({ request, env }) {
         );
 
         const entries = STATIC_PAGES.map((page) => urlEntry(origin, page));
+        const resources=await supabaseGet("resource_posts?select=id,title,updated_at&deleted_at=is.null&status=in.(published,scheduled)&publish_at=lte."+encodeURIComponent(new Date().toISOString()));
+        for(const p of resources) entries.push(urlEntry(origin,{loc:resourcePath(p),lastmod:p.updated_at?.slice(0,10)}));
         for (const book of books) {
             entries.push(
                 urlEntry(origin, {

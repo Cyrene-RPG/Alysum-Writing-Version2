@@ -9,6 +9,7 @@ const {
 } = require("../utilities/seo-public.js");
 
 const STATIC_PAGES = [
+    { loc: "/resources", changefreq: "daily", priority: "0.8" },
     { loc: "/", changefreq: "weekly", priority: "1.0" },
     { loc: "/signup.html", changefreq: "yearly", priority: "0.5" },
     { loc: "/login.html", changefreq: "yearly", priority: "0.4" },
@@ -41,6 +42,10 @@ module.exports = async function handler(req, res) {
         const authorHandles = [...new Set([...usernames.values()])];
 
         const entries = [];
+        const {resourcePath}=await import("../../../applications/resources/resource-urls.js");
+        const {data:resources,error:resourceError}=await supabase.from("resource_posts").select("id,title,updated_at").is("deleted_at",null).in("status",["published","scheduled"]).lte("publish_at",new Date().toISOString());
+        if(resourceError)throw resourceError;
+        for(const p of resources||[])entries.push(urlEntry(origin,{loc:resourcePath(p),lastmod:p.updated_at?.slice(0,10)}));
 
         for (const page of STATIC_PAGES) {
             entries.push(urlEntry(origin, page));
