@@ -7,7 +7,7 @@ import {
     interiorStyles,
     paginate,
     escapeText as esc,
-} from "./book-interior.js?v=20261206complete";
+} from "./book-interior.js?v=20261206load16";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206spine12";
@@ -256,7 +256,7 @@ function panel(name, d, chapters, report) {
 async function prepareImages(chapters) {
     const sizes = new Map(),
         warnings = [];
-    for (const chapter of chapters) {
+    await Promise.all(chapters.map(async chapter => {
         const template = document.createElement("template");
         template.innerHTML = chapter.html;
         for (const el of template.content.querySelectorAll("img")) {
@@ -266,8 +266,7 @@ async function prepareImages(chapters) {
                 img.src = src;
                 sizes.set(
                     src,
-                    img
-                        .decode()
+                    Promise.race([img.decode(), new Promise((_, reject) => setTimeout(() => reject(new Error("Image loading timed out")), 15000))])
                         .then(() => [img.naturalWidth, img.naturalHeight])
                         .catch(() => null),
                 );
@@ -282,7 +281,7 @@ async function prepareImages(chapters) {
             }
         }
         chapter.html = template.innerHTML;
-    }
+    }));
     return warnings;
 }
 
@@ -335,7 +334,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let count = 0,
         blocked = false,
         busy = false;
-    const imageWarnings = await prepareImages(chapters);
+    let imageWarnings = [];
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
@@ -903,7 +902,19 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         changed(true);
         if(["spine-text","back-text","text","shape"].includes(a)){const el=fieldPane.querySelector(`[data-layer="${d.layers.length-1}"]`);if(el){el.open=true;el.closest("details[data-section]:not([data-layer])")?.setAttribute("open","");el.scrollIntoView({block:"nearest"});}}
     });
-    await installFont();
     showPanel();
-    render();
+    busy = true;
+    const loading = dialog.querySelector("[data-count]");
+    loading.textContent = "Preparing manuscript…";
+    try {
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+        imageWarnings = await prepareImages(chapters);
+        await installFont();
+        loading.textContent = "Typesetting pages…";
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+        render();
+    } catch (err) {
+        blocked = true;
+        error.textContent = err.message || "Could not prepare manuscript.";
+    } finally { busy = false; }
 }
