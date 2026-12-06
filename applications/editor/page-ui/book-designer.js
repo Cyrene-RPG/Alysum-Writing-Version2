@@ -198,8 +198,15 @@ function panel(name, d, chapters, report) {
             }),
             ...(chapters.length ? [upload("chapter-image", "Add chapter illustration")] : []),
         ].join("");
-    if (name === "Cover")
+    if (name === "Cover") {
+        const layerControls = [...d.layers.map((layer, i) => {
+                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,...layer});
+                return `<details class="bd-item" data-layer="${i}" data-section="layer-${i}"><summary>${esc(layer.face)} · ${esc(layer.kind==="text"?layer.text||"Text":layer.kind)}</summary>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</details>`;
+            })];
+        const section=(id,title,open=false)=>`<details data-section="${id}" ${open?"open":""}><summary>${title}</summary><div class="bd-fields">`;
+        const endSection="</div></details>";
         return [
+            section("colors","Cover colors and template"),
             select("jacketTheme", "Cover template", Object.keys(jackets)),
             check("gradient", "Gradient background"),
             ...(d.gradient ? [input("endColor", "Gradient end color", "color")] : []),
@@ -210,20 +217,24 @@ function panel(name, d, chapters, report) {
             input("matchingInk", "Back and spine lettering", "color"),
             button("match-palette", "Match colors from front artwork"),
             button("reset-palette", "Use original cover colors"),
+            endSection, section("front","Front cover lettering"),
             select("coverFont", "Front title and author font", coverFontChoices(d)),
-            select("backFont", "Back cover font", coverFontChoices(d)),
-            select("spineFont", "Spine font", coverFontChoices(d)),
+
+
             '<label>Upload custom typeface<input type="file" data-upload="font" accept=".woff,.woff2,.ttf,.otf"></label>',
             select("coverAlign", "Title alignment", ["left", "center", "right"]),
             num("titleSize", "Title size (pt)", 12, 88, 1),
             num("titleY", "Title position from top (%)", 0, 80, 1),
-            area("blurb", "Back cover copy"),
+            ...layerControls.filter((_,i)=>d.layers[i].face==="front"), button("text","Add front text"), endSection,
+            section("back","Back cover lettering"), select("backFont","Back cover font",coverFontChoices(d)), area("blurb", "Back cover copy"), ...layerControls.filter((_,i)=>d.layers[i].face==="back"), button("back-text","Add back text"), endSection,
+            section("spine","Spine lettering",true), select("spineFont","Spine font",coverFontChoices(d)),
             input("spineLabel", "Spine lettering"),
-            num("spineSize","Spine type size (pt)",4,100,1), num("spineX","Spine text across (%)",0,100,1), num("spineY","Spine text along (%)",0,100,1), select("spineFinish","Spine lettering finish",["Solid","Chrome"]), input("spineTint","Spine chrome tint","color"), input("spineHighlight","Spine chrome highlight","color"), num("spineShine","Spine shine (%)",0,100,1), num("spineReflection","Spine reflection (%)",0,100,1), button("spine-text","Add spine text box"),
+            num("spineSize","Spine type size (pt)",4,100,1), num("spineX","Spine text across (%)",0,100,1), num("spineY","Spine text along (%)",0,100,1), select("spineFinish","Spine lettering finish",["Solid","Chrome"]), input("spineTint","Spine chrome tint","color"), input("spineHighlight","Spine chrome highlight","color"), num("spineShine","Spine shine (%)",0,100,1), num("spineReflection","Spine reflection (%)",0,100,1), ...layerControls.filter((_,i)=>d.layers[i].face==="spine"), button("spine-text","Add spine text box"), button("sync-spine-font","Match spine to front text font"), endSection, section("print","Print dimensions"),
             num("bleed", "Bleed on each edge (in)", 0, 0.5, 0.001),
             num("caliper", "Printer’s spine factor (in per page)", 0.0001, 0.02, 0.00001),
             check("manualSpine", "Use printer-supplied spine width"),
             ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
+            endSection, section("artwork","Cover artwork"),
             upload("front-cover", "Finished front cover — drop here or browse"),
             ...(d.frontArtwork ? [select("frontFit", "Artwork fit", ["Fill","Fit"]), num("frontZoom", "Artwork zoom (%)", 25, 300, 1), num("frontX", "Horizontal position (%)", -100, 100, 1), num("frontY", "Vertical position (%)", -100, 100, 1), button("reset-front-position", "Reset artwork position"), button("edit-artwork", "Edit embedded lettering (manual retouch)"), button("restore-artwork", "Restore original artwork"), button("clear-front", "Remove finished front cover")] : []),
             upload("jacket", "Full-wrap artwork — drop an image here or browse"),
@@ -234,16 +245,11 @@ function panel(name, d, chapters, report) {
                       button("clear-jacket", "Remove artwork"),
                   ]
                 : []),
-            "<h3>Cover layers</h3>",
-            ...d.layers.map((layer, i) => {
-                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,...layer});
-                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
-            }),
-            button("text", "Add text"),
-            button("sync-spine-font", "Match spine to front text font"),
+
             button("shape", "Add shape"),
-            upload("layer", "Add image layer — drop here or browse"),
+            upload("layer", "Add image layer — drop here or browse"), endSection,
         ].join("");
+    }
     return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
 }
 
@@ -358,7 +364,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         d.trim = bnTrims.includes([d.width, d.height].join(","))
             ? [d.width, d.height].join(",")
             : "custom";
+        const previous=new Map([...fieldPane.querySelectorAll("details[data-section]")].map(el=>[el.dataset.section,el.open]));
         fieldPane.innerHTML = panel(tab, d, chapters, report);
+        for(const el of fieldPane.querySelectorAll("details[data-section]"))if(previous.has(el.dataset.section))el.open=previous.get(el.dataset.section);
         searchableFonts();
         dialog
             .querySelectorAll(".bd-tabs button")
@@ -829,6 +837,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         else if (a === "down" && index < list.length - 1)
             [list[index + 1], list[index]] = [list[index], list[index + 1]];
         else if (a === "page") d.pages.push({ title: "Custom page", text: "", before: "" });
+        else if(a==="back-text"){d.layers.push({...layer("text"),face:"back"});}
         else if(a==="spine-text"){d.layers.push({...layer("text"),face:"spine",text:"Author name",x:0,y:70,width:100,size:14,font:d.spineFont||d.coverFont||d.font});}
         else if (a === "text" || a === "shape") d.layers.push(layer(a));
         else if (a === "clear-illustration") delete list[index].image;
@@ -866,6 +875,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             return;
         }
         changed(true);
+        if(["spine-text","back-text","text","shape"].includes(a)){const el=fieldPane.querySelector(`[data-layer="${d.layers.length-1}"]`);if(el){el.open=true;el.closest("details[data-section]:not([data-layer])")?.setAttribute("open","");el.scrollIntoView({block:"nearest"});}}
     });
     await installFont();
     showPanel();
