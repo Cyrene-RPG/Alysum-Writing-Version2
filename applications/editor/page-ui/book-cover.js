@@ -21,7 +21,7 @@ export function drawCover(doc, d, count, guides) {
         .title{top:${d.titleY}%;font-size:${d.titleSize}pt;line-height:1.05}.byline{bottom:9%;font-size:16pt}
         .blurb{left:10%;width:80%;top:20%;font:12pt/1.45 "${d.font}",serif}
         .spine{position:absolute;left:${d.bleed + d.width}in;top:${d.bleed}in;width:${size.spine}in;height:${d.height}in;display:grid;place-items:center;overflow:hidden}
-        .spine span{writing-mode:vertical-rl;white-space:nowrap;font-size:${Math.min(14, size.spine * 48)}pt}
+        .spine span{font-family:"${String(d.spineFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;writing-mode:vertical-rl;white-space:nowrap;font-size:${Math.min(14, size.spine * 48)}pt}
         .guides{position:absolute;inset:0;border:1px dashed #d35959;pointer-events:none}.guides:after{content:"";position:absolute;inset:.25in;border:1px dotted #39a2a1}
         @page{size:${size.width}in ${size.height}in;margin:0}
         @media print{body{zoom:1!important;background:white}.wrap{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.guides{display:none}}
@@ -62,7 +62,7 @@ export function drawCover(doc, d, count, guides) {
         } else if (layer.kind === "shape") {
             el.style.background = layer.color;
             el.style.height = layer.height + "%";
-        } else el.textContent = layer.text;
+        } else { el.textContent = layer.text; Object.assign(el.style,{fontFamily:layer.font||d.font,fontWeight:layer.weight||"normal",letterSpacing:(layer.spacing||0)+"pt",textAlign:layer.align||"center",webkitTextStroke:(layer.outline||0)+"px "+(layer.outlineColor||"#000000"),textShadow:layer.shadow?"0 2px "+layer.shadow+"px #000":"none"}); }
         doc.querySelector(".face." + layer.face).append(el);
     }
     if (guides)

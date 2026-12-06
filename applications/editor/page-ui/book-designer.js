@@ -8,7 +8,7 @@ import {
 } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206drag2";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206retouch1";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
@@ -217,7 +217,7 @@ function panel(name, d, chapters, report) {
             check("manualSpine", "Use printer-supplied spine width"),
             ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
             upload("front-cover", "Finished front cover — drop here or browse"),
-            ...(d.frontArtwork ? [select("frontFit", "Artwork fit", ["Fill","Fit"]), num("frontZoom", "Artwork zoom (%)", 25, 300, 1), num("frontX", "Horizontal position (%)", -100, 100, 1), num("frontY", "Vertical position (%)", -100, 100, 1), button("reset-front-position", "Reset artwork position"), button("clear-front", "Remove finished front cover")] : []),
+            ...(d.frontArtwork ? [select("frontFit", "Artwork fit", ["Fill","Fit"]), num("frontZoom", "Artwork zoom (%)", 25, 300, 1), num("frontX", "Horizontal position (%)", -100, 100, 1), num("frontY", "Vertical position (%)", -100, 100, 1), button("reset-front-position", "Reset artwork position"), button("edit-artwork", "Edit embedded lettering (manual retouch)"), button("restore-artwork", "Restore original artwork"), button("clear-front", "Remove finished front cover")] : []),
             upload("jacket", "Full-wrap artwork — drop an image here or browse"),
             ...(d.jacket
                 ? [
@@ -229,9 +229,10 @@ function panel(name, d, chapters, report) {
             "<h3>Cover layers</h3>",
             ...d.layers.map((layer, i) => {
                 const f = fields(layer);
-                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
+                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", ["Georgia","Arial","Times New Roman","Verdana","Courier New",d.font]) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
             }),
             button("text", "Add text"),
+            button("sync-spine-font", "Match spine to front text font"),
             button("shape", "Add shape"),
             upload("layer", "Add image layer — drop here or browse"),
         ].join("");
@@ -495,7 +496,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             angle: 0,
             color: kind === "shape" ? "#ad945c" : d.ink,
             text: "Cover text",
-            size: 18,
+            size: 18, font:d.font, weight:"normal", spacing:0, align:"center", outline:0, outlineColor:"#000000", shadow:0,
         };
     }
     function updateRotation() {
@@ -520,6 +521,31 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         if (!el.dataset.upload || !el.files?.length) return;
         await importArtwork(el, el.files[0]);
     });
+    async function editArtwork() {
+        if (!d.frontArtwork || busy) return;
+        const img=new Image(); img.src=d.frontArtwork;
+        try { await img.decode(); } catch { error.textContent="Could not open artwork."; return; }
+        const modal=document.createElement("dialog");
+        modal.style.cssText="width:min(95vw,1000px);max-height:94vh;overflow:auto;background:var(--panel,#252525);color:var(--text,#eee);border:1px solid var(--border,#777);padding:16px";
+        modal.innerHTML='<h2>Manual artwork retouch</h2><p>Pick a color or clone source, then paint over lettering. Add editable text layers after applying.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><label>Tool <select data-tool><option>Paint</option><option>Color picker</option><option>Clone source</option><option>Clone stamp</option></select></label><label>Color <input type="color" value="#000000"></label><label>Brush (image pixels) <input type="range" min="2" max="250" value="30"></label><button data-undo>Undo</button><button data-redo>Redo</button></div><p data-hint></p><canvas style="display:block;max-width:100%;max-height:65vh;object-fit:contain;touch-action:none;cursor:crosshair;margin:auto"></canvas><div style="display:flex;gap:12px;margin-top:12px"><button data-apply>Apply retouch</button><button data-cancel>Cancel</button></div>';
+        dialog.append(modal);
+        const canvas=modal.querySelector("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.drawImage(img,0,0);
+        const tool=modal.querySelector("[data-tool]"),color=modal.querySelector('input[type=color]'),brush=modal.querySelector('input[type=range]'),hint=modal.querySelector("[data-hint]");
+        const undo=[],redo=[]; let source=null,stroke=null;
+        const snapshot=()=>ctx.getImageData(0,0,canvas.width,canvas.height);
+        const remember=()=>{undo.push(snapshot());if(undo.length>Math.max(1,Math.min(12,Math.floor(96000000/(canvas.width*canvas.height*4)))))undo.shift();redo.length=0;};
+        const point=e=>{const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(canvas.width-1,(e.clientX-r.left)*canvas.width/r.width)),y:Math.max(0,Math.min(canvas.height-1,(e.clientY-r.top)*canvas.height/r.height))};};
+        function dab(p){const radius=Number(brush.value)/2;ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.clip();if(stroke.mode==="Clone stamp"){ctx.drawImage(stroke.copy,p.x+stroke.dx-radius,p.y+stroke.dy-radius,radius*2,radius*2,p.x-radius,p.y-radius,radius*2,radius*2);}else{ctx.fillStyle=color.value;ctx.fillRect(p.x-radius,p.y-radius,radius*2,radius*2);}ctx.restore();}
+        canvas.addEventListener("pointerdown",e=>{if(e.button!==0||stroke)return;const p=point(e);if(tool.value==="Color picker"){const rgb=ctx.getImageData(Math.floor(p.x),Math.floor(p.y),1,1).data;color.value="#"+Array.from(rgb.slice(0,3),v=>v.toString(16).padStart(2,"0")).join("");tool.value="Paint";return;}if(tool.value==="Clone source"){source=p;tool.value="Clone stamp";hint.textContent="Clone source selected. Paint over the lettering.";return;}if(tool.value==="Clone stamp"&&!source){hint.textContent="Select Clone source first.";return;}remember();stroke={id:e.pointerId,mode:tool.value,last:p};if(source&&tool.value==="Clone stamp"){stroke.dx=source.x-p.x;stroke.dy=source.y-p.y;stroke.copy=document.createElement("canvas");stroke.copy.width=canvas.width;stroke.copy.height=canvas.height;stroke.copy.getContext("2d").drawImage(canvas,0,0);}canvas.setPointerCapture(e.pointerId);dab(p);});
+        canvas.addEventListener("pointermove",e=>{if(!stroke||stroke.id!==e.pointerId)return;const p=point(e),a=stroke.last,n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/Math.max(1,Number(brush.value)/4)));for(let i=1;i<=n;i++)dab({x:a.x+(p.x-a.x)*i/n,y:a.y+(p.y-a.y)*i/n});stroke.last=p;});
+        for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,()=>{stroke=null;});
+        modal.querySelector("[data-undo]").onclick=()=>{if(undo.length){redo.push(snapshot());ctx.putImageData(undo.pop(),0,0);}};
+        modal.querySelector("[data-redo]").onclick=()=>{if(redo.length){undo.push(snapshot());ctx.putImageData(redo.pop(),0,0);}};
+        modal.querySelector("[data-apply]").onclick=()=>{try{const result=canvas.toDataURL("image/png");d.originalFrontArtwork ||= d.frontArtwork;d.frontArtwork=result;modal.close();changed(true);}catch(err){hint.textContent=err.message;}};
+        modal.querySelector("[data-cancel]").onclick=()=>modal.close();
+        modal.addEventListener("close",()=>modal.remove(),{once:true});modal.showModal();
+    }
     function matchPalette(image) {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 64;
@@ -592,6 +618,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     aspect: test.naturalWidth + "/" + test.naturalHeight,
                 });
             } else if (el.dataset.upload === "front-cover") {
+                d.originalFrontArtwork = src;
                 d.frontArtwork = src;
                 d.frontX = d.frontY = 0; d.frontZoom = 100; d.frontFit = "Fill";
                 d.frontArtworkPixels = test.naturalWidth;
@@ -778,6 +805,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             render();
             return;
         }
+        if (a === "sync-spine-font") { const text=[...d.layers].reverse().find(l=>l.kind==="text"&&l.face==="front"); d.spineFont=text?.font||d.font; changed(true); return; }
+        if (a === "edit-artwork") { await editArtwork(); return; }
+        if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
         if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }
         if (a === "clear-front") { d.frontArtwork = ""; changed(true); return; }
         if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
