@@ -54,6 +54,9 @@ function defaults(book, author) {
         ornament: "⁂",
         jacketTheme: "Botanical",
         gradient: false,
+        autoCoverPalette: true,
+        matchingColor: "",
+        matchingInk: "",
         endColor: "#395f4a",
         coverColor: "#1d3934",
         ink: "#fff4d7",
@@ -197,7 +200,12 @@ function panel(name, d, chapters, report) {
             check("gradient", "Gradient background"),
             ...(d.gradient ? [input("endColor", "Gradient end color", "color")] : []),
             input("coverColor", "Cover color", "color"),
-            input("ink", "Lettering color", "color"),
+            input("ink", "Front lettering color", "color"),
+            check("autoCoverPalette", "Automatically match back and spine to front artwork"),
+            input("matchingColor", "Back and spine background", "color"),
+            input("matchingInk", "Back and spine lettering", "color"),
+            button("match-palette", "Match colors from front artwork"),
+            button("reset-palette", "Use original cover colors"),
             select("coverAlign", "Title alignment", ["left", "center", "right"]),
             num("titleSize", "Title size (pt)", 12, 88, 1),
             num("titleY", "Title position from top (%)", 0, 80, 1),
@@ -270,6 +278,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         storageIssue = "Device storage is unavailable.";
     }
     const d = Object.assign(defaults(book, author), saved);
+    d.matchingColor ||= d.coverColor;
+    d.matchingInk ||= d.ink;
     const byId = new Map(chapters.map((ch) => [ch.id, ch]));
     const remembered = (d.outline || []).filter((item) => byId.has(item.id));
     const known = new Set(remembered.map((item) => item.id));
@@ -458,8 +468,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const target = list ? list[index] : d;
         target[name] =
             el.type === "checkbox" ? el.checked : el.type === "number" ? el.valueAsNumber : el.value;
-        if (name === "jacketTheme")
+        if (name === "jacketTheme") {
             [d.coverColor, d.ink, d.endColor, d.coverAlign, d.titleSize, d.titleY] = jackets[d.jacketTheme];
+            d.matchingColor = d.coverColor; d.matchingInk = d.ink;
+        }
         if (name === "theme") [d.font, d.size, d.leading, d.ornament] = themes[d.theme];
         if(name === "publisher" && d.publisher === "Barnes & Noble Press"){if(!bnTrims.includes(d.trim)){d.trim="6,9";d.width=6;d.height=9;}d.bleed=.125;d.manualSpine=true;}
         if (name === "trim" && d.trim !== "custom") [d.width, d.height] = d.trim.split(",").map(Number);
@@ -504,6 +516,29 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         if (!el.dataset.upload || !el.files?.length) return;
         await importArtwork(el, el.files[0]);
     });
+    function matchPalette(image) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        ctx.drawImage(image, 0, 0, 64, 64);
+        const pixels = ctx.getImageData(0,0,64,64).data, bins = new Map();
+        for (let y=0;y<64;y++) for(let x=0;x<64;x++) {
+            const i=(y*64+x)*4;
+            if(pixels[i+3]<220) continue;
+            const rgb=[pixels[i],pixels[i+1],pixels[i+2]];
+            const key=rgb.map(v=>v>>5).join(",");
+            const weight=x<10||x>53||y<10||y>53?3:1;
+            const bin=bins.get(key)||{n:0,sum:[0,0,0]};
+            bin.n+=weight; rgb.forEach((v,j)=>bin.sum[j]+=v*weight); bins.set(key,bin);
+        }
+        const best=[...bins.values()].sort((a,b)=>b.n-a.n)[0];
+        if(!best) throw new Error("No opaque artwork colors found.");
+        const rgb=best.sum.map(v=>Math.round(v/best.n));
+        d.matchingColor="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+        const linear=rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+        const luminance=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
+        d.matchingInk=(1.05/(luminance+.05)>=(luminance+.05)/.05)?"#ffffff":"#000000";
+    }
     async function importArtwork(el, file, placement = null) {
         if (busy) return;
         error.textContent = "";
@@ -552,8 +587,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     pixels: test.naturalWidth,
                     aspect: test.naturalWidth + "/" + test.naturalHeight,
                 });
-            } else if (el.dataset.upload === "layer")
+            } else if (el.dataset.upload === "layer") {
                 d.layers.push({ ...layer("image"), ...placement, src, pixels: test.naturalWidth });
+                if (d.autoCoverPalette && (!placement || placement.face === "front")) matchPalette(test);
+            }
             else if (el.dataset.upload === "illustration") {
                 const [list, index] = group(el);
                 Object.assign(list[index], {
@@ -706,6 +743,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             if (a === "Structure" || a === "Interior") view = "interior";
             showPanel();
             render();
+            return;
+        }
+        if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
+        if (a === "match-palette") {
+            const front = [...d.layers].reverse().find(l => l.kind === "image" && l.face === "front");
+            if (!front) { error.textContent = "Add front-cover artwork first."; return; }
+            try { const image = new Image(); image.src = front.src; await image.decode(); matchPalette(image); changed(true); } catch(err) { error.textContent = err.message; }
             return;
         }
         const [list, index] = group(btn);

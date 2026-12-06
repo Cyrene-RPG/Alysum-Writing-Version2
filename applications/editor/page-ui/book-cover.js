@@ -14,6 +14,7 @@ export function drawCover(doc, d, count, guides) {
         .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${d.font}",serif;isolation:isolate}
         .face{position:absolute;top:${d.bleed}in;height:${d.height}in;width:${d.width}in}
         .back{left:${d.bleed}in}.front{right:${d.bleed}in}
+        ${!d.jacket && d.matchingColor ? `.back,.spine{background:${d.matchingColor};color:${d.matchingInk || d.ink}}` : ""}
         .jacket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
         .title,.byline,.blurb,.layer{position:absolute;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
         .title,.byline{left:8%;width:84%;text-align:${d.coverAlign}}
