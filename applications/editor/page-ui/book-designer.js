@@ -8,7 +8,7 @@ import {
 } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206drag2";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
@@ -683,10 +683,12 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             e.preventDefault();
             return;
         }
-        const artwork = e.target.closest(".front-artwork");
+        const panel = e.target.closest(".face.front");
+        const artwork = !e.target.closest("[data-layer-index]") && panel?.querySelector(".front-artwork");
         if (artwork && view === "cover" && !busy && e.button === 0 && e.isPrimary) {
-            artworkDrag = {id:e.pointerId, el:artwork, rect:artwork.parentElement.getBoundingClientRect(), startX:e.clientX,startY:e.clientY,x:d.frontX,y:d.frontY};
-            artwork.setPointerCapture(e.pointerId); artwork.style.cursor="grabbing"; e.preventDefault(); return;
+            clearTimeout(timer);
+            artworkDrag = {id:e.pointerId, el:artwork, panel, rect:panel.getBoundingClientRect(), startX:e.clientX,startY:e.clientY,x:Number(d.frontX)||0,y:Number(d.frontY)||0};
+            panel.setPointerCapture(e.pointerId); panel.style.cursor="grabbing"; e.preventDefault(); return;
         }
         const el = e.target.closest("[data-layer-index]");
         if (!el || view !== "cover" || busy || e.button !== 0) return;
@@ -721,8 +723,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     });
     function finishArtwork(e) {
         if (!artworkDrag || artworkDrag.id !== e.pointerId) return;
-        const el=artworkDrag.el; artworkDrag=null; el.style.cursor="grab";
-        if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        const panel=artworkDrag.panel; artworkDrag=null; panel.style.cursor="grab";
+        if(panel.hasPointerCapture(e.pointerId)) panel.releasePointerCapture(e.pointerId);
         changed(true);
     }
     for(const event of ["pointerup","pointercancel","lostpointercapture"]) coverDoc.addEventListener(event,finishArtwork);
