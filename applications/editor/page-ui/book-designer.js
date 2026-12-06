@@ -12,7 +12,7 @@ import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206spine12";
 import { exportEpub, exportWord } from "./book-files.js";
-import { readDesign, saveDesign } from "./book-storage.js";
+import { readDesign, saveDesign, listDesignRecovery } from "./book-storage.js?v=recovery17";
 
 const jackets = {
     Botanical: ["#1d3934", "#fff4d7", "#395f4a", "center", 38, 27],
@@ -298,12 +298,13 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const cloud=options.supabase, [owner,bookKey]=JSON.parse(key);
     let revision=null, cloudReady=false;
     const localBackup=saved;
+    let cloudBackup;
     if(cloud){
         try{
             const {data,error}=await cloud.from("book_designer_designs").select("design,revision").eq("user_id",owner).eq("book_key",bookKey).maybeSingle();
             if(error)throw error;
             cloudReady=true;
-            if(data){revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained.")){saved=localBackup;}else saved=data.design;}else saved=data.design;}
+            if(data){cloudBackup=data.design;revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained.")){saved=localBackup;}else saved=data.design;}else saved=data.design;}
             if(saved&&(!data||saved===localBackup&&data&&JSON.stringify(saved)!==JSON.stringify(data.design))){
                 const q=cloud.from("book_designer_designs");
                 const result=revision===null?await q.insert({user_id:owner,book_key:bookKey,design:saved}).select("revision").single():await q.update({design:saved,revision:revision+1,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("book_key",bookKey).eq("revision",revision).select("revision").single();
@@ -316,7 +317,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     d.matchingColor ||= d.coverColor;
     d.matchingInk ||= d.ink;
     const byId = new Map(chapters.map((ch) => [ch.id, ch]));
-    const unavailableOutline = (d.outline || []).filter(item => !byId.has(item.id));
+    let unavailableOutline = (d.outline || []).filter(item => !byId.has(item.id));
     const remembered = (d.outline || []).filter((item) => byId.has(item.id));
     const known = new Set(remembered.map((item) => item.id));
     d.outline = [
@@ -339,7 +340,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("recover-design", "Recover previous design")}${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
     const [interior, cover] = dialog.querySelectorAll("iframe");
@@ -811,6 +812,54 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     coverDoc.addEventListener("pointercancel", finishDrag);
     const observer = new ResizeObserver(showView);
     observer.observe(dialog.querySelector(".bd-frames"));
+    async function recoverDesign() {
+        const rows = await listDesignRecovery(key);
+        if(localBackup) rows.unshift({key:"Device copy at opening",design:localBackup});
+        if(cloudBackup) rows.unshift({key:"Cloud copy at opening",design:cloudBackup});
+        const current=structuredClone(d);
+        const recovery=document.createElement("dialog");
+        recovery.style.cssText="width:min(850px,95vw);max-height:90vh;overflow:auto;background:var(--panel,#222);color:var(--text,#eee);padding:20px";
+        recovery.innerHTML='<h2>Recover previous design</h2><p>Preview only. Nothing is saved until you explicitly restore. Compare the page text with your printed book.</p><label>Saved version <select></select></label><p data-settings></p><label>Page <input type="number" min="1" value="239"></label> <button data-preview>Preview page</button><p data-result role="status"></p><iframe title="Recovery page preview" style="width:100%;height:480px;background:white"></iframe><p><button data-restore disabled>Restore this version</button> <button data-cancel>Cancel</button></p>';
+        document.body.append(recovery);recovery.showModal();
+        const select=recovery.querySelector("select"), frame=recovery.querySelector("iframe"), result=recovery.querySelector("[data-result]"), restore=recovery.querySelector("[data-restore]");
+        rows.forEach((row,n)=>{const stamp=Number(row.key.split(":recovery:").at(-1));select.add(new Option(Number.isFinite(stamp)?new Date(stamp).toLocaleString():row.key,String(n)));});
+        if(!rows.length){result.textContent="No previous copies found on this device.";recovery.querySelector("[data-preview]").disabled=true;}
+        let candidate=null, previewed=-1;
+        function settings(){
+            restore.disabled=true;candidate=null;previewed=-1;
+            const v=rows[Number(select.value)]?.design;
+            recovery.querySelector("[data-settings]").textContent=v?["font","size","leading","spacing","indent","width","height","inside","outside","top","bottom","align"].map(k=>k+": "+(v[k]??"not saved")).join(" · "):"";
+        }
+        select.onchange=settings;settings();
+        recovery.querySelector("[data-preview]").onclick=async()=>{
+            const v=rows[Number(select.value)]?.design;if(!v)return;
+            restore.disabled=true;result.textContent="Preparing preview…";
+            try{
+                const next=Object.assign(defaults(book,author),structuredClone(v));
+                const old=(next.outline||[]).filter(item=>byId.has(item.id)), known=new Set(old.map(item=>item.id));
+                next.outline=[...old,...chapters.filter(ch=>!known.has(ch.id)).map(ch=>({id:ch.id,included:true,heading:"",ornaments:""}))];
+                const doc=frame.contentDocument;doc.head.replaceChildren();const style=doc.createElement("style");style.textContent=interiorStyles(next);doc.head.append(style);
+                if(next.fontFile){const font=new FontFace("Uploaded font",'url("'+next.fontFile+'")');await font.load();doc.fonts.add(font);}
+                await doc.fonts.ready;
+                const proof=paginate(doc,editionSections(chapters,next),next);
+                const page=Number(recovery.querySelector("input").value);
+                const target=doc.body.children[page-1];if(!target)throw Error("Page not present. Edition has "+proof.count+" pages.");
+                target.scrollIntoView();result.textContent=proof.count+" pages. "+(proof.issues.join(" ")||"Compare the selected page with your printed copy.");
+                candidate=next;previewed=Number(select.value);restore.disabled=false;
+            }catch(err){result.textContent=err.message;}
+        };
+        restore.onclick=async()=>{
+            if(!candidate||previewed!==Number(select.value)||!confirm("Restore this saved design? Your current design will be backed up first."))return;
+            try{
+                await saveDesign(key+":recovery:"+Date.now(),current);
+                const missing=(rows[previewed].design.outline||[]).filter(item=>!byId.has(item.id));
+                for(const k of Object.keys(d))delete d[k];Object.assign(d,candidate);unavailableOutline=missing;
+                await installFont();showPanel();render();await persist();recovery.close();
+            }catch(err){result.textContent=err.message;}
+        };
+        recovery.querySelector("[data-cancel]").onclick=()=>recovery.close();
+        recovery.addEventListener("close",()=>recovery.remove(),{once:true});
+    }
     async function close() {
         if (busy) return;
         if (
@@ -835,6 +884,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "recover-design") {try{await recoverDesign();}catch(err){error.textContent=err.message;}return;}
         if (["Structure", "Interior", "Cover", "Export"].includes(a)) {
             const invalid = fieldPane.querySelector(":invalid");
             if (invalid) return invalid.reportValidity();

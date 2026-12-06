@@ -29,3 +29,12 @@ export async function saveDesign(key, design) {
         tx.onabort = () => reject(tx.error);
     });
 }
+
+export async function listDesignRecovery(key) {
+    const db = await openDesigns();
+    return new Promise((resolve,reject) => {
+        const rows = [], request = db.transaction("designs").objectStore("designs").openCursor(IDBKeyRange.bound(key+":recovery:",key+":recovery:\uffff"));
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => { const cursor=request.result; if(!cursor){resolve(rows.reverse());return;} rows.push({key:cursor.key,design:cursor.value});cursor.continue(); };
+    });
+}
