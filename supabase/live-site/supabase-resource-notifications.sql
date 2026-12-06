@@ -31,7 +31,7 @@ for p in select id,title from public.resource_posts where status in ('published'
 insert into public.resource_notification_publications values(p.id) on conflict do nothing;
 if found then
 insert into public.inbox_notifications(recipient_id,kind,resource_post_id,title,message,source_key)
-select u.id,'resource_post',p.id,'New resource post',p.title,'resource:'||p.id::text from auth.users u left join public.notification_preferences pref on pref.user_id=u.id where coalesce(pref.new_resources,true) and u.email_confirmed_at is not null and u.id is distinct from auth.uid()
+select u.id,'resource_post',p.id,'New resource post',p.title,'resource:'||p.id::text from auth.users u left join public.notification_preferences pref on pref.user_id=u.id where coalesce(pref.new_resources,true) and u.email_confirmed_at is not null
 on conflict(recipient_id,source_key) do nothing;
 end if; end loop; end $fn$;
 revoke all on function public.deliver_due_resource_notifications() from public,anon,authenticated;
