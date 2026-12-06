@@ -1,0 +1,115 @@
+import { escapeText as esc, fontStyle } from "./book-interior.js";
+
+export function coverSize(d, count) {
+    const leaves = Math.ceil(count / 2) * 2;
+    const spine = d.manualSpine ? d.spine : leaves * d.caliper;
+    return { spine, width: 2 * d.width + spine + 2 * d.bleed, height: d.height + 2 * d.bleed };
+}
+
+export function drawCover(doc, d, count, guides) {
+    const size = coverSize(d, count);
+    doc.head.querySelector("style").textContent = `
+        ${fontStyle(d)}
+        *{box-sizing:border-box}body{margin:0;background:#dad7d1}
+        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${d.font}",serif;isolation:isolate}
+        .face{position:absolute;top:${d.bleed}in;height:${d.height}in;width:${d.width}in}
+        .back{left:${d.bleed}in}.front{right:${d.bleed}in}
+        .jacket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+        .title,.byline,.blurb,.layer{position:absolute;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+        .title,.byline{left:8%;width:84%;text-align:${d.coverAlign}}
+        .title{top:${d.titleY}%;font-size:${d.titleSize}pt;line-height:1.05}.byline{bottom:9%;font-size:16pt}
+        .blurb{left:10%;width:80%;top:20%;font:12pt/1.45 "${d.font}",serif}
+        .spine{position:absolute;left:${d.bleed + d.width}in;top:${d.bleed}in;width:${size.spine}in;height:${d.height}in;display:grid;place-items:center;overflow:hidden}
+        .spine span{writing-mode:vertical-rl;white-space:nowrap;font-size:${Math.min(14, size.spine * 48)}pt}
+        .guides{position:absolute;inset:0;border:1px dashed #d35959;pointer-events:none}.guides:after{content:"";position:absolute;inset:.25in;border:1px dotted #39a2a1}
+        @page{size:${size.width}in ${size.height}in;margin:0}
+        @media print{body{zoom:1!important;background:white}.wrap{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.guides{display:none}}
+    `;
+    doc.body.innerHTML = `<article class="wrap"><div class="face back"><p class="blurb">${esc(d.blurb)}</p></div><div class="spine"><span>${esc(d.spineLabel)}</span></div><div class="face front"><h1 class="title">${esc(d.title)}</h1><p class="byline">${esc(d.author)}</p></div></article>`;
+    const wrap = doc.querySelector(".wrap");
+    if (d.jacket) {
+        const img = doc.createElement("img");
+        img.className = "jacket";
+        img.src = d.jacket;
+        img.style.objectPosition = d.imageX + "% " + d.imageY + "%";
+        wrap.prepend(img);
+    }
+    for (const [index, layer] of d.layers.entries()) {
+        const el = doc.createElement(layer.kind === "image" ? "img" : "div");
+        el.className = "layer";
+        el.dataset.layerIndex = index;
+        el.style.touchAction = "none";
+        el.style.cursor = "move";
+        Object.assign(el.style, {
+            left: layer.x + "%",
+            top: layer.y + "%",
+            width: layer.width + "%",
+            transform: `rotate(${layer.angle}deg)`,
+            color: layer.color,
+            fontSize: layer.size + "pt",
+        });
+        if (layer.kind === "image") {
+            el.src = layer.src;
+            el.alt = "";
+        } else if (layer.kind === "shape") {
+            el.style.background = layer.color;
+            el.style.height = layer.height + "%";
+        } else el.textContent = layer.text;
+        doc.querySelector(".face." + layer.face).append(el);
+    }
+    if (guides)
+        for (const face of doc.querySelectorAll(".face"))
+            face.insertAdjacentHTML("beforeend", '<i class="guides"></i>');
+    return size;
+}
+
+// Each printed panel is a viewport onto the same wrap artwork.
+export function proofCover(doc, d, count, angle) {
+    const { spine, width, height } = coverSize(d, count);
+    const wrap = doc.querySelector(".wrap");
+    doc.body.style.perspective = "1800px";
+    const book = doc.createElement("div");
+    book.className = "bound-proof";
+    Object.assign(book.style, {
+        width: d.width + "in",
+        height: d.height + "in",
+        position: "relative",
+        margin: ".6in auto",
+        transformStyle: "preserve-3d",
+        transform: "rotateX(5deg) rotateY(" + angle + "deg)",
+    });
+    function face(w, transform, offset, paper = false) {
+        const panel = doc.createElement("div");
+        Object.assign(panel.style, {
+            position: "absolute",
+            top: 0,
+            left: "50%",
+            marginLeft: -w / 2 + "in",
+            width: w + "in",
+            height: d.height + "in",
+            overflow: "hidden",
+            transform,
+            backfaceVisibility: "hidden",
+            background: paper ? "repeating-linear-gradient(90deg,#e2ded3 0px,#fbfaf4 2px)" : "white",
+        });
+        if (!paper) {
+            const art = wrap.cloneNode(true);
+            art.querySelectorAll(".guides").forEach((el) => el.remove());
+            Object.assign(art.style, {
+                width: width + "in",
+                height: height + "in",
+                margin: 0,
+                position: "absolute",
+                top: -d.bleed + "in",
+                left: -offset + "in",
+            });
+            panel.append(art);
+        }
+        book.append(panel);
+    }
+    face(d.width, "translateZ(" + spine / 2 + "in)", d.bleed + d.width + spine);
+    face(d.width, "rotateY(180deg) translateZ(" + spine / 2 + "in)", d.bleed);
+    face(spine, "rotateY(-90deg) translateZ(" + d.width / 2 + "in)", d.bleed + d.width);
+    face(spine, "rotateY(90deg) translateZ(" + d.width / 2 + "in)", 0, true);
+    doc.body.replaceChildren(book);
+}
