@@ -324,6 +324,51 @@ async function boot() {
     const goalFill = document.getElementById("studioGoalFill");
 
     const api = createBooksApi(session, supabase);
+    if (new URLSearchParams(location.search).get("view") === "book-designer") {
+        document.title = "Book Designer — Alysum";
+        initWorkspaceShell({lead:"Book ",accent:"Designer",name:profile.name,imageUrl:profile.imageUrl});
+        document.querySelector('.wd-nav a[href="/studio"]')?.classList.remove("is-active");
+        const navLink = document.querySelector('.wd-nav a[href="/studio?view=book-designer"]');
+        navLink?.classList.add("is-active");
+        navLink?.setAttribute("aria-current","page");
+        const picker = document.createElement("section");
+        picker.className = "panel";
+        picker.style.cssText = "padding:24px;max-width:760px;margin:20px auto";
+        picker.innerHTML = '<h1>Book Designer</h1><p>Choose a manuscript to format for publishing or bookbinding.</p><label for="designerBook">Your manuscript</label><select id="designerBook" style="display:block;width:100%;margin:12px 0;padding:10px"></select><button type="button" id="designerOpen" class="studio-action" disabled>Open Book Designer</button> <a href="/studio">Back to Studio</a><p role="status"></p>';
+        loading.after(picker);
+        loading.classList.add("hidden");
+        const select = picker.querySelector("select"), open = picker.querySelector("button"), feedback = picker.querySelector('[role="status"]');
+        feedback.textContent = "Loading manuscripts…";
+        try {
+            const all = await api.listBooks();
+            const owned = splitStudioBooks(all, session.mode === "cloud" ? session.user?.id : null).owned;
+            for (const book of owned) {
+                const option = document.createElement("option");
+                option.value = book.id; option.textContent = bookDisplayTitle(book);
+                select.append(option);
+            }
+            open.disabled = !owned.length;
+            feedback.textContent = owned.length ? "" : "Create or upload a manuscript in Studio first.";
+            open.addEventListener("click", async () => {
+                open.disabled = true; feedback.textContent = "Opening designer…";
+                try {
+                    const book = await api.getBook(select.value);
+                    if (!book) throw new Error("Manuscript not found.");
+                    if (!window.JSZip) await new Promise((resolve,reject) => {
+                        const script = document.createElement("script");
+                        script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+                        script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
+                        document.head.append(script);
+                    });
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js");
+                    await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name);
+                    feedback.textContent = "";
+                } catch(error) { feedback.textContent = error.message || "Could not open Book Designer."; }
+                finally { open.disabled = false; }
+            });
+        } catch(error) { feedback.textContent = error.message || "Could not load manuscripts. Reload to retry."; }
+        return;
+    }
     let books = api.peekBooks?.() || [];
     let audioBooks = [];
     let scripts = [];

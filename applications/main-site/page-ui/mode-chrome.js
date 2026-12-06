@@ -109,6 +109,7 @@ export function applyModeChrome(options = {}) {
     }
 
     const nav=writerNav.querySelector(".wd-nav");
+    if (nav && !nav.querySelector('a[href="/studio?view=book-designer"]')) { const a=document.createElement("a"); a.href="/studio?view=book-designer"; a.textContent="Book Designer"; const studio=nav.querySelector('a[href="/studio"]'); if(studio) studio.after(a); else nav.prepend(a); }
     if(nav && !nav.querySelector('a[href="/art-marketplace"]')){const a=document.createElement("a");a.href="/art-marketplace";a.textContent="Art Gallery";nav.insertBefore(a,nav.querySelector('a[href="/updates"]'));}
 
     if(nav){let a=nav.querySelector('a[href="/resources"]');if(!a){a=document.createElement("a");a.href="/resources";a.textContent="Resources";nav.append(a);}if(location.pathname.replace(/\/$/,"")==="/resources"){a.classList.add("is-active");a.setAttribute("aria-current","page");}}
