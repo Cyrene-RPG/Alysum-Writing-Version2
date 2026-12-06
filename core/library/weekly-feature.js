@@ -30,16 +30,10 @@ export function dailyGenreSpotlights(books, date = new Date()) {
   }
   const genres = [...groups.keys()].sort();
   const day = Math.floor(date.getTime() / 86400000);
-  const used = new Set(), picks = [];
-  for (let i = 0; i < genres.length && picks.length < 3; i++) {
-    const position = day + i;
-    const genre = genres[position % genres.length];
-    const pool = groups.get(genre).filter(book => !used.has(book.id));
+  return genres.map(genre => {
+    const pool = groups.get(genre);
     pool.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    if (!pool.length) continue;
-    const book = pool[(genres.length <= 3 ? day : Math.floor(position / genres.length)) % pool.length];
-    used.add(book.id);
-    picks.push({genre, book});
-  }
-  return picks;
+    const index = (day + hash(genre)) % pool.length;
+    return {genre, book: pool[index]};
+  });
 }

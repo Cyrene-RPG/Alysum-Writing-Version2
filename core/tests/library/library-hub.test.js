@@ -36,9 +36,10 @@ test('advanced search combines field matches, inclusive ranges and required warn
 test('daily genre spotlights rotate at UTC midnight and ignore catalog order',async()=>{
  const {dailyGenreSpotlights}=await import('../../library/weekly-feature.js');
  const catalog=['a','b','c','d'].map(id=>({id,chapters:1,genres:[id]}));
+ catalog.push({id:'a2',chapters:1,genres:['a','extra']});
  const picks=(rows,time)=>dailyGenreSpotlights(rows,new Date(time)).map(p=>p.book.id);
  const today=picks(catalog,'2026-12-05T00:00:00Z');
- assert.equal(today.length,3);
+ assert.deepEqual(dailyGenreSpotlights(catalog).map(p=>p.genre),['a','b','c','d','extra']);
  assert.deepEqual(picks([...catalog].reverse(),'2026-12-05T23:59:59Z'),today);
  assert.notDeepEqual(picks(catalog,'2026-12-06T00:00:00Z'),today);
  assert.deepEqual(dailyGenreSpotlights([{id:'draft',chapters:0,genres:['a']}]),[]);
