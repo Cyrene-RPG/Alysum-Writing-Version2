@@ -10,6 +10,12 @@ import { drawCover, coverSize, proofCover } from "./book-cover.js";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
+const jackets = {
+    Botanical: ["#1d3934", "#fff4d7", "#395f4a", "center", 38, 27],
+    Noir: ["#151826", "#ffe5cc", "#582c46", "left", 48, 18],
+    Linen: ["#f5ebda", "#3a2c22", "#e5d4b9", "center", 32, 35],
+    Ocean: ["#193c64", "#f9f5dd", "#23959a", "left", 42, 23],
+};
 function defaults(book, author) {
     return {
         editionId: crypto.randomUUID(),
@@ -43,6 +49,9 @@ function defaults(book, author) {
         folios: true,
         header: "",
         ornament: "⁂",
+        jacketTheme: "Botanical",
+        gradient: false,
+        endColor: "#395f4a",
         coverColor: "#1d3934",
         ink: "#fff4d7",
         titleY: 27,
@@ -99,6 +108,29 @@ function panel(name, d, chapters, report) {
             area("copyright", "Copyright page"),
             area("dedication", "Dedication"),
             area("acknowledgments", "Acknowledgments"),
+            '<details><summary>Chapter order and headings</summary><div class="bd-fields">' +
+                d.outline
+                    .map((item, index) => {
+                        const f = fields(item);
+                        const chapter = chapters.find((c) => c.id === item.id);
+                        return (
+                            '<div class="bd-item" data-chapter="' +
+                            index +
+                            '"><strong>' +
+                            esc(chapter.title) +
+                            "</strong>" +
+                            f.check("included", "Include in edition") +
+                            f.input("heading", "Edition heading") +
+                            (chapter.breaks
+                                ? f.area("ornaments", "Scene breaks (one symbol per line, in order)")
+                                : "") +
+                            button("up", "Move earlier") +
+                            button("down", "Move later") +
+                            "</div>"
+                        );
+                    })
+                    .join("") +
+                "</div></details>",
             "<h3>Custom pages</h3>",
             ...d.pages.map((p, i) => {
                 const f = fields(p);
@@ -156,6 +188,9 @@ function panel(name, d, chapters, report) {
         ].join("");
     if (name === "Cover")
         return [
+            select("jacketTheme", "Cover template", Object.keys(jackets)),
+            check("gradient", "Gradient background"),
+            ...(d.gradient ? [input("endColor", "Gradient end color", "color")] : []),
             input("coverColor", "Cover color", "color"),
             input("ink", "Lettering color", "color"),
             select("coverAlign", "Title alignment", ["left", "center", "right"]),
@@ -230,6 +265,15 @@ export async function openBookDesigner(book, key, author = "") {
         storageIssue = "Device storage is unavailable.";
     }
     const d = Object.assign(defaults(book, author), saved);
+    const byId = new Map(chapters.map((ch) => [ch.id, ch]));
+    const remembered = (d.outline || []).filter((item) => byId.has(item.id));
+    const known = new Set(remembered.map((item) => item.id));
+    d.outline = [
+        ...remembered,
+        ...chapters
+            .filter((ch) => !known.has(ch.id))
+            .map((ch) => ({ id: ch.id, included: true, heading: "", ornaments: "" })),
+    ];
     let tab = "Structure",
         view = "interior",
         zoom = "fit",
@@ -345,6 +389,8 @@ export async function openBookDesigner(book, key, author = "") {
         void persist();
     }
     function group(el) {
+        const chapter = el.closest("[data-chapter]");
+        if (chapter) return [d.outline, Number(chapter.dataset.chapter)];
         const illustration = el.closest("[data-illustration]");
         if (illustration) return [d.illustrations, Number(illustration.dataset.illustration)];
         const layer = el.closest("[data-layer]"),
@@ -365,9 +411,14 @@ export async function openBookDesigner(book, key, author = "") {
         const target = list ? list[index] : d;
         target[name] =
             el.type === "checkbox" ? el.checked : el.type === "number" ? el.valueAsNumber : el.value;
+        if (name === "jacketTheme")
+            [d.coverColor, d.ink, d.endColor, d.coverAlign, d.titleSize, d.titleY] = jackets[d.jacketTheme];
         if (name === "theme") [d.font, d.size, d.leading, d.ornament] = themes[d.theme];
         if (name === "trim" && d.trim !== "custom") [d.width, d.height] = d.trim.split(",").map(Number);
-        changed(["theme", "manualSpine"].includes(name) || (name === "trim" && d.trim !== "custom"));
+        changed(
+            ["theme", "manualSpine", "jacketTheme", "gradient"].includes(name) ||
+                (name === "trim" && d.trim !== "custom"),
+        );
     });
     function layer(kind) {
         return {
@@ -541,6 +592,8 @@ export async function openBookDesigner(book, key, author = "") {
         const [list, index] = group(btn);
         if (a === "remove") list.splice(index, 1);
         else if (a === "up" && index > 0) [list[index - 1], list[index]] = [list[index], list[index - 1]];
+        else if (a === "down" && index < list.length - 1)
+            [list[index + 1], list[index]] = [list[index], list[index + 1]];
         else if (a === "page") d.pages.push({ title: "Custom page", text: "", before: "" });
         else if (a === "text" || a === "shape") d.layers.push(layer(a));
         else if (a === "clear-illustration") delete list[index].image;

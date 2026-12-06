@@ -64,6 +64,7 @@ export function readChapters(book) {
                 id: String(chapter.id || section + index),
                 section,
                 title: chapter.title || "Untitled",
+                breaks: container.querySelectorAll("hr").length,
                 html: container.innerHTML,
             };
         }),
@@ -142,11 +143,15 @@ export function editionSections(chapters, design) {
     function insertCustom(anchor) {
         design.pages.filter((page) => page.before === anchor).forEach(addPage);
     }
-    for (const chapter of chapters) {
+    const sources = new Map(chapters.map((ch) => [ch.id, ch]));
+    for (const item of design.outline) {
+        const chapter = sources.get(item.id);
         insertCustom(chapter.id);
-        if (chapter.section === "body" || design[chapter.section])
+        if (item.included && (chapter.section === "body" || design[chapter.section]))
             sections.push({
                 ...chapter,
+                title: item.heading || chapter.title,
+                ornaments: (item.ornaments || "").split("\n"),
                 html: illustratedChapter(chapter, design.illustrations || []),
                 type: chapter.section,
             });
@@ -277,10 +282,10 @@ export function paginate(doc, sections, d) {
         area.append(heading);
         const template = doc.createElement("template");
         template.innerHTML = section.html;
-        for (const rule of template.content.querySelectorAll("hr")) {
+        for (const [index, rule] of [...template.content.querySelectorAll("hr")].entries()) {
             const ornament = doc.createElement("p");
             ornament.className = "scene";
-            ornament.textContent = d.ornament || "\u00a0";
+            ornament.textContent = section.ornaments?.[index] || d.ornament || "\u00a0";
             rule.replaceWith(ornament);
         }
         if (section.type === "body" && d.drop) template.content.querySelector("p,div")?.classList.add("drop");

@@ -61,10 +61,10 @@ export async function exportEpub(sections, d) {
     for (const [index, section] of sections.entries()) {
         const div = document.createElement("div");
         div.innerHTML = section.html;
-        for (const rule of div.querySelectorAll("hr")) {
+        for (const [index, rule] of [...div.querySelectorAll("hr")].entries()) {
             const p = document.createElement("p");
             p.className = "scene";
-            p.textContent = d.ornament || " ";
+            p.textContent = section.ornaments?.[index] || d.ornament || " ";
             rule.replaceWith(p);
         }
         for (const image of div.querySelectorAll("img")) {
@@ -148,9 +148,15 @@ export async function exportWord(sections, d) {
         );
         const div = document.createElement("div");
         div.innerHTML = s.html;
+        for (const [index, rule] of [...div.querySelectorAll("hr")].entries()) {
+            const scene = document.createElement("p");
+            scene.className = "scene";
+            scene.textContent = s.ornaments?.[index] || d.ornament;
+            rule.replaceWith(scene);
+        }
         for (const node of div.childNodes) {
-            if (node.matches?.("hr"))
-                children.push(new lib.Paragraph({ text: d.ornament, alignment: "center" }));
+            if (node.matches?.(".scene"))
+                children.push(new lib.Paragraph({ text: node.textContent, alignment: "center" }));
             else
                 children.push(
                     new lib.Paragraph({

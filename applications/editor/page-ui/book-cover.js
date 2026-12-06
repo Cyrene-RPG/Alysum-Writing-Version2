@@ -11,7 +11,7 @@ export function drawCover(doc, d, count, guides) {
     doc.head.querySelector("style").textContent = `
         ${fontStyle(d)}
         *{box-sizing:border-box}body{margin:0;background:#dad7d1}
-        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${d.coverColor};color:${d.ink};font-family:"${d.font}",serif;isolation:isolate}
+        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${d.font}",serif;isolation:isolate}
         .face{position:absolute;top:${d.bleed}in;height:${d.height}in;width:${d.width}in}
         .back{left:${d.bleed}in}.front{right:${d.bleed}in}
         .jacket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
