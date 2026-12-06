@@ -37,3 +37,18 @@ body:has(#editor[open]){overflow:hidden}
 #editor .resource-actions{justify-content:flex-end;gap:8px;flex-wrap:nowrap}
 #editor button[value=published]{background:var(--text,#fff);color:var(--alysum-ui-panel,#171717);font-weight:700}
 @media(max-width:700px){#editor .composer-grid{display:flex;flex-direction:column;gap:20px}#editor .composer-grid>section,#editor .composer-settings{width:100%;box-sizing:border-box}#editor .composer-writing{order:0}#editor .composer-body{order:1}#editor .composer-settings{order:2}#editor .composer-scroll{padding:16px}#editor .resource-actions{display:grid;grid-template-columns:1fr 1fr 1fr}#editor .resource-actions button{padding:8px 4px;white-space:nowrap}#editor .rich-toolbar{gap:2px;padding:5px}#editor .rich-toolbar button{font-size:.8rem;padding:5px 7px}#editor .composer-header,#editor .composer-footer{padding-left:16px;padding-right:16px}}
+
+/* Keep formatting in its own layout row, never over article content. */
+#editor[open] #form{height:100%;height:100dvh;max-height:100%;box-sizing:border-box}
+#editor .composer-header{padding:10px clamp(16px,4vw,48px);min-height:0}
+#editor .composer-header small{display:none}
+#editor .composer-header h2{margin:0;font-size:1.05rem}
+#editor #form>.rich-toolbar{position:static;flex:none;display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;border:0;border-bottom:1px solid var(--border,#555);border-radius:0;padding:4px clamp(12px,4vw,48px);gap:3px;z-index:auto}
+#editor #form>.rich-toolbar button{flex:0 0 auto;white-space:nowrap;min-height:36px;min-width:34px}
+#editor .composer-footer{padding:8px clamp(16px,4vw,48px);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#editor .composer-footer #autosave{font-size:.72rem;margin:0 0 5px}
+#editor .composer-scroll{scroll-padding:16px;padding-top:16px}
+#editor #rich-body{border:1px solid var(--border,#555);border-radius:8px;outline:none!important;box-shadow:none!important;line-height:1.6;padding:16px;min-height:45vh;caret-color:currentColor}
+#editor #rich-body:focus{border-color:var(--border,#555);outline:none!important;box-shadow:none!important}
+#editor #rich-body p{margin:0 0 .85em}
+@media(max-width:700px){#editor .composer-header{padding:8px 12px}#editor .composer-header button{min-height:34px;padding:5px 10px}#editor .composer-scroll{padding:12px}#editor #rich-body{padding:12px;font-size:16px}#editor .composer-footer{padding-left:12px;padding-right:12px}#editor .resource-actions button{min-height:36px}}
