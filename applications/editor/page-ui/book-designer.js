@@ -10,7 +10,7 @@ import {
 } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206fonts8";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206spine12";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
@@ -68,6 +68,7 @@ function defaults(book, author) {
         coverAlign: "center",
         blurb: "",
         spineLabel: book.title || "",
+        spineSize:14, spineX:50, spineY:50, spineFinish:"Solid", spineTint:"#b4c3d1", spineHighlight:"#ffffff", spineShine:75, spineReflection:80,
         manualSpine: false,
         spine: 0.5,
         caliper: 0.0023,
@@ -218,6 +219,7 @@ function panel(name, d, chapters, report) {
             num("titleY", "Title position from top (%)", 0, 80, 1),
             area("blurb", "Back cover copy"),
             input("spineLabel", "Spine lettering"),
+            num("spineSize","Spine type size (pt)",4,100,1), num("spineX","Spine text across (%)",0,100,1), num("spineY","Spine text along (%)",0,100,1), select("spineFinish","Spine lettering finish",["Solid","Chrome"]), input("spineTint","Spine chrome tint","color"), input("spineHighlight","Spine chrome highlight","color"), num("spineShine","Spine shine (%)",0,100,1), num("spineReflection","Spine reflection (%)",0,100,1), button("spine-text","Add spine text box"),
             num("bleed", "Bleed on each edge (in)", 0, 0.5, 0.001),
             num("caliper", "Printer’s spine factor (in per page)", 0.0001, 0.02, 0.00001),
             check("manualSpine", "Use printer-supplied spine width"),
@@ -235,7 +237,7 @@ function panel(name, d, chapters, report) {
             "<h3>Cover layers</h3>",
             ...d.layers.map((layer, i) => {
                 const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,...layer});
-                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
+                return `<div class="bd-item" data-layer="${i}"><strong>${esc(layer.kind)}</strong>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</div>`;
             }),
             button("text", "Add text"),
             button("sync-spine-font", "Match spine to front text font"),
@@ -827,6 +829,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         else if (a === "down" && index < list.length - 1)
             [list[index + 1], list[index]] = [list[index], list[index + 1]];
         else if (a === "page") d.pages.push({ title: "Custom page", text: "", before: "" });
+        else if(a==="spine-text"){d.layers.push({...layer("text"),face:"spine",text:"Author name",x:0,y:70,width:100,size:14,font:d.spineFont||d.coverFont||d.font});}
         else if (a === "text" || a === "shape") d.layers.push(layer(a));
         else if (a === "clear-illustration") delete list[index].image;
         else if (a === "clear-jacket") d.jacket = "";
