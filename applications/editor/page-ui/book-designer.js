@@ -1,4 +1,4 @@
-import { openArtworkEditor } from "./book-artwork-editor.js?v=1";
+import { openArtworkEditor } from "./book-artwork-editor.js?v=2";
 import {
     themes,
     readChapters,
@@ -9,7 +9,7 @@ import {
 } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206retouch2";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206palette7";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign } from "./book-storage.js";
 
@@ -474,6 +474,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const target = list ? list[index] : d;
         target[name] =
             el.type === "checkbox" ? el.checked : el.type === "number" ? el.valueAsNumber : el.value;
+        if (name === "autoCoverPalette" && d.autoCoverPalette && d.frontArtwork) { const image=new Image();image.src=d.frontArtwork;image.decode().then(()=>{if(d.autoCoverPalette&&image.src===d.frontArtwork){matchPalette(image);changed(true);}}).catch(err=>error.textContent=err.message); }
+        if (name === "matchingColor" || name === "matchingInk") d.autoCoverPalette=false;
         if (name === "jacketTheme") {
             [d.coverColor, d.ink, d.endColor, d.coverAlign, d.titleSize, d.titleY] = jackets[d.jacketTheme];
             d.matchingColor = d.coverColor; d.matchingInk = d.ink;
@@ -524,7 +526,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     });
     async function editArtwork() {
         if (!d.frontArtwork || busy) return;
-        try { await openArtworkEditor(dialog,d.frontArtwork,d.artworkProject,(png,project)=>{d.originalFrontArtwork ||= d.frontArtwork;d.frontArtwork=png;d.artworkProject=project;changed(true);}); } catch(err){error.textContent=err.message;}
+        try { await openArtworkEditor(dialog,d.frontArtwork,d.artworkProject,(png,project)=>{d.originalFrontArtwork ||= d.frontArtwork;d.frontArtwork=png;d.artworkProject=project;changed(true);if(d.autoCoverPalette){const image=new Image();image.src=png;image.decode().then(()=>{if(d.frontArtwork===png&&d.autoCoverPalette){matchPalette(image);changed(true);}}).catch(err=>error.textContent=err.message);}}); } catch(err){error.textContent=err.message;}
     }
     function matchPalette(image) {
         const canvas = document.createElement("canvas");
@@ -537,7 +539,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             if(pixels[i+3]<220) continue;
             const rgb=[pixels[i],pixels[i+1],pixels[i+2]];
             const key=rgb.map(v=>v>>5).join(",");
-            const weight=x<10||x>53||y<10||y>53?3:1;
+            const weight=x<10?8:x>53||y<10||y>53?3:1;
             const bin=bins.get(key)||{n:0,sum:[0,0,0]};
             bin.n+=weight; rgb.forEach((v,j)=>bin.sum[j]+=v*weight); bins.set(key,bin);
         }
@@ -790,7 +792,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.artworkProject=null;d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
         if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }
         if (a === "clear-front") { d.artworkProject = null; d.frontArtwork = ""; changed(true); return; }
-        if (a === "reset-palette") { d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
+        if (a === "reset-palette") { d.autoCoverPalette=false; d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
         if (a === "match-palette") {
             const front = [...d.layers].reverse().find(l => l.kind === "image" && l.face === "front");
             if (!front && !d.frontArtwork) { error.textContent = "Add front-cover artwork first."; return; }
