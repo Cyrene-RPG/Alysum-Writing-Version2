@@ -497,3 +497,18 @@ html.reader-page body {
 /* Shared chapter-reading controls; leave search, comments and checkout usable. */
 #chapterBody { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #chapterBody :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+.rating-notice {
+    width: min(30rem, calc(100% - 2rem));
+    padding: 1.5rem;
+    background: var(--bg, #171923);
+    color: var(--text, #fff);
+    border: 1px solid var(--border, #666);
+    border-radius: 12px;
+}
+.rating-notice::backdrop { background: rgb(0 0 0 / .72); }
+.rating-notice h2 { margin-top: 0; }
+.rating-notice p { line-height: 1.55; }
+.rating-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+.rating-actions button { font: inherit; padding: .65rem 1rem; border-radius: 8px; cursor: pointer; }
+.rating-actions [value="continue"] { background: var(--btn-primary-bg, #682db9); color: #fff; }

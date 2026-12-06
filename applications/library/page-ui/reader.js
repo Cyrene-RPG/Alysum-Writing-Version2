@@ -152,6 +152,27 @@ function showEmpty(id) {
     if (back && id) back.href = `/book?id=${encodeURIComponent(id)}`;
 }
 
+async function confirmBookRating(work, scope) {
+    const rating = String(work.rating || '').trim().toLowerCase();
+    if (!['mature', 'explicit'].includes(rating)) return true;
+    const key = 'alysum:rating-accepted:' + JSON.stringify([scope || 'guest', work.id]);
+    try { if (localStorage.getItem(key) === 'yes') return true; } catch { /* Storage is optional. */ }
+
+    const dialog = document.getElementById('ratingNotice');
+    const label = rating === 'explicit' ? 'Explicit' : 'Mature';
+    document.getElementById('ratingDetails').textContent =
+        `“${work.title || 'Untitled'}” is rated ${label}. This book may contain adult themes, including sexual content, violence, or other material some readers may find distressing. You can review the author’s content warnings on the book page before deciding.`;
+    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}));
+    dialog.showModal();
+    await closed;
+    if (dialog.returnValue !== 'continue') {
+        location.replace('/book?id=' + encodeURIComponent(work.id));
+        return false;
+    }
+    try { localStorage.setItem(key, 'yes'); } catch { /* Continue for this visit. */ }
+    return true;
+}
+
 async function boot() {
     const prefs = readPrefs();
     applyPrefs(prefs);
@@ -173,6 +194,8 @@ async function boot() {
         showEmpty(id);
         return;
     }
+
+    if (!await confirmBookRating(work, readingState.scope) || !readingState.active) return;
 
     document.title = `${work.title || "Untitled"} — Alysum`;
     document.getElementById("bookTitle").textContent = work.title || "Untitled";

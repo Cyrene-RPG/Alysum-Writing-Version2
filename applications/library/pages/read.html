@@ -42,6 +42,17 @@
     <script src="/site-appearance/js-runtime/gradient-theme-sync.js?v=3" defer></script>
 </head>
 <body>
+    <dialog id="ratingNotice" class="rating-notice" aria-labelledby="ratingHeading" aria-describedby="ratingDetails ratingQuestion">
+        <form method="dialog">
+            <h2 id="ratingHeading">Before you read</h2>
+            <p id="ratingDetails"></p>
+            <p id="ratingQuestion">Would you like to continue reading?</p>
+            <div class="rating-actions">
+                <button value="back" autofocus>Back to book</button>
+                <button value="continue">Continue reading</button>
+            </div>
+        </form>
+    </dialog>
     <div class="reader" id="readerRoot" hidden>
         <header class="reader-bar">
             <a class="reader-back" id="readerBack" href="/library">
@@ -125,7 +136,7 @@
         <p>This book isn’t available to read yet.</p>
         <a id="emptyBack" href="/library">Back to Library</a>
     </div>
-    <script type="module" src="/js/library/reader.js?v=retirement-2"></script>
+    <script type="module" src="/js/library/reader.js?v=rating-notice-1"></script>
     <script src="/applications/library/page-ui/reader-copy-controls.js?v=1" defer></script>
 </body>
 </html>
