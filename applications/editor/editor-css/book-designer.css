@@ -214,3 +214,12 @@
 .bd-launch-note p { font-size: 13px; margin: 4px 0 0; }
 .bd-launch-status:empty { display: none; }
 @media(max-width: 700px) { .bd-launch { margin-top: 20px; padding-inline: 14px; } .bd-launch-grid { grid-template-columns: 1fr; } .bd-launch-card, .bd-launch-note { padding: 18px; } .bd-launch-actions button { width: 100%; } }
+
+/* Long font names must never determine the intrinsic width of the sidebar. */
+.book-designer .bd-main { grid-template-columns: minmax(0,330px) minmax(0,1fr); }
+.book-designer .bd-tools { min-width:0; overflow-x:hidden; }
+.book-designer :is(.bd-fields,.bd-item,.bd-fields label) { min-width:0; max-width:100%; grid-template-columns:minmax(0,1fr); }
+.book-designer .bd-fields :is(input:not([type=checkbox]),select,textarea) { width:100%; min-width:0; max-width:100%; }
+.book-designer .bd-fields select { text-overflow:ellipsis; }
+.book-designer .bd-fields button { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:660px){.book-designer .bd-main{grid-template-columns:minmax(0,1fr);}}
