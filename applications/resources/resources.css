@@ -4,3 +4,36 @@
 @media(max-width:700px){.resources{padding:18px 16px}.resource-header{gap:8px;flex-wrap:wrap;margin-bottom:14px}.resource-header>div:first-child{flex:1;min-width:150px}.resource-header #admin{gap:6px}.resource-header #create{font-size:.8rem;padding:8px 10px}.view-control{gap:4px}.view-control>span{font-size:.7rem}.segments button{padding:5px 9px}.resource-toolbar{margin-bottom:18px}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-links a{padding:12px}.quick-section{margin-bottom:18px}.resource-layout{display:block;padding-top:16px}.resource-browse{display:none}.resource-feed #posts{grid-template-columns:1fr}.resource-tabs{gap:18px}.resource-feed #empty-state{padding:20px 10px}}
 
 .rich-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.rich-toolbar button{border-radius:7px;padding:7px 10px;font-size:.85rem}#rich-body{min-height:240px;border:1px solid var(--border,#555);border-radius:10px;padding:12px;overflow-wrap:anywhere;outline-offset:3px}#rich-body img,.resource-body img{max-width:100%;height:auto}.resource-body.rich{white-space:normal}.resource-body blockquote,#rich-body blockquote{border-left:3px solid currentColor;padding-left:12px;margin-left:0}.resource-stats{padding:12px;border:1px solid var(--border,#555);border-radius:10px;margin:10px 0;font-size:.9rem}#autosave{font-size:.8rem;opacity:.75}
+/* Full viewport composer: independent scroll region, no inherited modal positioning. */
+.resources #editor{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden;background:var(--alysum-ui-panel,#171717);color:var(--text,#fff)}
+#editor[open] #form{display:flex;flex-direction:column;height:100%;min-height:0;margin:0;max-width:none;padding:0}
+body:has(#editor[open]){overflow:hidden}
+#editor .composer-header,#editor .composer-footer{flex:none;padding:14px clamp(16px,4vw,48px);border-bottom:1px solid var(--border,#555);background:var(--alysum-ui-panel,#171717)}
+#editor .composer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:max(14px,env(safe-area-inset-top))}
+#editor .composer-header small{font-size:.68rem;letter-spacing:.12em;opacity:.65}
+#editor .composer-header h2{margin:4px 0 0;font-size:1.25rem}
+#editor .composer-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px clamp(16px,4vw,48px)}
+#editor .composer-grid{max-width:1160px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:20px 32px;align-items:start}
+#editor .composer-writing{grid-column:1;grid-row:1}
+#editor .composer-body{grid-column:1;grid-row:2}
+#editor .composer-settings{grid-column:2;grid-row:1/span 2;border:1px solid var(--border,#555);border-radius:12px;padding:16px;min-width:0}
+#editor .composer-settings h3{margin:0 0 16px;font-size:1rem}
+#editor label{display:block;font-size:.85rem;font-weight:600;margin:0 0 14px}
+#editor label input:not([type=checkbox]),#editor label textarea{margin-top:6px;font-size:16px;min-width:0}
+#editor .composer-title input{font-size:clamp(1.3rem,3vw,2rem)!important;font-weight:600}
+#editor textarea{min-height:85px;resize:vertical}
+#editor .featured-check{display:flex;align-items:center;gap:10px;margin:18px 0}
+#editor .featured-check input{width:18px;height:18px;margin:0;flex:none}
+#editor .rich-toolbar{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:8px;border:1px solid var(--border,#555);border-radius:10px 10px 0 0;background:var(--alysum-ui-panel,#171717);position:sticky;top:0;z-index:1}
+#editor button{border-radius:8px;font-size:.85rem;min-height:38px;padding:8px 12px}
+#editor .rich-toolbar button{min-width:36px;min-height:36px;padding:5px 9px;background:transparent;border-color:transparent}
+#editor .rich-toolbar button:hover,#editor .rich-toolbar button:focus-visible{border-color:currentColor}
+#editor #rich-body{min-height:clamp(320px,50vh,650px);border-radius:0 0 10px 10px;border-top:0;padding:clamp(14px,3vw,28px);font-size:16px;line-height:1.75;outline-offset:-2px}
+#editor #rich-body:empty:before{content:attr(data-placeholder);opacity:.45;pointer-events:none}
+#editor .composer-footer{border-bottom:0;border-top:1px solid var(--border,#555);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#editor .composer-footer p{margin:0 0 6px;font-size:.8rem}
+#editor #edit-error:empty,#editor #autosave:empty{display:none}
+#editor #edit-error{color:var(--text,#fff);font-weight:600}
+#editor .resource-actions{justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+#editor button[value=published]{background:var(--text,#fff);color:var(--alysum-ui-panel,#171717);font-weight:700}
+@media(max-width:700px){#editor .composer-grid{display:flex;flex-direction:column;gap:20px}#editor .composer-grid>section,#editor .composer-settings{width:100%;box-sizing:border-box}#editor .composer-writing{order:0}#editor .composer-body{order:1}#editor .composer-settings{order:2}#editor .composer-scroll{padding:16px}#editor .resource-actions{display:grid;grid-template-columns:1fr 1fr 1fr}#editor .resource-actions button{padding:8px 4px;white-space:nowrap}#editor .rich-toolbar{gap:2px;padding:5px}#editor .rich-toolbar button{font-size:.8rem;padding:5px 7px}#editor .composer-header,#editor .composer-footer{padding-left:16px;padding-right:16px}}
