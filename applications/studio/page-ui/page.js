@@ -365,10 +365,11 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=20261206organized13");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=20261206sync14");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
+                        supabase:session.mode==="cloud"?supabase:null,
                         returnLabel: "Back to books",
                         onClose() { const next = new URL(location.href); next.searchParams.delete("book"); history.replaceState(history.state, "", next); }
                     });

@@ -522,11 +522,11 @@ async function boot() {
         const button = event.currentTarget;
         button.disabled = true;
         try {
-            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=20261206organized13");
+            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=20261206sync14");
             const sections = selectedKind() === "chapter"
                 ? setChapterContent(book.sections, selectedId, editor.getHtml())
                 : book.sections;
-            await openBookDesigner({ ...book, sections }, JSON.stringify([session.user?.id || "guest", bookId]), profile.name);
+            await openBookDesigner({ ...book, sections }, JSON.stringify([session.user?.id || "guest", bookId]), profile.name, {supabase:session.mode==="cloud"?supabase:null});
         } catch (error) {
             window.alert(error.message || "Book Designer could not open.");
         } finally {

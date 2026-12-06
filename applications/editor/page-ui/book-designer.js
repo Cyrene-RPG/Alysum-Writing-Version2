@@ -295,6 +295,23 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     } catch {
         storageIssue = "Device storage is unavailable.";
     }
+    const cloud=options.supabase, [owner,bookKey]=JSON.parse(key);
+    let revision=null, cloudReady=false;
+    const localBackup=saved;
+    if(cloud){
+        try{
+            const {data,error}=await cloud.from("book_designer_designs").select("design,revision").eq("user_id",owner).eq("book_key",bookKey).maybeSingle();
+            if(error)throw error;
+            cloudReady=true;
+            if(data){revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained.")){saved=localBackup;}else saved=data.design;}else saved=data.design;}
+            if(saved&&(!data||saved===localBackup&&data&&JSON.stringify(saved)!==JSON.stringify(data.design))){
+                const q=cloud.from("book_designer_designs");
+                const result=revision===null?await q.insert({user_id:owner,book_key:bookKey,design:saved}).select("revision").single():await q.update({design:saved,revision:revision+1,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("book_key",bookKey).eq("revision",revision).select("revision").single();
+                if(result.error)throw result.error;revision=result.data.revision;
+            }
+            if(saved)await saveDesign(key,saved);
+        }catch(e){cloudReady=false;storageIssue="Cloud sync unavailable — local copy only.";}
+    }
     const d = Object.assign(defaults(book, author), saved);
     d.matchingColor ||= d.coverColor;
     d.matchingInk ||= d.ink;
@@ -359,7 +376,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const fieldPane = dialog.querySelector(".bd-fields");
     const status = dialog.querySelector("[data-save]"),
         error = dialog.querySelector("[role=alert]");
-    status.textContent = storageIssue || "Design saves on this device";
+    status.textContent = storageIssue || (cloudReady?"Design syncs to your account":"Design saves on this device");
     function showPanel() {
         d.trim = bnTrims.includes([d.width, d.height].join(","))
             ? [d.width, d.height].join(",")
@@ -449,12 +466,19 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         cover.contentDocument.title = d.title + " — cover";
         showView();
     }
-    async function persist() {
-        const version = ++generation;
+    let saveQueue=Promise.resolve();
+    function persist(){const snapshot=structuredClone(d);const version=++generation;saveQueue=saveQueue.catch(()=>{}).then(()=>persistSnapshot(snapshot,version));return saveQueue;}
+    async function persistSnapshot(snapshot,version) {
         status.textContent = "Saving design…";
         try {
-            await saveDesign(key, d);
-            if (version === generation) status.textContent = "Design saved on this device";
+            await saveDesign(key, snapshot);
+            if(cloudReady){
+                const q=cloud.from("book_designer_designs");
+                const result=revision===null?await q.insert({user_id:owner,book_key:bookKey,design:snapshot}).select("revision").single():await q.update({design:snapshot,revision:revision+1,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("book_key",bookKey).eq("revision",revision).select("revision").single();
+                if(result.error){cloudReady=false;status.textContent="Saved locally — cloud sync failed or another device changed this design. Reopen to reconcile.";return false;}
+                revision=result.data.revision;
+            }
+            if (version === generation) status.textContent = cloudReady?"Design synced to your account":cloud?"Saved locally — cloud sync unavailable":"Design saved on this device";
             return true;
         } catch {
             status.textContent = "Design could not be saved on this device";
