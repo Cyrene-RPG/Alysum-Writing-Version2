@@ -499,16 +499,32 @@ html.reader-page body {
 #chapterBody :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 .rating-notice {
-    width: min(30rem, calc(100% - 2rem));
-    padding: 1.5rem;
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    padding: clamp(1.25rem, 5vw, 2rem);
     background: var(--bg, #171923);
     color: var(--text, #fff);
     border: 1px solid var(--border, #666);
-    border-radius: 12px;
+    border-radius: 22px;
+    box-shadow: 0 24px 80px rgb(0 0 0 / .35);
+    font-family: Sora, system-ui, sans-serif;
+    font-size: 14px;
+    text-align: left;
 }
-.rating-notice::backdrop { background: rgb(0 0 0 / .72); }
-.rating-notice h2 { margin-top: 0; }
-.rating-notice p { line-height: 1.55; }
-.rating-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
-.rating-actions button { font: inherit; padding: .65rem 1rem; border-radius: 8px; cursor: pointer; }
-.rating-actions [value="continue"] { background: var(--btn-primary-bg, #682db9); color: #fff; }
+.rating-notice::backdrop { background: rgb(0 0 0 / .72); backdrop-filter: blur(5px); }
+.rating-notice form { margin: 0; }
+.rating-notice .rating-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: #f2b85b22; color: #c58a31; margin-bottom: 1rem; }
+.rating-notice .rating-kicker { font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; opacity: .75; margin: 0 0 .45rem; }
+.rating-notice h2 { font-size: 23px; line-height: 1.25; margin: 0 0 .8rem; letter-spacing: -.035em; }
+.rating-notice p { line-height: 1.65; margin: 0 0 1rem; }
+.rating-notice #ratingQuestion { font-weight: 600; font-size: 13px; padding-top: .9rem; border-top: 1px solid var(--border, #666); }
+.rating-notice .rating-actions { display: grid; grid-template-columns: 1fr; gap: .65rem; }
+.rating-notice .rating-actions button { box-sizing: border-box; appearance: none; width: 100%; min-height: 46px; font: inherit; font-weight: 600; padding: .75rem 1rem; border-radius: 12px; cursor: pointer; border: 1px solid var(--border, #666); background: transparent; color: inherit; }
+.rating-notice .rating-actions [value="continue"] { background: var(--btn-primary-bg, #682db9); color: var(--btn-primary-text, #fff); border-color: transparent; }
+.rating-notice .rating-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (min-width: 480px) { .rating-notice .rating-actions { grid-template-columns: 1fr 1fr; } }
