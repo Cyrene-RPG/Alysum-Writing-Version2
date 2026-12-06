@@ -207,7 +207,7 @@ function panel(name, d, chapters, report) {
             num("caliper", "Printer’s spine factor (in per page)", 0.0001, 0.02, 0.00001),
             check("manualSpine", "Use printer-supplied spine width"),
             ...(d.manualSpine ? [num("spine", "Spine width (in)", 0, 4, 0.001)] : []),
-            upload("jacket", "Full-wrap artwork"),
+            upload("jacket", "Full-wrap artwork — drop an image here or browse"),
             ...(d.jacket
                 ? [
                       num("imageX", "Horizontal crop (%)", 0, 100, 1),
@@ -222,7 +222,7 @@ function panel(name, d, chapters, report) {
             }),
             button("text", "Add text"),
             button("shape", "Add shape"),
-            upload("layer", "Add image layer"),
+            upload("layer", "Add image layer — drop here or browse"),
         ].join("");
     return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
 }
@@ -502,8 +502,12 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             showView();
         }
         if (!el.dataset.upload || !el.files?.length) return;
+        await importArtwork(el, el.files[0]);
+    });
+    async function importArtwork(el, file, placement = null) {
+        if (busy) return;
+        error.textContent = "";
         try {
-            const file = el.files[0];
             if (el.dataset.upload === "font") {
                 if (!/\.(woff2?|ttf|otf)$/i.test(file.name))
                     throw new Error("Choose a WOFF, WOFF2, TTF, or OTF font.");
@@ -549,7 +553,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     aspect: test.naturalWidth + "/" + test.naturalHeight,
                 });
             } else if (el.dataset.upload === "layer")
-                d.layers.push({ ...layer("image"), src, pixels: test.naturalWidth });
+                d.layers.push({ ...layer("image"), ...placement, src, pixels: test.naturalWidth });
             else if (el.dataset.upload === "illustration") {
                 const [list, index] = group(el);
                 Object.assign(list[index], {
@@ -567,6 +571,45 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         } catch (err) {
             error.textContent = err.message;
         }
+    }
+    const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes("Files");
+    function dropInput(e) {
+        return e.target.closest("label")?.querySelector('input[data-upload="jacket"],input[data-upload="layer"]');
+    }
+    function highlight(el, active) {
+        if (el) { el.style.outline = active ? "2px dashed #429bce" : ""; el.style.outlineOffset = active ? "-2px" : ""; }
+    }
+    fieldPane.addEventListener("dragover", e => {
+        const input = dropInput(e);
+        if (!input || !isFileDrag(e)) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = "copy"; highlight(input.closest("label"), true);
+    });
+    fieldPane.addEventListener("dragleave", e => highlight(dropInput(e)?.closest("label"), false));
+    fieldPane.addEventListener("drop", e => {
+        const input = dropInput(e);
+        if (!input || !isFileDrag(e)) return;
+        e.preventDefault(); highlight(input.closest("label"), false);
+        if (e.dataTransfer.files.length !== 1) { error.textContent = "Drop one cover image at a time."; return; }
+        void importArtwork(input, e.dataTransfer.files[0]);
+    });
+    const proofDoc = cover.contentDocument;
+    proofDoc.addEventListener("dragover", e => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = view === "cover" && !busy && e.target.closest(".face") ? "copy" : "none";
+        if (view === "cover" && !busy) highlight(e.target.closest(".face"), true);
+    });
+    proofDoc.addEventListener("dragleave", e => highlight(e.target.closest(".face"), false));
+    proofDoc.addEventListener("drop", e => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        const face = e.target.closest(".face");
+        proofDoc.querySelectorAll(".face").forEach(el => highlight(el, false));
+        if (view !== "cover" || busy || !face) { error.textContent = "Switch to Full cover and drop onto the front or back, or use Full-wrap artwork."; return; }
+        if (e.dataTransfer.files.length !== 1) { error.textContent = "Drop one cover image at a time."; return; }
+        const rect = face.getBoundingClientRect();
+        const placement = {face: face.classList.contains("back") ? "back" : "front", x: Math.max(0, Math.min(40, Math.round((e.clientX-rect.left)/rect.width*100-30))), y: Math.max(0, Math.min(70, Math.round((e.clientY-rect.top)/rect.height*100-15))), width:60};
+        void importArtwork({dataset:{upload:"layer"}}, e.dataTransfer.files[0], placement);
     });
     async function installFont() {
         if (!d.fontFile) return;
