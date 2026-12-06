@@ -1,3 +1,4 @@
+import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
 import { supabase as notificationSupabase } from "/core/authentication/client.js";
 import { createNotificationService } from "/core/notifications/service.js";
 import { mountNotificationBell } from "/site-appearance/js-runtime/notification-bell.js";
@@ -86,3 +87,5 @@ supabase.auth.onAuthStateChange(() => {
         void refreshProfile().catch(() => {});
     }, 0);
 });
+
+mountCommunityBanner();

@@ -1,3 +1,4 @@
+import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
 import { supabase as notificationSupabase } from "/core/authentication/client.js";
 import { createNotificationService } from "/core/notifications/service.js";
 import { mountNotificationBell } from "/site-appearance/js-runtime/notification-bell.js";
@@ -93,6 +94,7 @@ export function initWorkspaceNav() {
     initAppearanceLoadoutMenu({ openRoadmap });
     mountNotificationBell({ service: createNotificationService(notificationSupabase) });
     applyModeChrome({ writerNavId: navWrap.id || undefined });
+    mountCommunityBanner();
     return navWrap;
 }
 
