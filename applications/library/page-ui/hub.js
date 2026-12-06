@@ -110,7 +110,7 @@ export function mountLibraryHub(root,{api,opened,preview=false}){
   if(!facets.length){const meta=await api.facets();facets=meta.genres||[];tagChoices=meta.tags||[];warningChoices=meta.warnings||[];}const f=filters();const options=(name,values,label)=>`<label>${label}<select name="${name}"><option value="all">Any</option>${values.map(([v,l])=>`<option value="${v}" ${f[name]===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
   const details=Object.entries(detailLabels).map(([name,label])=>{
    const numeric=name.startsWith('min')||name.startsWith('max');
-   return `<label>${label}<input name="${name}" ${numeric?'type="number" min="0" max="100000000" step="1"':'type="search" maxlength="200"'} value="${esc(f[name]||'')}"></label>`;
+   return `<label>${label}<input name="${name}" ${name==='author'?'list="hubAuthorNames" autocomplete="off"':''} ${numeric?'type="number" min="0" max="100000000" step="1"':'type="search" maxlength="200"'} value="${esc(f[name]||'')}"></label>`;
   }).join('');
   const termFields=[['tags','Include tags and tropes'],['excludeTags','Exclude tags and tropes'],['warnings','Include content warnings'],['excludeWarnings','Exclude content warnings']];
   const pickers=termFields.map(([key,label])=>`<details class="hub-term-picker" data-terms="${key}" ${f[key]?.length?'open':''}><summary>${label}</summary><div data-picked></div><label>Find or enter a label<input type="search" maxlength="80" autocomplete="off"></label><div data-matches></div></details>`).join('');
@@ -126,6 +126,30 @@ export function mountLibraryHub(root,{api,opened,preview=false}){
    mountTermPicker(container,{selected:f[key]||[],escape:esc,choices:isWarning?warningChoices:tagChoices,
     suggest:query=>isWarning?(query?searchWarnings(query,{limit:8}).items:CORE_WARNINGS).map(item=>item.label):THEME_TAGS.filter(tag=>tag.toLowerCase().includes(query.toLowerCase()))});
   }
+  const authorInput=dialogBody.querySelector('[name="author"]');
+  const authorList=document.createElement('datalist');
+  authorList.id='hubAuthorNames';
+  authorInput.after(authorList);
+  let authors=[];
+  function updateSuggestions(){
+   const prefix=authorInput.value.trim().toLocaleLowerCase();
+   const matches=prefix?authors.filter(name=>name.toLocaleLowerCase().startsWith(prefix)).slice(0,12):[];
+   authorList.replaceChildren(...matches.map(name=>new Option(name,name)));
+  }
+  function loadNames(rows){
+   const names=new Map();
+   for(const book of rows){
+    const name=book.author?.trim();
+    if(name&&!book.anonymous&&name!=='Unknown author')names.set(name.toLocaleLowerCase(),name);
+   }
+   authors=[...names.values()].sort((a,b)=>a.localeCompare(b));
+   updateSuggestions();
+  }
+  loadNames(books.values());
+  authorInput.addEventListener('input',updateSuggestions);
+  authorInput.addEventListener('focus',async()=>{
+   try{const rows=await api.catalog();if(authorInput.isConnected)loadNames(rows);}catch{/* Keep suggestions from loaded results. */}
+  },{once:true});
   dialogBody.querySelector('#hubGenreSearch').addEventListener('input',e=>{for(const label of dialogBody.querySelectorAll('[data-genre-label]'))label.hidden=!label.dataset.genreLabel.includes(e.target.value.toLowerCase());});dialogBody.querySelector('[data-filter-reset]').onclick=()=>{dialog.close();route({view:'browse'});};
  }
  function createList(bookId=null){if(!needUser())return;showDialog('Create a private shelf','<form><label>Shelf name<input name="title" maxlength="100" required></label><label>Description<textarea name="description" maxlength="1000"></textarea></label><p class="hub-help">New shelves are private. You can make a reading list public later.</p><button type="submit" class="hub-primary">Create shelf</button></form>',async data=>{const list=await api.collection('create',null,{title:data.get('title'),description:data.get('description')});if(bookId)await api.collection('add',list.id,{bookId});route({view:'collection',list:list.id});});}
