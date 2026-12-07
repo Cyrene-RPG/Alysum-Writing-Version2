@@ -32,13 +32,25 @@
     <title>Library — Alysum</title>
     <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40" />
-    <link rel="stylesheet" href="/applications/library/library-css/hub.css?v=storycards23" />
+    <link rel="stylesheet" href="/applications/library/library-css/hub.css?v=catalog24" />
     <link rel="stylesheet" href="/applications/reader/reader-css/page.css?v=reader-nav-13" />
     <script src="/site-appearance/js-runtime/gradient-theme-sync.js?v=3" defer></script>
+    <link rel="stylesheet" href="/applications/library/library-css/catalog.css?v=1">
 </head>
-<body>
-    <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+<body class="library-catalog">
+    <header class="wd-welcome-bar ui-bar" aria-label="Library workspace">
         <div class="wd-welcome-inner">
+            <nav class="wd-nav-wrap ui-bar" id="writerLibraryNav" aria-label="Workspace">
+                <div class="wd-nav">
+                    <a href="/studio">Studio</a>
+                    <a href="/studio?view=book-designer">Book Designer</a>
+                    <a href="/word-wars-lobby">Word Wars</a>
+                    <a href="/library" class="is-active" aria-current="page">Library</a>
+                </div>
+            </nav>
+            <div id="reader-icons" class="reader-nav-slot" hidden></div>
+            <button class="library-search" type="button" id="librarySearch" aria-label="Search the library" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg></button>
+            <a class="library-inbox" href="/inbox" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></a>
             <div class="wd-pfp-menu" id="welcomePfpMenu">
                 <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
                     <span class="wd-pfp" id="welcomePfp">
@@ -52,7 +64,9 @@
                     <a role="menuitem" href="/settings" data-close-pfp-menu>Settings</a>
                     <a role="menuitem" href="/reader" data-close-pfp-menu>Reader</a>
                     <a role="menuitem" href="/studio" data-close-pfp-menu>Studio</a>
-            <a href="/studio?view=book-designer">Book Designer</a>
+                    <a role="menuitem" data-close-pfp-menu href="/art-marketplace">Art Gallery</a>
+                    <a role="menuitem" data-close-pfp-menu href="/updates">What’s New</a>
+                    <a role="menuitem" data-close-pfp-menu href="/resources">Resources</a>
                     <button type="button" role="menuitem" class="settings-nav-logout" data-logout-btn data-close-pfp-menu>Log out</button>
                 </div>
             </div>
@@ -62,20 +76,9 @@
             </div>
         </div>
     </header>
-    <nav class="wd-nav-wrap ui-bar" id="writerLibraryNav" aria-label="Workspace">
-        <div class="wd-nav">
-            <a href="/studio">Studio</a>
-            <a href="/word-wars-lobby">Word Wars</a>
-            <a href="/library" class="is-active">Library</a>
-            <a href="/art-marketplace">Art Gallery</a>
-            <a href="/updates">What’s New</a>
-        <a href="/resources">Resources</a>
-</div>
-    </nav>
-    <div id="reader-icons" class="reader-nav-slot" hidden></div>
     <script src="/js/mode-chrome-boot.js?v=2"></script>
     <main id="hubMain" class="hub-page"><p role="status">Opening the Library…</p></main>
     <dialog id="hubDialog" class="hub-dialog" aria-labelledby="hubDialogTitle"><div class="hub-dialog-frame"><header><h2 id="hubDialogTitle"></h2><button type="button" id="hubDialogClose" aria-label="Close dialog">×</button></header><div id="hubDialogBody"></div></div></dialog>
     <script src="/js/pwa-register.js?v=5" defer></script>
-    <script type="module" src="/applications/library/page-ui/library.js?v=storycards23"></script>
+    <script type="module" src="/applications/library/page-ui/library.js?v=catalog24"></script>
 </body></html>
