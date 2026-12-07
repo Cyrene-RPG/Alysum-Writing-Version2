@@ -1,4 +1,4 @@
-import {mountLibraryHub} from './hub.js';
+import {mountLibraryHub} from './hub.js?v=catalog25';
 import {filterHubBooks,normalizeHubBook} from '/core/library/hub.js';
 import {createReadingState} from '/core/library/reading-state.js';
 const titles=['The Glass Harbor','A Court of Quiet Stars','Letters from the Last City','The Orchard at Midnight','Where the Wolves Remember','A Little More Thunder','The Clockmaker’s Daughter','Saltwater Promises','The Hollow House','When Summer Comes Back','Between Two Kingdoms','The Night Train Home','The Last Lightkeeper','The Art of Almost','A Thousand Small Endings','An Unlikely Alliance','Beyond the Blue Door','The Sparrow’s Promise','The Unfinished Map','We Were Fire'];

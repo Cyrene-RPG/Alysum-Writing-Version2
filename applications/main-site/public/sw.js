@@ -185,6 +185,15 @@ async function networkFirstAsset(event) {
     return resp;
   }).catch(() => null);
 
+  // Catalog markup, styles, and modules ship together. A slow phone must not
+  // receive a different release just because it cached the same asset path.
+  if (/^\/applications\/library\/(?:library-css|page-ui)\//.test(url.pathname)) {
+    const fresh = await network;
+    if (fresh && fresh.ok) return fresh;
+    return await cache.match(request) || await shell.match(request)
+      || fresh || new Response('', { status: 504 });
+  }
+
   if (isStudioPaintAsset(url)) {
     const fresh = await network;
     if (fresh && fresh.ok) return fresh;

@@ -20,8 +20,33 @@ const icons={
  filters:'M2 7h10m5 0h5M2 17h4m5 0h11M17 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM11 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
  list:'M8 5h14M8 12h14M8 19h14M2 5h1M2 12h1M2 19h1'
 };
-const symbol=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+const symbol=name=>`<svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 export function mountLibraryHub(root,{api,opened,preview=false}){
+ // A previously cached library document can start the current catalog module.
+ // Supply the layout dependency even when that document predates its link.
+ if(!document.querySelector('link[rel="stylesheet"][href^="/applications/library/library-css/catalog.css"]')){
+  const stylesheet=document.createElement('link');
+  stylesheet.rel='stylesheet';
+  stylesheet.href='/applications/library/library-css/catalog.css?v=2';
+  document.head.append(stylesheet);
+ }
+ if(!document.getElementById('librarySearchButton')){
+  const header=document.querySelector('.wd-welcome-inner');
+  if(header){
+   for(const id of ['writerLibraryNav','reader-icons']){
+    const nav=document.getElementById(id);
+    if(nav)header.prepend(nav);
+   }
+   const search=document.createElement('button');
+   search.id='librarySearchButton';
+   search.type='button';
+   search.textContent='Search';
+   search.setAttribute('aria-label','Search the library');
+   search.setAttribute('aria-haspopup','dialog');
+   header.append(search);
+  }
+ }
+ document.body.classList.add('library-hub');
  const {state,session}=opened,user=session.mode==='cloud'?session.user:null;
  let active=true,lastSnapshot=opened.snapshot;
  let epoch=0,books=new Map(),facets=[],tagChoices=[],warningChoices=[],personal=opened.snapshot||{records:[],subscriptions:[]},pending=false;
