@@ -247,3 +247,25 @@ html[data-ui-tone=light] { --hub-error: #b42318; }
 .hub-page .hub-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .hub-cover-tile .hub-cover>span{font-size:17px;padding:5px}
 }
+
+/* Compact AO3-inspired mobile story cards; desktop grid is unchanged. */
+@media(max-width:660px){
+ .hub-page .hub-story-card{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:4px 12px;padding:12px;border-radius:10px;align-items:start}
+ .hub-page .hub-story-card .hub-book-info{display:contents}
+ .hub-page .hub-story-card .hub-cover{grid-column:1;grid-row:1/4;width:64px;align-self:start;margin:0}
+ .hub-page .hub-story-card h3{grid-column:2;grid-row:1;padding:0;margin:0;font-size:22px;line-height:1.12}
+ .hub-page .hub-story-card .hub-author{grid-column:2;grid-row:2;margin:0;font-size:13px;line-height:1.25}
+ .hub-page .hub-story-card .hub-book-badges{grid-column:2;grid-row:3;justify-self:start;align-self:start;margin:0;font-size:10px}
+ .hub-page .hub-story-card .hub-description{grid-column:1/-1;margin:7px 0 2px;font-size:13px;line-height:1.45;-webkit-line-clamp:3}
+ .hub-page .hub-story-card .hub-tags{grid-column:1/-1;margin:2px 0;gap:4px}
+ .hub-page .hub-story-card .hub-book-meta{grid-column:1/-1;margin:4px 0 0;font-size:11px}
+ .hub-page .hub-story-card .hub-progress,.hub-page .hub-story-card .hub-reason{grid-column:1/-1;color:var(--muted);margin:0;font-size:11px}
+ .hub-page .hub-story-card .hub-card-actions{grid-column:1/-1;display:flex;justify-content:flex-start;gap:4px 12px;padding:0;margin:0;align-items:center}
+ .hub-page .hub-story-card .hub-card-actions a{width:auto;min-height:36px;margin:0 auto 0 0;color:var(--text);font-size:12px}
+ .hub-page .hub-story-card .hub-card-actions button{min-height:36px;font-size:12px}
+ .hub-page .hub-story-card .hub-card-actions [data-remove-library]{display:none}
+ .hub-page .hub-story-card .hub-owner-link{grid-column:1/-1;font-size:11px;margin:0}
+ .hub-page .hub-story-card .hub-shelf-picker{grid-column:1/-1;margin:0}
+ .hub-page .hub-story-card .hub-shelf-picker select{min-height:36px;padding:5px 9px;font-size:12px}
+ .hub-page .hub-story-list{gap:10px}
+}
