@@ -10,7 +10,7 @@ import {
 } from "./book-interior.js?v=20261206complete";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=backframes18";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=framefit19";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign, listDesignRecovery } from "./book-storage.js?v=recovery17";
 

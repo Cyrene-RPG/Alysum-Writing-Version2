@@ -40,8 +40,8 @@ export function drawCover(doc, d, count, guides) {
     }
     if(d.backFrame && d.backFrame!=="None"){
         const pad=d.backFramePadding??5, weight=d.backFrameWeight??2,color=d.backFrameColor||"#c7b78c";
-        const frame=doc.createElement("div");Object.assign(frame.style,{position:"absolute",left:(10-pad)+"%",top:(20-pad)+"%",width:(80+2*pad)+"%",padding:pad+"%",color:"inherit"});
-        Object.assign(blurb.style,{position:"relative",left:"auto",top:"auto",width:"100%"});
+        const frame=doc.createElement("div");Object.assign(frame.style,{position:"absolute",left:"max(.25in, 6%)",right:"max(.25in, 6%)",top:"max(.25in, 6%)",bottom:"max(.25in, 6%)",padding:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"inherit"});
+        Object.assign(blurb.style,{position:"relative",left:"auto",top:"auto",width:(100-2*Math.max(9,pad+4))+"%",maxHeight:"84%",overflow:"visible"});
         back.insertBefore(frame,blurb);frame.append(blurb);
         const svg=doc.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");Object.assign(svg.style,{position:"absolute",inset:"0",width:"100%",height:"100%",pointerEvents:"none",overflow:"visible"});
         const paths={
@@ -50,20 +50,21 @@ export function drawCover(doc, d, count, guides) {
           "Art Deco":"M12 2H88L98 12V88L88 98H12L2 88V12Z M6 22V6H22 M78 6H94V22 M94 78V94H78 M22 94H6V78",
           "Gothic":"M2 98V18Q2 8 12 8Q22 8 25 2Q28 8 38 8H62Q72 8 75 2Q78 8 88 8Q98 8 98 18V98Z",
           "Victorian":"M15 2H85Q85 15 98 15V85Q85 85 85 98H15Q15 85 2 85V15Q15 15 15 2Z M7 7Q20 7 7 20 M93 7Q80 7 93 20 M7 93Q20 93 7 80 M93 93Q80 93 93 80",
-          "Celtic":"M2 12L12 2L22 12L12 22Z M78 12L88 2L98 12L88 22Z M2 88L12 78L22 88L12 98Z M78 88L88 78L98 88L88 98Z M22 4H78 M22 96H78 M4 22V78 M96 22V78",
+          "Celtic":"M2 6L6 2L10 6L6 10Z M90 6L94 2L98 6L94 10Z M2 94L6 90L10 94L6 98Z M90 94L94 90L98 94L94 98Z M10 4H90 M10 96H90 M4 10V90 M96 10V90",
           "Fantasy vines":"M2 98Q15 85 2 72Q15 60 2 48Q15 36 2 24Q15 12 2 2H98Q85 12 98 24Q85 36 98 48Q85 60 98 72Q85 85 98 98Z",
           "Royal diamonds":"M2 2H98V98H2Z M45 2L50 -3L55 2L50 7Z M45 98L50 93L55 98L50 103Z",
           "Sci-fi circuit":"M2 30V10L10 2H35L40 7H60L65 2H90L98 10V30 M98 70V90L90 98H65L60 93H40L35 98H10L2 90V70 M2 36V64 M98 36V64",
-          "Industrial":"M2 2H98V98H2Z M2 15L15 2 M2 22L22 2 M78 98L98 78 M85 98L98 85",
+          "Industrial":"M2 2H98V98H2Z M2 7L7 2 M2 10L10 2 M90 98L98 90 M93 98L98 93",
           "Minimal corners":"M2 20V2H20 M80 2H98V20 M98 80V98H80 M20 98H2V80",
           "Rounded":"M12 2H88Q98 2 98 12V88Q98 98 88 98H12Q2 98 2 88V12Q2 2 12 2Z",
-          "Oval":"M50 2C114 2 114 98 50 98S-14 2 50 2Z",
+          "Oval":"M15 2H85Q98 2 98 15V85Q98 98 85 98H15Q2 98 2 85V15Q2 2 15 2Z",
           "Stars":"M2 2H98V98H2Z M50 -3L52 0L56 2L52 4L50 7L48 4L44 2L48 0Z",
           "Moon phases":"M2 2H98V98H2Z M45 2Q50 -7 55 2Q50 -2 45 2Z M45 98Q50 107 55 98Q50 102 45 98Z",
           "Baroque":"M2 20Q20 20 10 10Q0 0 20 2H80Q100 0 90 10Q80 20 98 20V80Q80 80 90 90Q100 100 80 98H20Q0 100 10 90Q20 80 2 80Z",
           "Geometric":"M15 2H85L98 15V85L85 98H15L2 85V15Z M20 5H80L95 20V80L80 95H20L5 80V20Z"
         };
         const path=doc.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[d.backFrame]||paths.Classic);path.setAttribute("fill","none");path.setAttribute("stroke",color);path.setAttribute("stroke-width",weight);path.setAttribute("vector-effect","non-scaling-stroke");svg.append(path);frame.append(svg);
+        const fit=()=>{let size=12;blurb.style.fontSize=size+"pt";while(blurb.scrollHeight>frame.clientHeight*.82&&size>8){size-=.25;blurb.style.fontSize=size+"pt";}if(blurb.scrollHeight>frame.clientHeight*.82){blurb.style.outline="1px dashed #d35959";blurb.title="Back text exceeds frame; shorten the blurb or use a larger trim.";}};fit();doc.fonts.ready.then(()=>{if(blurb.isConnected)fit();});
     }
     if(d.spineFinish==="Chrome"){
         const rgb=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:f;
