@@ -5,7 +5,7 @@ import {resolveStudioSession} from '/core/desktop/studio-session.js';
 import {loadWorkspaceProfile,peekWorkspaceProfile} from '/core/account/workspace-profile.js';
 import {initWorkspaceShell} from '/js/studio/shell.js?v=13';
 import {applyModeChrome} from '/js/mode-chrome.js';
-import {mountLibraryHub} from './hub.js?v=storycards23';
+import {mountLibraryHub} from './hub.js?v=catalog24';
 
 const root=document.getElementById('hubMain');let controller=null;
 
