@@ -319,7 +319,7 @@ export function paginate(doc, sections, d) {
             }
         }
         if (area.scrollHeight > area.clientHeight + 1) issues.add("Content overflows a page.");
-        const actualText = normalizeText([...doc.body.children].slice(firstPage).map(page => [...page.querySelector(".body").childNodes].filter(node => node !== heading).map(node => node.textContent).join(" ")).join(" "));
+        const parts=[];for(let n=firstPage;n<doc.body.childElementCount;n++){const body=doc.body.children[n].querySelector(".body");for(const node of body.childNodes)if(node!==heading)parts.push(node.textContent);}const actualText=normalizeText(parts.join(" "));
         if (actualText !== expectedText && actualText.replace(/\s/gu,"") !== expectedText.replace(/\s/gu,"")) issues.add("Manuscript text verification failed in " + section.title + ". Check the preview before printing.");
     }
     for (const el of doc.querySelectorAll("[data-destination]")) {

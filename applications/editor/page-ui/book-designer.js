@@ -7,7 +7,7 @@ import {
     interiorStyles,
     paginate,
     escapeText as esc,
-} from "./book-interior.js?v=20261206complete";
+} from "./book-interior.js?v=memory21";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=frameedges20";
@@ -413,11 +413,15 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         frame.contentDocument.body.style.zoom =
             zoom === "fit" ? Math.max(0.1, Math.min(1.2, (frame.clientWidth - 28) / (width * 96))) : zoom;
     }
-    function render() {
+    let interiorKey=null, interiorChecks=null;
+    function render(forceInterior=false) {
         clearTimeout(timer);
+        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament]);
+        const isCover=view==="cover"||view==="bound";
+        const reuse=interiorKey===layoutKey&&interiorChecks&&(!forceInterior)&&(isCover||interior.contentDocument.body.childElementCount>0);
+        const warnings = [...imageWarnings], hard = [];
+        if(reuse){hard.push(...interiorChecks.hard);warnings.push(...interiorChecks.warnings);}else{
         const sections = editionSections(chapters, d);
-        const warnings = [...imageWarnings],
-            hard = [];
         if (unavailableOutline.length) hard.push("Some previously included manuscript chapters are unavailable. Reopen the latest manuscript before printing.");
         if (!sections.length) hard.push("Add a chapter or a custom page to export.");
         if (d.width - d.inside - d.outside < 1 || d.height - d.top - d.bottom < 1)
@@ -442,6 +446,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             )
                 warnings.push("An interior image is below 200 pixels per printed inch.");
         }
+        interiorKey=layoutKey;interiorChecks={hard:[...hard],warnings:warnings.slice(imageWarnings.length)};
+        }
+        if(isCover&&!forceInterior)interior.contentDocument.body.replaceChildren();
         cover.contentDocument.body.style.perspective = "";
         const size = drawCover(cover.contentDocument, d, count, true);
         if (d.frontArtwork && d.frontArtworkPixels / d.width < 200) warnings.push("The front cover image is below 200 pixels per printed inch.");
@@ -472,8 +479,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         cover.contentDocument.title = d.title + " — cover";
         showView();
     }
-    let saveQueue=Promise.resolve();
-    function persist(){const snapshot=structuredClone(d);snapshot.outline.push(...unavailableOutline);const version=++generation;saveQueue=saveQueue.catch(()=>{}).then(()=>persistSnapshot(snapshot,version));return saveQueue;}
+    let saveQueue=Promise.resolve(), pendingSave=false, saving=false;
+    function persist(){generation++;pendingSave=true;if(!saving){saving=true;saveQueue=(async()=>{let ok=true;try{while(pendingSave){pendingSave=false;const version=generation;const snapshot=structuredClone(d);snapshot.outline.push(...unavailableOutline);ok=await persistSnapshot(snapshot,version);}return ok;}finally{saving=false;}})();}return saveQueue;}
     async function persistSnapshot(snapshot,version) {
         status.textContent = "Saving design…";
         try {
@@ -928,7 +935,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             busy = true;
             btn.disabled = true;
             try {
-                render();
+                render(a==="signatures");
                 const sections = editionSections(chapters, d);
                 if (!sections.length) throw new Error("Add a chapter or custom page first.");
                 if (a === "epub") await exportEpub(sections, d);
