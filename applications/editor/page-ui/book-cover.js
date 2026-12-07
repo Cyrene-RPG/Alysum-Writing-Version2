@@ -64,6 +64,11 @@ export function drawCover(doc, d, count, guides) {
           "Geometric":"M15 2H85L98 15V85L85 98H15L2 85V15Z M20 5H80L95 20V80L80 95H20L5 80V20Z"
         };
         const path=doc.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[d.backFrame]||paths.Classic);path.setAttribute("fill","none");path.setAttribute("stroke",color);path.setAttribute("stroke-width",weight);path.setAttribute("vector-effect","non-scaling-stroke");svg.append(path);frame.append(svg);
+        if(d.backFramePosition==="Bleed edge"||d.backFramePosition==="Trim edge"){
+            const bleed=d.backFramePosition==="Bleed edge"?d.bleed:0;
+            const edge=doc.createElement("div");Object.assign(edge.style,{position:"absolute",left:-bleed+"in",top:-bleed+"in",bottom:-bleed+"in",right:"0",pointerEvents:"none"});
+            svg.style.inset="0";edge.append(svg);back.append(edge);back.style.overflow="visible";
+        }
         const fit=()=>{let size=12;blurb.style.fontSize=size+"pt";while(blurb.scrollHeight>frame.clientHeight*.82&&size>8){size-=.25;blurb.style.fontSize=size+"pt";}if(blurb.scrollHeight>frame.clientHeight*.82){blurb.style.outline="1px dashed #d35959";blurb.title="Back text exceeds frame; shorten the blurb or use a larger trim.";}};fit();doc.fonts.ready.then(()=>{if(blurb.isConnected)fit();});
     }
     if(d.spineFinish==="Chrome"){
