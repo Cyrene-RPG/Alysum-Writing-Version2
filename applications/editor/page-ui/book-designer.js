@@ -343,9 +343,27 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div>${button("recover-design", "Recover previous design")}${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools"><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div><button type="button" class="bd-mobile-toggle" aria-expanded="false" aria-controls="bd-mobile-tools">Tools ▾</button><button type="button" class="bd-mobile-fullscreen" aria-pressed="false">Full screen</button>${button("recover-design", "Recover previous design")}${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools" id="bd-mobile-tools"><button type="button" class="bd-mobile-done">Done — show preview</button><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
+    const mobile=matchMedia("(max-width:660px), (max-width:950px) and (pointer:coarse)");
+    const toolsToggle=dialog.querySelector(".bd-mobile-toggle"), toolsDone=dialog.querySelector(".bd-mobile-done"), fullToggle=dialog.querySelector(".bd-mobile-fullscreen"), preview=dialog.querySelector(".bd-preview");
+    function mobileTools(open){
+        dialog.dataset.mobileTools=open?"open":"closed";toolsToggle.setAttribute("aria-expanded",String(open));toolsToggle.textContent=open?"Tools ▴":"Tools ▾";preview.inert=mobile.matches&&open;
+        if(mobile.matches&&open)toolsDone.focus();else if(mobile.matches)toolsToggle.focus();
+    }
+    toolsToggle.onclick=()=>mobileTools(dialog.dataset.mobileTools!=="open");
+    toolsDone.onclick=()=>mobileTools(false);
+    fullToggle.onclick=async()=>{
+        const active=dialog.dataset.mobileFocus!=="true";dialog.dataset.mobileFocus=String(active);fullToggle.setAttribute("aria-pressed",String(active));fullToggle.textContent=active?"Exit full screen":"Full screen";
+        if(active){mobileTools(false);try{await dialog.requestFullscreen?.();}catch{}}
+        else if(document.fullscreenElement===dialog){try{await document.exitFullscreen();}catch{}}
+    };
+    const resetMobile=()=>{if(!mobile.matches){mobileTools(false);dialog.dataset.mobileFocus="false";fullToggle.setAttribute("aria-pressed","false");fullToggle.textContent="Full screen";}};
+    mobile.addEventListener("change",resetMobile);
+    const fullscreenChanged=()=>{if(!document.fullscreenElement&&dialog.dataset.mobileFocus==="true"){dialog.dataset.mobileFocus="false";fullToggle.setAttribute("aria-pressed","false");fullToggle.textContent="Full screen";}};
+    document.addEventListener("fullscreenchange",fullscreenChanged);
+    dialog.addEventListener("close",()=>{mobile.removeEventListener("change",resetMobile);document.removeEventListener("fullscreenchange",fullscreenChanged);},{once:true});
     const [interior, cover] = dialog.querySelectorAll("iframe");
     for (const frame of [interior, cover]) {
         frame.contentDocument.head.append(document.createElement("style"));
@@ -888,6 +906,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     dialog.addEventListener("cancel", (e) => {
         e.preventDefault();
+        if(mobile.matches&&dialog.dataset.mobileTools==="open"){mobileTools(false);return;}
         void close();
     });
     dialog.addEventListener("click", async (e) => {
