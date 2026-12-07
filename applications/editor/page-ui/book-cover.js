@@ -63,7 +63,15 @@ export function drawCover(doc, d, count, guides) {
           "Baroque":"M2 20Q20 20 10 10Q0 0 20 2H80Q100 0 90 10Q80 20 98 20V80Q80 80 90 90Q100 100 80 98H20Q0 100 10 90Q20 80 2 80Z",
           "Geometric":"M15 2H85L98 15V85L85 98H15L2 85V15Z M20 5H80L95 20V80L80 95H20L5 80V20Z"
         };
-        const path=doc.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[d.backFrame]||paths.Classic);path.setAttribute("fill","none");path.setAttribute("stroke",color);path.setAttribute("stroke-width",weight);path.setAttribute("vector-effect","non-scaling-stroke");svg.append(path);frame.append(svg);
+        const path=doc.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[d.backFrame]||paths.Classic);path.setAttribute("fill","none");path.setAttribute("stroke",color);
+        if(d.backFrameFinish==="Chrome"){
+            const ns=svg.namespaceURI, defs=doc.createElementNS(ns,"defs"), gradient=doc.createElementNS(ns,"linearGradient");
+            const id="back-frame-chrome";gradient.setAttribute("id",id);gradient.setAttribute("x1","0%");gradient.setAttribute("y1","0%");gradient.setAttribute("x2","100%");gradient.setAttribute("y2","100%");
+            const valid=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:f, tint=valid(color,"#c7b78c"), hi=valid(d.backFrameHighlight,"#ffffff");
+            const mix=(a,b,p)=>"rgb("+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-p)+parseInt(b.slice(i,i+2),16)*p)).join(",")+")";
+            const bright=mix(tint,hi,(d.backFrameShine??75)/100),dark=mix(tint,"#101018",(d.backFrameReflection??80)/100);
+            for(const [offset,value] of [[0,bright],[.18,tint],[.34,dark],[.48,bright],[.52,dark],[.72,tint],[.87,bright],[1,tint]]){const stop=doc.createElementNS(ns,"stop");stop.setAttribute("offset",offset);stop.setAttribute("stop-color",value);gradient.append(stop);}defs.append(gradient);svg.append(defs);path.setAttribute("stroke","url(#"+id+")");
+        }path.setAttribute("stroke-width",weight);path.setAttribute("vector-effect","non-scaling-stroke");svg.append(path);frame.append(svg);
         if(d.backFramePosition==="Bleed edge"||d.backFramePosition==="Trim edge"){
             const bleed=d.backFramePosition==="Bleed edge"?d.bleed:0;
             const edge=doc.createElement("div");Object.assign(edge.style,{position:"absolute",left:-bleed+"in",top:-bleed+"in",bottom:-bleed+"in",right:"0",pointerEvents:"none"});
