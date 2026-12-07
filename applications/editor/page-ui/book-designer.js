@@ -10,7 +10,7 @@ import {
 } from "./book-interior.js?v=20261206complete";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=20261206spine12";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=backframes18";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign, listDesignRecovery } from "./book-storage.js?v=recovery17";
 
@@ -67,6 +67,7 @@ function defaults(book, author) {
         titleSize: 38,
         coverAlign: "center",
         blurb: "",
+        backFrame:"None",backFrameColor:"#c7b78c",backFrameWeight:2,backFramePadding:5,backArtwork:"",backOpacity:30,backFade:"Uniform",backBlur:0,backZoom:100,backX:50,backY:50,
         spineLabel: book.title || "",
         spineSize:14, spineX:50, spineY:50, spineFinish:"Solid", spineTint:"#b4c3d1", spineHighlight:"#ffffff", spineShine:75, spineReflection:80,
         manualSpine: false,
@@ -227,6 +228,8 @@ function panel(name, d, chapters, report) {
             num("titleY", "Title position from top (%)", 0, 80, 1),
             ...layerControls.filter((_,i)=>d.layers[i].face==="front"), button("text","Add front text"), endSection,
             section("back","Back cover lettering"), select("backFont","Back cover font",coverFontChoices(d)), area("blurb", "Back cover copy"), ...layerControls.filter((_,i)=>d.layers[i].face==="back"), button("back-text","Add back text"), endSection,
+            section("back-frame","Back text frame"), select("backFrame","Frame style",["None","Classic","Double line","Art Deco","Gothic","Victorian","Celtic","Fantasy vines","Royal diamonds","Sci-fi circuit","Industrial","Minimal corners","Rounded","Oval","Stars","Moon phases","Baroque","Geometric"]), input("backFrameColor","Frame color","color"), num("backFrameWeight","Line thickness",1,8,0.5), num("backFramePadding","Space around text (%)",1,9,0.5), endSection,
+            section("back-art","Faded back artwork"), upload("back-artwork","Back background image — drop or browse"), num("backOpacity","Image opacity (%)",0,100,1), select("backFade","Fade direction",["Uniform","Fade top","Fade bottom","Fade left","Fade right","Soft edges"]), num("backBlur","Blur (px)",0,20,1), num("backZoom","Zoom (%)",100,300,1), num("backX","Horizontal crop (%)",0,100,1), num("backY","Vertical crop (%)",0,100,1), button("clear-back-artwork","Remove back image"), endSection,
             section("spine","Spine lettering",true), select("spineFont","Spine font",coverFontChoices(d)),
             input("spineLabel", "Spine lettering"),
             num("spineSize","Spine type size (pt)",4,100,1), num("spineX","Spine text across (%)",0,100,1), num("spineY","Spine text along (%)",0,100,1), select("spineFinish","Spine lettering finish",["Solid","Chrome"]), input("spineTint","Spine chrome tint","color"), input("spineHighlight","Spine chrome highlight","color"), num("spineShine","Spine shine (%)",0,100,1), num("spineReflection","Spine reflection (%)",0,100,1), ...layerControls.filter((_,i)=>d.layers[i].face==="spine"), button("spine-text","Add spine text box"), button("sync-spine-font","Match spine to front text font"), endSection, section("print","Print dimensions"),
@@ -658,6 +661,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     pixels: test.naturalWidth,
                     aspect: test.naturalWidth + "/" + test.naturalHeight,
                 });
+            } else if (el.dataset.upload === "back-artwork") {
+                d.backArtwork=src; d.backArtworkPixels=test.naturalWidth;
             } else if (el.dataset.upload === "front-cover") {
                 d.originalFrontArtwork = src;
                 d.artworkProject = null; d.frontArtwork = src;
@@ -690,7 +695,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes("Files");
     function dropInput(e) {
-        return e.target.closest("label")?.querySelector('input[data-upload="front-cover"],input[data-upload="jacket"],input[data-upload="layer"]');
+        return e.target.closest("label")?.querySelector('input[data-upload="back-artwork"],input[data-upload="front-cover"],input[data-upload="jacket"],input[data-upload="layer"]');
     }
     function highlight(el, active) {
         if (el) { el.style.outline = active ? "2px dashed #429bce" : ""; el.style.outlineOffset = active ? "-2px" : ""; }
@@ -899,6 +904,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         if (a === "edit-artwork") { await editArtwork(); return; }
         if (a === "restore-artwork") { if(d.originalFrontArtwork && confirm("Restore original artwork?")) {d.artworkProject=null;d.frontArtwork=d.originalFrontArtwork; changed(true);} return; }
         if (a === "reset-front-position") { d.frontX=d.frontY=0; d.frontZoom=100; d.frontFit="Fill"; changed(true); return; }
+        if (a === "clear-back-artwork") {d.backArtwork="";changed(true);return;}
         if (a === "clear-front") { d.artworkProject = null; d.frontArtwork = ""; changed(true); return; }
         if (a === "reset-palette") { d.autoCoverPalette=false; d.matchingColor = d.coverColor; d.matchingInk = d.ink; changed(true); return; }
         if (a === "match-palette") {
