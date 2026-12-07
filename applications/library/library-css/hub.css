@@ -211,3 +211,24 @@ html[data-ui-tone=light] { --hub-error: #b42318; }
 .hub-term-picker [data-picked], .hub-term-picker [data-matches] { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .hub-term-picker [data-picked] button { border-color: var(--accent); }
 @media (max-width: 520px) { .hub-tabs { justify-content: space-between; gap: 8px; flex-wrap: wrap; } }
+
+/* Catalog entries use full-width tags and summary; shelves remain cover-first. */
+.hub-page .hub-story-list{grid-template-columns:minmax(0,1fr);gap:12px}
+.hub-page .hub-story-list .hub-story-entry{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 14px;padding:14px;align-items:start}
+.hub-story-entry .hub-cover{align-self:start}
+.hub-story-entry .hub-book-info{display:flex;flex-direction:column;justify-content:center;min-height:90px}
+.hub-story-entry .hub-book h3,.hub-story-entry h3{font-size:24px;margin:0 0 4px}
+.hub-story-entry .hub-book-badges{order:3;margin-top:6px}
+.hub-story-entry .hub-story-details{grid-column:1/-1;min-width:0}
+.hub-story-entry .hub-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin:9px 0;line-height:1.6;font-size:14px;color:var(--text)}
+.hub-story-entry .hub-tags{gap:4px 8px}
+.hub-story-entry .hub-tags :is(a,span){background:none;padding:0;border-radius:0;font-size:12px;color:var(--text);text-decoration:underline dotted;text-underline-offset:3px}
+.hub-story-entry .hub-book-meta{font-size:12px}
+.hub-page .hub-story-entry .hub-card-actions a{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.hub-story-entry .hub-shelf-picker{grid-column:1/-1}
+.hub-page .hub-cover-grid{grid-template-columns:repeat(auto-fill,minmax(110px,154px));gap:16px}
+.hub-page .hub-cover-only{display:block;padding:0;border:0;background:transparent}
+.hub-cover-only .hub-book-info,.hub-cover-only .hub-story-details,.hub-cover-only .hub-shelf-picker{display:none}
+.hub-cover-only .hub-cover{width:100%}
+.hub-story-entry .hub-cover>span{font-size:15px;padding:5px}
+@media(max-width:600px){.hub-page .hub-story-list .hub-story-entry{grid-template-columns:64px minmax(0,1fr);padding:12px;gap:8px 12px}.hub-story-entry h3{font-size:22px}.hub-story-entry .hub-book-info{min-height:80px}.hub-page .hub-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
