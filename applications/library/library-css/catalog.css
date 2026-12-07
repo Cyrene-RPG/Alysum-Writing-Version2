@@ -134,3 +134,33 @@ body.library-hub {
   .hub-story-card:not(:hover,:focus-within) .catalog-shelf-menu:not([open]),
   .hub-cover-tile:not(:hover,:focus-within) .hub-tile-menu:not([open]) { opacity: 0; }
 }
+
+/* Phone catalog: keep navigation scrollable and shelf actions in normal flow. */
+@media (max-width: 800px) {
+  .library-hub .wd-welcome-inner,
+  .library-hub .hub-page,
+  .catalog-main, #hubContent { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .catalog-sidebar { max-width: calc(100% + 32px); overscroll-behavior-inline: contain; }
+  .catalog-sidebar :is(a,button) { white-space: nowrap; }
+  .hub-page .hub-browse-controls { min-width: 0; max-width: 100%; }
+  .hub-page #hubSort { max-width: 100%; min-width: 0; font-size: 16px; }
+  .hub-cover-tile .hub-tile-menu summary { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; }
+  .hub-cover-tile .hub-tile-menu div { width: min(145px, 75vw); }
+  .hub-cover-tile .hub-tile-menu button { min-height: 44px; white-space: normal; }
+  .hub-cover-grid .hub-cover-tile:nth-child(3n+1) .hub-tile-menu div { left: 0; right: auto; }
+}
+@media (max-width: 620px) {
+  .library-hub #writerLibraryNav { width: 100%; min-width: 0; flex: 0 1 100%; overflow-x: auto; }
+  .library-hub #writerLibraryNav .wd-nav { width: max-content; min-width: 100%; justify-content: space-between; }
+  .library-hub #writerLibraryNav a { flex: none; white-space: nowrap; padding-inline: 9px; }
+  .hub-page .hub-story-card { grid-template-columns: 76px minmax(0,1fr); }
+  .hub-story-card :is(.hub-description,.hub-tags,.hub-book-meta,.hub-progress,.hub-reason,.hub-card-actions,.hub-owner-link) { grid-column: 1/-1; min-width: 0; overflow-wrap: anywhere; }
+  .hub-story-card .hub-book-badges { flex-wrap: wrap; }
+  .hub-story-card .catalog-shelf-menu { position: static; grid-column: 1/-1; min-width: 0; justify-self: stretch; }
+  .hub-story-card .catalog-shelf-menu summary { min-height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid var(--hub-line); }
+  .hub-story-card .catalog-shelf-menu[open] label { position: static; min-width: 0; margin-top: 8px; }
+  .hub-story-card .catalog-shelf-menu select { width: 100%; min-height: 44px; font-size: 16px; }
+  .hub-story-card .catalog-shelf-menu button { min-height: 44px; white-space: normal; }
+  .hub-page .hub-story-card .hub-card-actions { flex-wrap: wrap; }
+  .hub-story-card .hub-cover > span { font-size: 16px; padding: 5px; }
+}
