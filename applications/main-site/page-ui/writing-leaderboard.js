@@ -7,12 +7,13 @@ let period="week", request=0, session=null, participating=false, saving=false;
 const fmt=new Intl.NumberFormat();
 const podium=byId("lb-podium");
 function avatarFor(row){const a=document.createElement("span");a.className="lb-avatar";a.textContent=(row?.display_name||"").slice(0,1).toUpperCase();const url=safeAvatar(row?.avatar_url);if(url){const img=document.createElement("img");img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";img.src=url;img.addEventListener("error",()=>img.remove());a.append(img);}return a;}
-function renderPodium(rows){podium.replaceChildren();for(const place of [2,1,3]){const row=rows.find(r=>Number(r.place)===place && Number(r.score)>0);const card=document.createElement("div");card.className="lb-podium-place lb-place-"+place+(row?"":" lb-vacant");const medal=document.createElement("span");medal.className="lb-medal";medal.textContent=place===1?"♛":place===2?"Ⅱ":"Ⅲ";const avatar=avatarFor(row);if(!row)avatar.textContent="—";const name=document.createElement("strong");name.textContent=row?row.display_name:"Open spot";const score=document.createElement("span");score.className="lb-podium-score";score.textContent=row?fmt.format(row.score)+(period==="streak"?" days":" words"):"Not ranked";const base=document.createElement("div");base.className="lb-podium-base";base.textContent="#"+place;card.append(medal,avatar,name,score,base);podium.append(card);}}
+function renderPodium(rows){const featured=new Set();podium.replaceChildren();for(const place of [2,1,3]){const row=rows.find(r=>Number(r.place)===place && Number(r.score)>0);if(row)featured.add(row);const card=document.createElement("div");card.className="lb-podium-place lb-place-"+place+(row?"":" lb-vacant");const medal=document.createElement("span");medal.className="lb-medal";medal.textContent=place===1?"♛":place===2?"Ⅱ":"Ⅲ";const avatar=avatarFor(row);if(!row)avatar.textContent="—";const name=document.createElement("strong");name.textContent=row?row.display_name:"Open spot";const score=document.createElement("span");score.className="lb-podium-score";score.textContent=row?fmt.format(row.score)+(period==="streak"?" days":" words"):"Not ranked";const base=document.createElement("div");base.className="lb-podium-base";base.textContent="#"+place;card.append(medal,avatar,name,score,base);podium.append(card);}return featured;}
 function safeAvatar(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
 function render(rows){
- list.replaceChildren(); personal.hidden=true; renderPodium(rows);
+ list.replaceChildren(); personal.hidden=true; const featured=renderPodium(rows);
  for(const row of rows){
   if(row.is_me){personal.hidden=false;personal.textContent="Your rank: #"+row.place+" · "+fmt.format(row.score)+(period==="streak"?" days":" words");}
+  if(featured.has(row))continue;
   const li=document.createElement("li");li.className="lb-row"+(row.is_me?" lb-me":"");li.dataset.rank=String(row.place);
   const rank=document.createElement("span");rank.className="lb-rank";rank.textContent="#"+row.place;
   const avatar=document.createElement("span");avatar.className="lb-avatar";avatar.textContent=(row.display_name||"W").slice(0,1).toUpperCase();
@@ -22,7 +23,7 @@ function render(rows){
   li.append(rank,avatar,name,score);list.append(li);
  }
  status.textContent=rows.some(r=>Number(r.score)>0)?"":"The podium is open. Be the first to claim a spot.";
- if(!rows.length){const empty=document.createElement("li");empty.className="lb-empty";empty.textContent="No rankings for this period yet.";list.append(empty);}
+ if(!list.children.length){const empty=document.createElement("li");empty.className="lb-empty";empty.textContent=rows.length?"No other writers ranked yet.":"No rankings for this period yet.";list.append(empty);}
  if(participating&&personal.hidden){personal.hidden=false;personal.textContent="No recorded score for this period yet.";}
 }
 async function load(){
