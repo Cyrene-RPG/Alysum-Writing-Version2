@@ -1,6 +1,15 @@
 // Companion is deliberately outside the editable manuscript.
 const STOP = new Set("a an the and or but if to of in on at for from with by as is was were are be been being it its he she they them his her their you your i me my we our that this these those not had has have do did so then than there here who what when where which would could should can will just".split(" "));
 const TAGS = new Set("said smirked growled snarled hissed whispered muttered murmured chuckled laughed sighed grinned frowned nodded shrugged snapped yelled shouted cried replied asked retorted scoffed groaned gasped breathed glared stared looked suddenly".split(" "));
+export const NO_NO_WORDS = new Set(TAGS);
+export function noNoWordAtCaret(text, offset) {
+    const before = text.slice(0, offset);
+    const hit = before.match(/([\p{L}]+(?:[\u0027’][\p{L}]+)*)([^\p{L}\p{N}\u0027’]*)$/u);
+    if (!hit || !NO_NO_WORDS.has(hit[1].toLowerCase())) return null;
+    const start = before.length - hit[0].length, end = start + hit[1].length;
+    if (/[\p{L}\p{N}\u0027’]/u.test(text.charAt(start - 1)) || /[\p{L}\p{N}\u0027’]/u.test(text.charAt(end))) return null;
+    return { word: hit[1], start, end, completed: end < offset };
+}
 const tokenize = text => text.toLowerCase().match(/[\p{L}]+(?:['’][\p{L}]+)*/gu) || [];
 export function repeatedWord(text, { scan = false, exclude = new Set() } = {}) {
     const words = tokenize(text);
@@ -74,7 +83,7 @@ const AWAKE = `<svg class="wc-awake" viewBox="0 0 140 100" aria-hidden="true">
 <g transform="translate(41 36) scale(.9)">${face(true)}</g></g>
 </svg>`;
 
-export function mountWritingCompanion({ pageEl, userId }) {
+export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     const button = document.getElementById("writing-companion");
     if (!button || !pageEl || document.getElementById("writingCompanionPet")) return;
     const key = "alysum:writing-companion:" + (userId || "local");
@@ -104,11 +113,11 @@ export function mountWritingCompanion({ pageEl, userId }) {
     const dialog = document.createElement("dialog");
     dialog.className = "wc-dialog";
     dialog.setAttribute("aria-labelledby", "wc-title");
-    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> Overused word interactions</label><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><button type="button" class="quote-button" data-scan>Scan chapter now</button><p class="wc-scan-status" role="status"></p><form method="dialog"><button class="quote-button">Done</button></form>`;
+    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> No-no word swatting (automatically removes listed words)</label><p class="wc-scan-status">Only newly typed words are removed. Existing chapters are not changed. Use Undo to restore a removed word.</p><details><summary>No-no word list</summary><p class="wc-list"></p></details><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><form method="dialog"><button class="quote-button">Done</button></form>`;
     document.body.append(dialog);
-    let idleTimer, poseTimer, inputTimer, noticeTimer, lastAlert = 0;
+    dialog.querySelector(".wc-list").textContent = [...NO_NO_WORDS].join(", ");
+    let idleTimer, poseTimer, inputTimer, noticeTimer;
     let firstIdle = true, nextIdle = 0;
-    const seen = new Map();
     function visible() { return prefs.enabled && pageEl.getClientRects().length > 0 && !document.hidden; }
     function pose(name, duration) {
         clearTimeout(poseTimer);
@@ -146,7 +155,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
         if (name === "reduced") { motionOverride = !prefs.reduced; prefs.motionOverride = motionOverride; }
         try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
         refresh(); schedule();
-        if (prefs.enabled && prefs.repeats && (name === "enabled" || name === "repeats")) inspect({ force: true });
+        clearTimeout(inputTimer);
     });
     button.addEventListener("click", () => { refresh(); if (!dialog.open) dialog.showModal(); });
     dismiss.addEventListener("click", hideNotice);
@@ -158,67 +167,105 @@ export function mountWritingCompanion({ pageEl, userId }) {
     pet.addEventListener("click", () => {
         if (visible() && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
     });
-    let chapterSignature = null;
-    let scanTimer;
+    let removing = false, lastRemoval = null;
+    const undo = document.createElement("button");
+    undo.type = "button"; undo.textContent = "Undo removal"; undo.hidden = true;
+    notice.insertBefore(undo, dismiss);
     function alertWord(result, preview = false) {
-        if (!preview) seen.set(result.word, Date.now());
-        if (seen.size > 100) seen.delete(seen.keys().next().value);
         hideNotice();
-        message.textContent = preview ? 'Swat preview: “' + result.word + '”' : '“' + result.word + '” appears ' + result.count + ' times in ' + result.scope + '. Check whether the repetition is intentional.';
+        undo.hidden = preview;
+        message.textContent = preview ? 'Swat preview: “' + result.word + '”' : 'Swatted “' + result.word + '” out of your manuscript.';
         notice.hidden = false;
         if (!reduced()) {
             const copy = document.createElement("span");
             copy.className = "wc-word" + (motionOverride ? " wc-motion-override" : "");
             copy.textContent = result.word; copy.setAttribute("aria-hidden", "true");
-            // Put the flying word beside the actual paw, not inside the notice.
             pet.append(copy);
+            // Restart even when another no-no word was just swatted.
+            pet.dataset.pose = "sleep"; void pet.offsetWidth;
             pose("swat", 1900);
             copy.addEventListener("animationend", () => copy.remove(), { once: true });
         }
         noticeTimer = setTimeout(hideNotice, 8000);
     }
-    function inspect({ force = false } = {}) {
-        if (!visible() || !prefs.repeats || !pageEl.isContentEditable) return false;
-        const text = pageEl.innerText || pageEl.textContent || "";
-        const excluded = force ? new Set() : new Set([...seen].filter(([, time]) => Date.now() - time < 30000).map(([word]) => word));
-        const result = repeatedWord(text, { scan: true, exclude: excluded });
-        if (!result) return false;
-        if (pet.dataset.pose === "swat" && !force) {
-            clearTimeout(scanTimer);
-            scanTimer = setTimeout(() => inspect(), 1950);
-            return true;
-        }
-        alertWord(result);
-        return true;
+    function candidate() {
+        if (!visible() || !prefs.repeats || !pageEl.isContentEditable || removing) return null;
+        const sel = document.getSelection(), node = sel?.anchorNode;
+        if (!sel?.isCollapsed || node?.nodeType !== Node.TEXT_NODE || !pageEl.contains(node)) return null;
+        const hit = noNoWordAtCaret(node.data, sel.anchorOffset);
+        return hit ? { ...hit, node, offset: sel.anchorOffset, original: node.data } : null;
     }
-    function queueScan() {
+    function removeWord(hit) {
+        if (!hit || removing || !visible() || !prefs.repeats || !pageEl.isContentEditable || !pageEl.contains(hit.node) || hit.node.data !== hit.original) return;
+        const sel = document.getSelection();
+        if (!sel?.isCollapsed || sel.anchorNode !== hit.node || sel.anchorOffset !== hit.offset) return;
+        const range = document.createRange();
+        range.setStart(hit.node, hit.start); range.setEnd(hit.node, hit.end);
+        const rect = range.getBoundingClientRect();
+        const restore = range.cloneRange(); restore.collapse(true);
+        removing = true;
+        try {
+            // A native editing command preserves the browser's undo stack when supported.
+            sel.removeAllRanges(); sel.addRange(range);
+            let native = false;
+            try { native = document.execCommand("delete", false, null); } catch {}
+            if (hit.node.data === hit.original && pageEl.contains(hit.node)) {
+                range.deleteContents(); native = false;
+            }
+            if (pageEl.contains(hit.node) && hit.node.data === hit.original) return;
+            // Preserve the delimiter and the typing caret, without rewriting chapter HTML.
+            if (pageEl.contains(hit.node)) {
+                const caret = document.createRange();
+                caret.setStart(hit.node, Math.min(hit.node.length, hit.offset - (hit.end - hit.start)));
+                caret.collapse(true); sel.removeAllRanges(); sel.addRange(caret);
+            }
+            lastRemoval = { word: hit.word, range: restore, html: pageEl.innerHTML, native };
+            onRemoval?.();
+            alertWord(hit);
+            if (!reduced() && rect.width && rect.height) {
+                const ghost = document.createElement("span");
+                ghost.className = "wc-removed-word";
+                ghost.textContent = hit.word;
+                ghost.setAttribute("aria-hidden", "true");
+                ghost.style.left = rect.left + "px"; ghost.style.top = rect.top + "px";
+                document.body.append(ghost);
+                ghost.addEventListener("animationend", () => ghost.remove(), { once: true });
+                setTimeout(() => ghost.remove(), 1600);
+            }
+        } finally { removing = false; }
+    }
+    function checkTypedWord(event) {
         clearTimeout(inputTimer);
-        // No caret dependency: mobile keyboards and rich text can temporarily lose selection.
-        inputTimer = setTimeout(() => {
-            const text = pageEl.innerText || pageEl.textContent || "";
-            if (text === chapterSignature) return;
-            chapterSignature = text;
-            inspect();
-        }, 100);
+        if (removing || event?.isComposing || !prefs.enabled || !prefs.repeats) return;
+        if (event?.inputType && !["insertText", "insertCompositionText", "insertReplacementText"].includes(event.inputType)) return;
+        const hit = candidate();
+        if (hit) inputTimer = setTimeout(() => removeWord(hit), hit.completed ? 0 : 320);
     }
-    pageEl.addEventListener("input", event => { if (!event.isComposing) queueScan(); });
-    pageEl.addEventListener("compositionend", queueScan);
-    const chapterObserver = new MutationObserver(queueScan);
-    chapterObserver.observe(pageEl, { childList: true, subtree: true, characterData: true });
+    pageEl.addEventListener("input", checkTypedWord);
+    pageEl.addEventListener("compositionend", checkTypedWord);
+    undo.addEventListener("click", () => {
+        const item = lastRemoval;
+        if (!item || pageEl.innerHTML !== item.html || !pageEl.contains(item.range.startContainer)) {
+            message.textContent = "Use your editor’s Undo to restore the word."; return;
+        }
+        removing = true;
+        try {
+            pageEl.focus();
+            const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(item.range);
+            let restored = false;
+            if (item.native) { try { restored = document.execCommand("undo", false, null); } catch {} }
+            if (!restored || pageEl.innerHTML === item.html) {
+                item.range.insertNode(document.createTextNode(item.word));
+                item.range.collapse(false); sel.removeAllRanges(); sel.addRange(item.range);
+            }
+            onRemoval?.(); lastRemoval = null; hideNotice();
+        } finally { removing = false; }
+    });
     dialog.querySelector("[data-swat-preview]").addEventListener("click", () => {
         if (!prefs.enabled) return;
         dialog.close();
-        alertWord({ word: "smirked", count: 3, scope: "preview" }, true);
+        alertWord({ word: "smirked" }, true);
     });
-    dialog.querySelector("[data-scan]").addEventListener("click", () => {
-        if (!prefs.enabled || !prefs.repeats) {
-            dialog.querySelector(".wc-scan-status").textContent = "Enable the companion and overused word interactions first.";
-            return;
-        }
-        if (inspect({ force: true })) dialog.close();
-        else dialog.querySelector(".wc-scan-status").textContent = "No repeated words reached the warning threshold in this chapter.";
-    });
-    setTimeout(queueScan, 250);
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });
     const observer = new MutationObserver(refresh);
