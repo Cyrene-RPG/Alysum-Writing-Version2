@@ -1,3 +1,4 @@
+import { searchMuseumArt, downloadMuseumArt, museumImage } from "./book-museum-art.js?v=1";
 import { coverFontChoices } from "./book-cover-fonts.js";
 import { openArtworkEditor } from "./book-artwork-editor.js?v=2";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./book-interior.js?v=advanced23";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=toolkit21";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=museum22";
 import { ornaments, textures, coverLayouts, layoutPatch } from "./book-cover-assets.js?v=1";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign, listDesignRecovery } from "./book-storage.js?v=recovery17";
@@ -239,12 +240,16 @@ function panel(name, d, chapters, report) {
         ].join("");
     if (name === "Cover") {
         const layerControls = [...d.layers.map((layer, i) => {
-                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,opacity:100,vectorStroke:2,vectorFill:false,...layer});
-                return `<details class="bd-item" data-layer="${i}" data-section="layer-${i}"><summary>${esc(layer.face)} · ${esc(layer.kind==="text"?layer.text||"Text":layer.kind)}</summary>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind === "ornament" ? f.select("ornament","Vector artwork",Object.keys(ornaments))+f.num("vectorStroke","Line weight",.5,8,.1)+f.check("vectorFill","Filled silhouette") : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("opacity","Opacity (%)",0,100,1)}${f.check("hidden","Hide layer")}${f.check("locked","Lock layer position")}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${["shape","ornament"].includes(layer.kind) ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("duplicate-layer","Duplicate layer")}${button("up", "Move behind previous layer")}${button("down","Move in front of next layer")}${button("remove", "Remove layer")}</details>`;
+                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,opacity:100,vectorStroke:2,vectorFill:false,imageBrightness:100,imageContrast:100,imageSaturation:100,imageSepia:0,imageMask:"None",imageCrop:false,imageHeight:60,imageCropX:50,imageCropY:50,...layer});
+                return `<details class="bd-item" data-layer="${i}" data-section="layer-${i}"><summary>${esc(layer.face)} · ${esc(layer.kind==="text"?layer.text||"Text":layer.kind)}</summary>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind === "ornament" ? f.select("ornament","Vector artwork",Object.keys(ornaments))+f.num("vectorStroke","Line weight",.5,8,.1)+f.check("vectorFill","Filled silhouette") : ""}${layer.kind==="image"?f.num("imageBrightness","Brightness (%)",20,200,1)+f.num("imageContrast","Contrast (%)",20,200,1)+f.num("imageSaturation","Saturation (%)",0,200,1)+f.num("imageSepia","Sepia (%)",0,100,1)+f.select("imageMask","Edge fade",["None","Soft edges","Fade bottom","Fade top"])+f.check("imageCrop","Crop to fixed height")+f.num("imageHeight","Crop height (%)",1,150,1)+f.num("imageCropX","Horizontal crop (%)",0,100,1)+f.num("imageCropY","Vertical crop (%)",0,100,1)+(layer.credit?`<p>${esc(layer.credit.title)} · ${esc(layer.credit.artist)} · ${esc(layer.credit.source)} · Public domain</p>`:""):""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("opacity","Opacity (%)",0,100,1)}${f.check("hidden","Hide layer")}${f.check("locked","Lock layer position")}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${["shape","ornament"].includes(layer.kind) ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("duplicate-layer","Duplicate layer")}${button("up", "Move behind previous layer")}${button("down","Move in front of next layer")}${button("remove", "Remove layer")}</details>`;
             })];
         const section=(id,title,open=false)=>`<details data-section="${id}" ${open?"open":""}><summary>${title}</summary><div class="bd-fields">`;
         const endSection="</div></details>";
         return [
+            section("museum-artwork","Public-domain artwork library",true),
+            '<p>Real paintings, prints and illustrations from the Art Institute of Chicago. Free public-domain images, no AI.</p>',
+            button("museum-browser","Browse museum artwork",true),
+            endSection,
             section("professional-layouts","Ready-to-edit genre layouts"),
             '<p>Typography-first designs, original vector linework and mathematical textures. No AI artwork or external image services. Applying a layout replaces cover styling and layers only after confirmation; a recovery copy is retained.</p>',
             select("coverLayout","Choose a layout",Object.keys(coverLayouts)),
@@ -692,6 +697,53 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const luminance=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
         d.matchingInk=(1.05/(luminance+.05)>=(luminance+.05)/.05)?"#ffffff":"#000000";
     }
+
+    function openMuseumBrowser(){
+        const browser=document.createElement("dialog");
+        browser.className="bd-museum";
+        browser.setAttribute("aria-label","Public-domain artwork library");
+        browser.innerHTML='<header><div><h2>Artwork library</h2><p>Art Institute of Chicago · Public domain only</p></div><button type="button" data-dismiss>Close</button></header><form><input type="search" aria-label="Search artworks" placeholder="Search paintings, prints, artists…" value="botanical"><button type="submit">Search</button></form><div class="bd-museum-categories"></div><label>Place on <select data-face><option value="front">Front cover</option><option value="back">Back cover</option></select></label><p role="status"></p><div class="bd-museum-grid"></div><button type="button" data-more hidden>More artwork</button><p><a href="https://www.artic.edu/open-access/open-access-images" target="_blank" rel="noopener">Museum open access policy</a></p>';
+        document.body.append(browser);browser.showModal();
+        const q=browser.querySelector("input"),grid=browser.querySelector(".bd-museum-grid"),feedback=browser.querySelector("[role=status]"),more=browser.querySelector("[data-more]");
+        let page=1,controller,query="",loading=false,importing=false;
+        browser.querySelector("[data-dismiss]").onclick=()=>{if(!importing)browser.close();};
+        browser.addEventListener("cancel",e=>{if(importing)e.preventDefault();});
+        browser.addEventListener("close",()=>{controller?.abort();browser.remove();},{once:true});
+        for(const term of ["Botanical","Landscape","Woodcut","Engraving","Ocean","Night","Flowers","Architecture","Portrait","Still life"]){
+            const b=document.createElement("button");b.type="button";b.textContent=term;b.onclick=()=>{q.value=term;void load(false);};browser.querySelector(".bd-museum-categories").append(b);
+        }
+        async function load(append){
+            if(importing || (append&&loading))return;
+            controller?.abort();controller=new AbortController();const token=controller;
+            if(!append){page=1;query=q.value.trim();grid.replaceChildren();}else page++;
+            if(!query){feedback.textContent="Enter a search term.";return;}
+            loading=true;more.hidden=true;feedback.textContent="Searching the museum collection…";
+            try{
+                const data=await searchMuseumArt(query,page,token.signal);if(token!==controller)return;
+                for(const item of data.items){
+                    const card=document.createElement("article"),img=document.createElement("img"),title=document.createElement("strong"),artist=document.createElement("small"),add=document.createElement("button"),link=document.createElement("a");
+                    img.src=museumImage(item.image_id);img.loading="lazy";img.alt=item.title||"Museum artwork";title.textContent=item.title||"Untitled";artist.textContent=item.artist_display||item.date_display||"Artist not listed";add.type="button";add.textContent="Add to cover";link.href="https://www.artic.edu/artworks/"+item.id;link.target="_blank";link.rel="noopener";link.textContent="View source";
+                    card.append(img,title,artist,add,link);grid.append(card);
+                    add.onclick=async()=>{
+                        if(importing||busy)return;importing=true;add.disabled=true;feedback.textContent="Verifying rights and downloading full-resolution artwork…";
+                        try{
+                            const {file,credit}=await downloadMuseumArt(item,controller.signal);
+                            const before=d.layers.length;
+                            await importArtwork({dataset:{upload:"layer"}},file,{face:browser.querySelector("[data-face]").value,x:10,y:10,width:80,credit});
+                            if(d.layers.length===before)throw new Error(error.textContent||"Import failed.");
+                            view="cover";render();browser.close();
+                        }catch(err){feedback.textContent=err.message+" You can also open the museum source, download its image, and upload it manually.";}
+                        finally{importing=false;add.disabled=false;}
+                    };
+                }
+                feedback.textContent=grid.children.length?grid.children.length+" public-domain artworks":"No public-domain images on this page.";
+                more.hidden=!data.more;
+            }catch(err){if(err.name!=="AbortError")feedback.textContent=err.message+" Try again or visit the museum directly.";}
+            finally{if(token===controller)loading=false;}
+        }
+        browser.querySelector("form").onsubmit=e=>{e.preventDefault();void load(false);};
+        more.onclick=()=>void load(true);void load(false);
+    }
     async function importArtwork(el, file, placement = null) {
         if (busy) return;
         error.textContent = "";
@@ -751,7 +803,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                 if (d.autoCoverPalette) { try { matchPalette(test); } catch {} }
             } else if (el.dataset.upload === "layer") {
                 d.layers.push({ ...layer("image"), ...placement, src, pixels: test.naturalWidth });
-                if (d.autoCoverPalette && (!placement || placement.face === "front")) matchPalette(test);
+                if (d.autoCoverPalette && (!placement || placement.face === "front") && !placement?.credit) matchPalette(test);
             }
             else if (el.dataset.upload === "illustration") {
                 const [list, index] = group(el);
@@ -970,6 +1022,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "museum-browser") { openMuseumBrowser(); return; }
         if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
         if (a === "make-main-cover") {

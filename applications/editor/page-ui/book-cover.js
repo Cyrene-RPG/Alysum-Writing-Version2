@@ -1,3 +1,4 @@
+import { imageTreatment } from "./book-museum-art.js?v=1";
 import { ornamentElement, textureElement } from "./book-cover-assets.js?v=1";
 import { loadCoverFonts } from "./book-cover-fonts.js";
 import { escapeText as esc, fontStyle } from "./book-interior.js";
@@ -122,6 +123,10 @@ export function drawCover(doc, d, count, guides) {
         if (layer.kind === "image") {
             el.src = layer.src;
             el.alt = "";
+            const treatment=imageTreatment(layer);
+            if(treatment.filter)el.style.filter=treatment.filter;
+            if(treatment.mask){el.style.maskImage=treatment.mask;el.style.webkitMaskImage=treatment.mask;}
+            if(treatment.crop){el.style.height=treatment.height+"%";el.style.objectFit="cover";el.style.objectPosition=treatment.x+"% "+treatment.y+"%";}
         } else if (layer.kind === "ornament") {
             el.style.height=(Number(layer.height)||20)+"%";
             el.append(ornamentElement(doc,layer));
