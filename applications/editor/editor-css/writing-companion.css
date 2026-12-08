@@ -27,7 +27,7 @@
 .wc-dialog input{accent-color:#b9a7df}
 .wc-dialog form{margin-top:12px;text-align:right}
 @media(max-width:720px){.wc-pet{width:76px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}.wc-notice{bottom:calc(60px + env(safe-area-inset-bottom,0px))}}
-@media(prefers-reduced-motion:reduce){.wc-pet *,.wc-word{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.wc-pet:not(.wc-motion-override) *,.wc-word:not(.wc-motion-override){animation:none!important}}
 
 .wc-zzz,.wc-yawn{opacity:0}
 .wc-pet[data-pose="sleep"]:not(.wc-still) .wc-zzz{animation:wc-zzz 3s ease-in-out infinite}
@@ -36,4 +36,6 @@
 .wc-pet[data-pose="sleep"] .wc-tail{animation:wc-tail 5s ease-in-out infinite}
 @keyframes wc-zzz{0%{opacity:0;transform:translateY(4px)}30%,65%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
 @keyframes wc-yawn{0%,100%{opacity:0;transform:scaleY(.2)}30%,65%{opacity:1;transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.wc-pet *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.wc-pet:not(.wc-motion-override) *{animation:none!important}}
+
+.wc-pet{z-index:80;touch-action:manipulation}.wc-motion-status{font-size:.85rem;line-height:1.4}
