@@ -249,3 +249,6 @@
  .book-designer[data-mobile-focus="true"] .bd-preview{grid-template-rows:minmax(0,1fr)}
  .book-designer[data-mobile-focus="true"] .bd-header>div,.book-designer[data-mobile-focus="true"] .bd-header button[data-action="recover-design"],.book-designer[data-mobile-focus="true"] .bd-header button[data-action="close"]{display:none}
 }
+
+/* Cover library: restrained editorial thumbnails, independent of proof styling. */
+.bd-template-grid,.bd-ornament-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.book-designer .bd-template-card{display:grid;gap:6px;padding:6px;text-align:left;align-content:start}.bd-template-card svg{display:block;width:100%;height:auto;aspect-ratio:2/3;border-radius:2px}.bd-template-card span{font-size:11px;line-height:1.35}.bd-ornament-grid button{font-size:12px;min-height:38px}
