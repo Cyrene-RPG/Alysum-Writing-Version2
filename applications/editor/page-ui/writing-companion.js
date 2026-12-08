@@ -138,7 +138,18 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         }, firstIdle ? 4000 : 12000 + Math.random() * 15000);
     }
     function hideNotice() { clearTimeout(noticeTimer); notice.hidden = true; pet.querySelector(".wc-word")?.remove(); }
+    const toolbar = document.getElementById("writerToolbar");
+    function perch(force = false) {
+        if (hunting && !force) return;
+        const rect = toolbar?.getBoundingClientRect();
+        if (!rect || !rect.width || !rect.height) return;
+        const width = pet.getBoundingClientRect().width || 94;
+        pet.style.left = Math.max(4, Math.min(rect.left + 12, innerWidth - width - 4)) + "px";
+        pet.style.right = "auto";
+        pet.style.bottom = Math.max(0, innerHeight - rect.top - 3) + "px";
+    }
     function refresh() {
+        perch();
         pet.hidden = !visible();
         pet.classList.toggle("wc-still", reduced() || !prefs.idle);
         pet.classList.toggle("wc-motion-override", motionOverride && !prefs.reduced);
@@ -259,6 +270,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         hunting = true; clearTimeout(idleTimer); clearTimeout(poseTimer);
         pet.classList.add("wc-hunting");
         pet.style.transform = "";
+        perch(true);
         const home = pet.getBoundingClientRect();
         const width = home.width, height = width*100/140;
         // Both sprite viewBoxes have different heights; preserve the bottom anchor.
@@ -292,9 +304,9 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             }
             await wait(500);
         } finally {
-            stage("walk"); pet.style.transform = "";
+            stage("walk"); perch(true); pet.style.transform = "";
             await wait(760);
-            pet.classList.remove("wc-hunting"); stage("sleep");
+            pet.classList.remove("wc-hunting"); stage("sleep"); perch(true);
             marks.forEach(mark=>mark.remove());
             hunting = false; schedule();
         }
@@ -364,5 +376,10 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     motion.addEventListener("change", () => { refresh(); schedule(); });
     const observer = new MutationObserver(refresh);
     for (let el = pageEl; el; el = el.parentElement) observer.observe(el, { attributes: true, attributeFilter: ["class", "hidden", "style"] });
+    window.addEventListener("resize", () => perch());
+    window.addEventListener("scroll", () => perch(), { passive: true, capture: true });
+    window.visualViewport?.addEventListener("resize", () => perch());
+    window.visualViewport?.addEventListener("scroll", () => perch());
+    if (toolbar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => perch()).observe(toolbar);
     pet.dataset.pose = "sleep"; refresh(); schedule();
 }
