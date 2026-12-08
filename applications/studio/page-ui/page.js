@@ -366,11 +366,16 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=mobile22");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=refresh23");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
                         supabase:session.mode==="cloud"?supabase:null,
+                        async loadBook() {
+                            const latest = await api.getBook(book.id, { refresh: true });
+                            if (session.mode === "cloud" && api.readFromCache?.()) throw new Error("Could not reach the latest manuscript. Try again when online.");
+                            return latest;
+                        },
                         returnLabel: "Back to books",
                         onClose() { const next = new URL(location.href); next.searchParams.delete("book"); history.replaceState(history.state, "", next); }
                     });

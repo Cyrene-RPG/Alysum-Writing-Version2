@@ -522,11 +522,15 @@ async function boot() {
         const button = event.currentTarget;
         button.disabled = true;
         try {
-            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=mobile22");
+            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=refresh23");
             const sections = selectedKind() === "chapter"
                 ? setChapterContent(book.sections, selectedId, editor.getHtml())
                 : book.sections;
-            await openBookDesigner({ ...book, sections }, JSON.stringify([session.user?.id || "guest", bookId]), profile.name, {supabase:session.mode==="cloud"?supabase:null});
+            await openBookDesigner({ ...book, sections }, JSON.stringify([session.user?.id || "guest", bookId]), profile.name, {supabase:session.mode==="cloud"?supabase:null, async loadBook() {
+                            const latest = await api.getBook(bookId, { refresh: true });
+                            if (session.mode === "cloud" && api.readFromCache?.()) throw new Error("Could not reach the latest manuscript. Try again when online.");
+                            return latest;
+                        }});
         } catch (error) {
             window.alert(error.message || "Book Designer could not open.");
         } finally {
