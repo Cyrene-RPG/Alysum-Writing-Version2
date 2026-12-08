@@ -22,6 +22,7 @@ function detectActivePage() {
     if (key === "overview") return "overview";
     if (key === "settings") return "settings";
     if (key === "studio") return "studio";
+    if (key === "leaderboard") return "leaderboard";
     if (key === "editor") return "editor";
     if (key === "word-wars-lobby" || key === "word-wars") return "word-wars";
     if (key === "art-marketplace") return "art-gallery";
@@ -62,6 +63,7 @@ function renderNavHtml(active) {
                 <div class="wd-nav">
                 <a href="${navHref("/studio")}"${activeClass("studio", active)}>Studio</a>
                 <a href="${navHref("/word-wars-lobby")}"${activeClass("word-wars", active)}>Word Wars</a>
+                <a href="/leaderboard"${activeClass("leaderboard", active)}>Leaderboards</a>
                 <a href="${navHref("/library")}"${activeClass("library", active)}>Library</a>
                 <a href="/art-marketplace"${activeClass("art-gallery", active)}>Art Gallery</a>
                 <a href="${navHref("/updates")}"${activeClass("updates", active)}>What’s New</a>
@@ -91,6 +93,7 @@ export function initWorkspaceNav() {
     if (!navWrap) return null;
     const nav = navWrap.querySelector(".wd-nav");
     if (nav && !nav.querySelector('a[href="/studio?view=book-designer"]')) { const a=document.createElement("a"); a.href="/studio?view=book-designer"; a.textContent="Book Designer"; const studio=nav.querySelector('a[href="/studio"]'); if(studio) studio.after(a); else nav.prepend(a); }
+    if (nav && !nav.querySelector('a[href="/leaderboard"]')) { const a=document.createElement("a"); a.href="/leaderboard"; a.textContent="Leaderboards"; const wars=nav.querySelector('a[href="/word-wars-lobby"]'); if(wars) wars.after(a); else nav.append(a); }
     if (nav && !nav.querySelector('a[href="/art-marketplace"]')) { const a=document.createElement("a"); a.href="/art-marketplace"; a.textContent="Art Gallery"; nav.insertBefore(a,nav.querySelector('a[href="/updates"]')); }
 
     if(nav){let a=nav.querySelector('a[href="/resources"]');if(!a){a=document.createElement("a");a.href="/resources";a.textContent="Resources";nav.append(a);}if(location.pathname.replace(/\/$/,"")==="/resources"){a.classList.add("is-active");a.setAttribute("aria-current","page");}}
