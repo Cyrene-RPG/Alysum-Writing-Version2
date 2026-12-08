@@ -46,5 +46,5 @@ export function layoutPatch(name,d){
  const p=coverLayouts[name];if(!p)return null;
  const [bg,ink,end,font,size,y,frame,motif,texture]=p;
  const ornament=(key,x,top,width,height)=>({kind:"ornament",face:"front",ornament:key,x,y:top,width,height,angle:0,color:ink,vectorStroke:1.4,opacity:100,locked:false,hidden:false});
- return {coverColor:bg,ink,endColor:end,matchingColor:bg,matchingInk:ink,gradient:true,autoCoverPalette:false,coverFont:font,backFont:font,spineFont:font,titleSize:size,titleY:y,coverAlign:"center",coverTexture:texture,textureColor:ink,textureOpacity:9,textureScale:100,backFrame:"Double line",backFrameColor:ink,backFrameFinish:"Solid",backFramePosition:"Safe area",backFrameWeight:1, layers:[ornament(frame,5,4,90,92),ornament(motif,38,10,24,16)]};
+ return {coverColor:bg,ink,endColor:end,matchingColor:bg,matchingInk:ink,gradient:true,autoCoverPalette:false,coverFont:font,backFont:font,spineFont:font,titleSize:size,titleY:Math.max(32,y),coverAlign:"center",coverTexture:texture,textureColor:ink,textureOpacity:5,textureScale:100,backFrame:"Double line",backFrameColor:ink,backFrameFinish:"Solid",backFramePosition:"Safe area",backFrameWeight:.75, layers:[{...ornament(frame,6,5,88,90),vectorStroke:.7}]};
 }
