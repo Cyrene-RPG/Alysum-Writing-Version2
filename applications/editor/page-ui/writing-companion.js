@@ -90,12 +90,36 @@ const AWAKE = `<svg class="wc-awake" viewBox="0 0 140 100" aria-hidden="true">
 <g transform="translate(41 36) scale(.9)">${face(true)}</g></g>
 </svg>`;
 
+
+// Original little cream-and-caramel goat. The same coordinate system is used
+// for every pose so the mouth can meet the manuscript word at contact.
+const GINK="#514038", GCREAM="#f1e4cb", GTAN="#c49a72", GSHADOW="#ddc6a6";
+const goatHead = (awake=true) => `<g>
+<path d="M-13 -15 Q-22 -30 -14 -39 Q-8 -29 -4 -20 M6 -20 Q11 -39 19 -40 Q15 -27 17 -15" fill="#ac8c67" stroke="${GINK}" stroke-width="1.8" stroke-linejoin="round"/>
+<path class="wg-ear" d="M-14 -11 Q-32 -21 -35 -10 Q-33 0 -16 0 M14 -11 Q30 -22 35 -12 Q34 -1 17 0" fill="${GTAN}" stroke="${GINK}" stroke-width="1.7"/>
+<path d="M-28 -10 L-17 -5 M28 -11 L18 -5" stroke="#e5b0a1" stroke-width="3" stroke-linecap="round"/>
+<path d="M-19 -12 Q-11 -24 4 -22 Q19 -21 22 -5 Q24 10 15 20 Q8 25 -6 22 Q-20 17 -23 3Z" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.8"/>
+<path d="M-10 -20 Q-2 -10 9 -16 L14 -20 Q3 -26 -10 -20" fill="${GTAN}"/>
+${awake?`<ellipse cx="-11" cy="0" rx="6" ry="5" fill="#e4b65d" stroke="${GINK}" stroke-width="1.2"/><rect x="-15" y="-1.6" width="8" height="3.4" rx="1.7" fill="${GINK}"/><ellipse cx="12" cy="0" rx="6" ry="5" fill="#e4b65d" stroke="${GINK}" stroke-width="1.2"/><rect x="8" y="-1.6" width="8" height="3.4" rx="1.7" fill="${GINK}"/>`:`<path d="M-17 0 Q-11 6 -5 0 M6 0 Q12 6 18 0" fill="none" stroke="${GINK}" stroke-width="2" stroke-linecap="round"/>`}
+<g class="wg-jaw"><ellipse cx="0" cy="16" rx="15" ry="10" fill="#e7c9ad" stroke="${GINK}" stroke-width="1.3"/><path d="M-5 13 Q0 17 5 13 M0 17 Q-4 22 -8 18 M0 17 Q4 22 8 18" fill="none" stroke="${GINK}" stroke-width="1.3" stroke-linecap="round"/><path d="M-5 24 L0 34 L6 24" fill="${GSHADOW}" stroke="${GINK}" stroke-width="1.2" stroke-linejoin="round"/></g>
+</g>`;
+const goatLegs = `<g class="wg-legs" stroke="${GINK}" stroke-width="1.7" stroke-linejoin="round"><path d="M56 56 L53 83 L64 86 L71 58 M99 55 L102 83 L113 86 L113 55" fill="${GSHADOW}"/><path d="M48 57 L45 86 Q51 91 60 87 L66 59 M91 58 L92 86 Q98 91 107 87 L108 59" fill="${GCREAM}"/><path d="M45 82 L45 87 Q51 92 60 87 L60 82 M92 82 L92 87 Q99 92 107 87 L107 82" fill="${GINK}"/></g>`;
+const goatBody = `<path d="M47 42 Q66 31 91 36 Q109 32 118 48 Q123 64 104 70 L64 69 Q48 68 43 58Z" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.8"/><path d="M89 36 Q76 48 88 62 Q99 68 109 63 Q119 52 110 42Z" fill="${GTAN}"/><path class="wg-tail" d="M112 43 Q132 34 126 25 Q114 26 111 40" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.6"/><path d="M62 39 Q72 35 83 38" fill="none" stroke="#fff6e7" stroke-width="2.5" stroke-linecap="round"/>`;
+const GOAT = `<svg class="wg-goat" viewBox="0 0 140 100" aria-hidden="true">
+<ellipse cx="70" cy="91" rx="52" ry="5" fill="#20151b" opacity=".16"/>
+<g class="wg-rest"><g class="wg-breathe"><path d="M42 64 Q48 42 80 45 Q108 42 119 62 Q130 85 100 89 L51 88 Q32 83 42 64Z" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.8"/><path d="M91 46 Q82 61 91 79 Q106 89 116 77 Q124 63 110 51Z" fill="${GTAN}"/><path d="M55 77 Q68 73 74 84 L55 89 L43 86 M86 82 Q96 77 107 86" fill="${GSHADOW}" stroke="${GINK}" stroke-width="1.7" stroke-linecap="round"/><g transform="translate(35 63) scale(.82)">${goatHead(false)}</g></g><g class="wg-zzz" fill="#a69bb8" font-size="12" font-weight="bold"><text x="61" y="31">z</text><text x="76" y="21">Z</text></g></g>
+<g class="wg-standing">${goatLegs}${goatBody}<g class="wg-neck"><path d="M48 54 Q37 48 38 31 L57 30 L69 53Z" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.7"/><g transform="translate(36 38) scale(.87)">${goatHead(true)}</g></g></g>
+<g class="wg-feeding">${goatLegs}${goatBody}<g class="wg-lower"><path d="M65 49 Q51 45 38 64 L22 70 L37 84 Q55 79 73 62Z" fill="${GCREAM}" stroke="${GINK}" stroke-width="1.8"/><g transform="translate(30 66) rotate(-26) scale(.84)">${goatHead(true)}</g></g></g>
+</svg>`;
+const CAT_ART = CAT.replace("</svg>", '<g class="wc-zzz" fill="#a69bb8" font-family="sans-serif" font-weight="bold"><text x="55" y="25" font-size="10">z</text><text x="66" y="16" font-size="13">Z</text></g><ellipse class="wc-yawn" cx="35" cy="53" rx="5" ry="7" fill="#302d37"/></svg>') + AWAKE;
+
 export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     const button = document.getElementById("writing-companion");
     if (!button || !pageEl || document.getElementById("writingCompanionPet")) return;
     const key = "alysum:writing-companion:" + (userId || "local");
-    const prefs = { enabled: true, idle: true, repeats: true, reduced: false };
+    const prefs = { enabled: true, idle: true, repeats: true, reduced: false, pet: "cat" };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(key) || "{}")); } catch {}
+    prefs.pet = prefs.pet === "goat" ? "goat" : "cat";
     let personalWords = personalNoNoWords(prefs.noNoWords);
     const savePrefs = () => {
         try { localStorage.setItem(key, JSON.stringify(prefs)); return true; } catch { return false; }
@@ -111,7 +135,13 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     pet.setAttribute("aria-label", "Wake writing companion");
     pet.tabIndex = 0;
     pet.title = "Tap for a little stretch";
-    pet.innerHTML = CAT.replace("</svg>", `<g class="wc-zzz" fill="#a69bb8" font-family="sans-serif" font-weight="bold"><text x="55" y="25" font-size="10">z</text><text x="66" y="16" font-size="13">Z</text></g><ellipse class="wc-yawn" cx="35" cy="53" rx="5" ry="7" fill="#302d37"/></svg>`) + AWAKE;
+    function paintPet() {
+        pet.dataset.animal = prefs.pet;
+        pet.innerHTML = prefs.pet === "goat" ? GOAT : CAT_ART;
+        pet.dataset.pose = "sleep";
+        pet.setAttribute("aria-label", "Wake your "+prefs.pet+" companion");
+    }
+    paintPet();
     const notice = document.createElement("div");
     notice.className = "wc-notice wc-silent-notice";
     notice.hidden = true;
@@ -126,7 +156,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     const dialog = document.createElement("dialog");
     dialog.className = "wc-dialog";
     dialog.setAttribute("aria-labelledby", "wc-title");
-    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> No-no word swatting (automatically removes listed words)</label><p class="wc-scan-status">Only newly typed words are removed. Existing chapters are not changed. Use Undo to restore a removed word.</p><details class="wc-list-editor"><summary>My no-no words <span data-word-count></span></summary><p class="wc-scan-status">Only words on your personal list are swatted. Remove words you want to keep, or add your own. Saved for your account in this browser.</p><label class="wc-add-label" for="wc-new-word">Add a word</label><div class="wc-add-row"><input id="wc-new-word" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. actually"><button type="button" class="quote-button" data-add-word>Add</button></div><p class="wc-list-status" role="status"></p><div class="wc-list" role="list" aria-label="Your no-no words"></div><div class="wc-list-actions"><button type="button" data-clear-words>Clear all</button><button type="button" data-reset-words>Restore default list</button></div></details><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><form method="dialog"><button class="quote-button">Done</button></form>`;
+    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label class="wc-pet-choice" for="wc-animal">Companion <select id="wc-animal"><option value="cat">Cat — swats words</option><option value="goat">Goat — eats words</option></select></label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> No-no word interactions (automatically removes listed words)</label><p class="wc-scan-status">Only newly typed words are removed. Existing chapters are not changed. Use Undo to restore a removed word.</p><details class="wc-list-editor"><summary>My no-no words <span data-word-count></span></summary><p class="wc-scan-status">Only words on your personal list are removed by your pet. Remove words you want to keep, or add your own. Saved for your account in this browser.</p><label class="wc-add-label" for="wc-new-word">Add a word</label><div class="wc-add-row"><input id="wc-new-word" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. actually"><button type="button" class="quote-button" data-add-word>Add</button></div><p class="wc-list-status" role="status"></p><div class="wc-list" role="list" aria-label="Your no-no words"></div><div class="wc-list-actions"><button type="button" data-clear-words>Clear all</button><button type="button" data-reset-words>Restore default list</button></div></details><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word interaction</button><form method="dialog"><button class="quote-button">Done</button></form>`;
     document.body.append(dialog);
     const list = dialog.querySelector(".wc-list");
     const wordInput = dialog.querySelector("#wc-new-word");
@@ -177,7 +207,8 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         if (!prefs.enabled || !prefs.idle || reduced()) return;
         idleTimer = setTimeout(() => {
             if (visible() && !hunting && pet.dataset.pose !== "swat") {
-                pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200);
+                const poses = prefs.pet === "goat" ? ["stand","nibble","ear","walk"] : ["stretch","stand","groom","yawn","walk"];
+                pose(poses[nextIdle++ % poses.length], 4200);
                 firstIdle = false;
             }
             schedule();
@@ -195,6 +226,9 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         pet.style.bottom = Math.max(0, innerHeight - rect.top - 3) + "px";
     }
     function refresh() {
+        const picker = dialog.querySelector("#wc-animal");
+        picker.value = prefs.pet;
+        picker.disabled = hunting || !prefs.enabled;
         perch();
         pet.hidden = !visible();
         pet.classList.toggle("wc-still", reduced() || !prefs.idle);
@@ -216,11 +250,16 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         refresh(); schedule();
         clearTimeout(inputTimer);
     });
+    dialog.querySelector("#wc-animal").addEventListener("change", event => {
+        if (hunting) { refresh(); return; }
+        prefs.pet = event.target.value === "goat" ? "goat" : "cat";
+        savePrefs(); clearTimeout(poseTimer); paintPet(); refresh(); schedule();
+    });
     button.addEventListener("click", () => { refresh(); if (!dialog.open) dialog.showModal(); });
     dismiss.addEventListener("click", hideNotice);
     dialog.querySelector("[data-preview]").addEventListener("click", () => {
         if (!prefs.enabled || reduced() || !prefs.idle) return;
-        dialog.close(); pose("stretch", 4200); schedule();
+        dialog.close(); pose(prefs.pet === "goat" ? "nibble" : "stretch", 4200); schedule();
     });
     pet.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pet.click(); } });
     pet.addEventListener("click", () => {
@@ -259,7 +298,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             const mark = document.createElement("span");
             mark.className = "wc-pawprint";
             mark.setAttribute("aria-hidden","true");
-            mark.innerHTML = '<svg viewBox="0 0 20 20"><ellipse cx="10" cy="13" rx="5" ry="4"/><circle cx="4" cy="7" r="2.4"/><circle cx="9" cy="4" r="2.4"/><circle cx="15" cy="6" r="2.4"/></svg>';
+            mark.innerHTML = prefs.pet === "goat" ? '<svg viewBox="0 0 20 20"><path d="M4 3 Q9 2 9 9 L8 16 Q3 17 3 11Z M11 9 Q11 2 16 3 L17 11 Q17 17 12 16Z"/></svg>' : '<svg viewBox="0 0 20 20"><ellipse cx="10" cy="13" rx="5" ry="4"/><circle cx="4" cy="7" r="2.4"/><circle cx="9" cy="4" r="2.4"/><circle cx="15" cy="6" r="2.4"/></svg>';
             mark.style.left = (from.x+(to.x-from.x)*i/steps) + "px";
             mark.style.top = (from.y+(to.y-from.y)*i/steps+ (i%2?5:-5)) + "px";
             mark.style.animationDelay = (i/steps*.7)+"s";
@@ -277,12 +316,17 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     function fling(word, rect) {
         if (!rect || reduced()) return;
         const ghost = document.createElement("span");
-        ghost.className = "wc-removed-word" + (motionOverride ? " wc-motion-override" : "");
+        ghost.className = "wc-removed-word" + (prefs.pet === "goat" ? " wg-eaten-word" : "") + (motionOverride ? " wc-motion-override" : "");
         ghost.textContent = word; ghost.setAttribute("aria-hidden","true");
         const style = getComputedStyle(pageEl);
         ghost.style.font = style.font;
         ghost.style.color = style.color;
         ghost.style.left = rect.left+"px"; ghost.style.top = rect.top+"px";
+        if (prefs.pet === "goat") {
+            const g = pet.getBoundingClientRect();
+            ghost.style.setProperty("--wg-bite-x", (g.left+g.width*.23-rect.left-rect.width/2)+"px");
+            ghost.style.setProperty("--wg-bite-y", (g.top+g.height*.82-rect.top-rect.height/2)+"px");
+        }
         document.body.append(ghost);
         ghost.addEventListener("animationend",()=>ghost.remove(),{once:true});
         setTimeout(()=>ghost.remove(),1800);
@@ -303,7 +347,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             lastRemoval = { word: target.word, range: restore, html: pageEl.innerHTML, native: false };
             onRemoval?.();
             fling(target.word,rect);
-            message.textContent = 'Removed '+target.word+'.';
+            message.textContent = (prefs.pet === 'goat' ? 'Goat ate ' : 'Cat swatted ')+target.word+'.';
             // No visual notification: keep only an accessible announcement and keyboard undo.
             return true;
         } finally { removing = false; }
@@ -321,7 +365,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         const width = home.width, height = width*100/140;
         // Both sprite viewBoxes have different heights; preserve the bottom anchor.
         const baseTop = home.bottom-height;
-        const destination = r => ({x: Math.max(4,Math.min(innerWidth-width-4,r.right-6)), y: Math.max(4,Math.min((window.visualViewport?.height||innerHeight)-height-4,r.top-height*.43))});
+        const destination = r => ({x: Math.max(4,Math.min(innerWidth-width-4,prefs.pet === "goat" ? r.left+r.width/2-width*.23 : r.right-6)), y: Math.max(4,Math.min((window.visualViewport?.height||innerHeight)-height-4,r.top-height*(prefs.pet === "goat" ? .72 : .43)))});
         let marks = [];
         try {
             stage("stand"); await wait(240);
@@ -341,20 +385,20 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             }
             stage("crouch"); await wait(350);
             if (!valid(target) || !targetRect(target) || reduced()) return;
-            stage("swat"); await wait(480);
+            stage(prefs.pet === "goat" ? "eat" : "swat"); await wait(480);
             const contact = valid(target) && targetRect(target);
             if (contact && !reduced()) {
                 const point = destination(contact);
                 if (Math.hypot(point.x-next.x,point.y-next.y)<=24) deleteAtContact(target);
                 else pending.push(target);
             }
-            await wait(500);
+            await wait(prefs.pet === "goat" ? 950 : 500);
         } finally {
             stage("walk"); perch(true); pet.style.transform = "";
             await wait(760);
             pet.classList.remove("wc-hunting"); stage("sleep"); perch(true);
             marks.forEach(mark=>mark.remove());
-            hunting = false; schedule();
+            hunting = false; refresh(); schedule();
         }
     }
     async function drain() {
@@ -406,9 +450,8 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         } finally { removing = false; }
     });
     dialog.querySelector("[data-swat-preview]").addEventListener("click", () => {
-        if (!prefs.enabled) return;
+        if (!prefs.enabled || reduced() || hunting) return;
         dialog.close();
-        if (hunting) return;
         const preview = document.createElement("span");
         const sampleWord = personalWords.values().next().value || "smirked";
         preview.textContent = sampleWord; preview.className = "wc-preview-target"; document.body.append(preview);
@@ -416,8 +459,8 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         // Preview never touches the manuscript.
         stage("stand"); const h = pet.getBoundingClientRect(), q = preview.getBoundingClientRect();
         hunting = true; pet.classList.add("wc-hunting"); stage("walk");
-        pet.style.transform = "translate("+(q.right-h.left)+"px,"+(q.top-h.top-18)+"px)";
-        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling(sampleWord,preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); schedule(); void drain(); })();
+        pet.style.transform = "translate("+((prefs.pet === "goat" ? q.left+q.width/2-h.width*.23 : q.right)-h.left)+"px,"+(q.top-h.top-(prefs.pet === "goat" ? h.height*.72 : 18))+"px)";
+        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling(sampleWord,preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); refresh(); schedule(); void drain(); })();
     });
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });
