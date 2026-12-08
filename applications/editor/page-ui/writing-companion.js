@@ -169,7 +169,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     pet.addEventListener("click", () => {
         if (visible() && !hunting && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
     });
-    let removing = false, hunting = false, lastRemoval = null;
+    let removing = false, hunting = false, draining = false, activeTarget = null, lastRemoval = null;
     const pending = [];
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const undo = document.createElement("button");
@@ -261,6 +261,8 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         pet.style.transform = "";
         const home = pet.getBoundingClientRect();
         const width = home.width, height = width*100/140;
+        // Both sprite viewBoxes have different heights; preserve the bottom anchor.
+        const baseTop = home.bottom-height;
         const destination = r => ({x: Math.max(4,Math.min(innerWidth-width-4,r.right-6)), y: Math.max(4,Math.min((window.visualViewport?.height||innerHeight)-height-4,r.top-height*.43))});
         let marks = [];
         try {
@@ -270,19 +272,24 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             let dest = destination(rect);
             stage("walk");
             marks = pawprints({x:home.left+width*.5,y:home.bottom-7},{x:dest.x+width*.5,y:dest.y+height-7});
-            pet.style.transform = 'translate('+ (dest.x-home.left)+'px,'+(dest.y-home.top)+'px)';
+            pet.style.transform = 'translate('+ (dest.x-home.left)+'px,'+(dest.y-baseTop)+'px)';
             await wait(760);
             if (!valid(target) || reduced()) return;
             rect = targetRect(target); if (!rect) return;
             const next = destination(rect);
             if (Math.hypot(next.x-dest.x,next.y-dest.y)>12) {
-                pet.style.transform = 'translate('+(next.x-home.left)+'px,'+(next.y-home.top)+'px)';
+                pet.style.transform = 'translate('+(next.x-home.left)+'px,'+(next.y-baseTop)+'px)';
                 await wait(760);
             }
             stage("crouch"); await wait(350);
             if (!valid(target) || !targetRect(target) || reduced()) return;
             stage("swat"); await wait(480);
-            if (valid(target) && targetRect(target) && !reduced()) deleteAtContact(target);
+            const contact = valid(target) && targetRect(target);
+            if (contact && !reduced()) {
+                const point = destination(contact);
+                if (Math.hypot(point.x-next.x,point.y-next.y)<=24) deleteAtContact(target);
+                else pending.push(target);
+            }
             await wait(500);
         } finally {
             stage("walk"); pet.style.transform = "";
@@ -293,15 +300,19 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         }
     }
     async function drain() {
-        if (hunting || removing) return;
-        while (pending.length) {
-            const target = pending.shift();
-            try { await hunt(target); } catch (err) { console.warn("[Writing Companion]",err); }
-        }
+        if (hunting || removing || draining) return;
+        draining = true;
+        try {
+            while (pending.length) {
+                activeTarget = pending.shift();
+                try { await hunt(activeTarget); } catch (err) { console.warn("[Writing Companion]",err); }
+                activeTarget = null;
+            }
+        } finally { draining = false; }
     }
     function enqueue(target) {
         if (!valid(target)) return;
-        if (pending.some(p=>p.range.startContainer===target.range.startContainer && p.range.startOffset===target.range.startOffset)) return;
+        if ([activeTarget,...pending].some(p=>p && p.range.startContainer===target.range.startContainer && p.range.startOffset===target.range.startOffset)) return;
         pending.push(target); void drain();
     }
     function checkTypedWord(event) {
