@@ -6,9 +6,10 @@ import {
     editionSections,
     interiorStyles,
     advancedInteriorDefaults,
+    pageFurnitureDefaults,
     paginate,
     escapeText as esc,
-} from "./book-interior.js?v=advanced22";
+} from "./book-interior.js?v=advanced23";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=frameedges20";
@@ -24,6 +25,7 @@ const jackets = {
 function defaults(book, author) {
     return {
         ...advancedInteriorDefaults,
+        ...pageFurnitureDefaults,
         editionId: crypto.randomUUID(),
         publisher: "Custom", binding: "Paperback", stock: "B&W / cream 50 lb", finish: "Matte", signaturePages: "16", sheet: "Letter",
         title: book.title || "Untitled Book",
@@ -204,6 +206,23 @@ function panel(name, d, chapters, report) {
             num("sceneBelow", "Space below (em)", 0, 4, .1),
             num("sceneWidth", "Break width (%)", 10, 100, 1),
             button("reset-advanced-interior", "Restore original print styling"),
+            "</div></details>",
+            '<details data-section="page-furniture"><summary>Chapter openings, headers &amp; page numbers</summary><div class="bd-fields"><p>Optional print layout controls. Existing editions retain their original appearance until you change these.</p>',
+            num("chapterHeadingScale","Chapter heading size (em)",1,3.5,.1),
+            num("chapterHeadingTop","Space above chapter heading (em)",0,5,.1),
+            num("chapterHeadingBottom","Space below chapter heading (em)",0,4,.1),
+            select("chapterHeadingWeight","Chapter heading weight",["normal","bold"]),
+            check("chapterHeadingItalic","Italic chapter headings"),
+            check("openingNoIndent","No indent on opening paragraph"),
+            "<h3>Running headers</h3>",
+            select("runningMode","Header content",[["custom","Existing custom header"],["none","None"],["title","Book title"],["author","Author name"],["chapter","Current chapter"],["alternate","Author / chapter (alternating)"]]),
+            select("runningAlign","Header position",["center","left","right","outside","inside"]),
+            num("runningSize","Header size (pt)",6,14,.5),
+            "<h3>Page numbers</h3>",
+            select("folioAlign","Page number position",["center","left","right","outside","inside"]),
+            num("folioSize","Page number size (pt)",6,14,.5),
+            check("hideOpeningFolios","Hide page numbers on chapter openings"),
+            button("reset-page-furniture","Restore original chapter and page styling"),
             "</div></details>",
             "<h3>Chapter illustrations</h3>",
             ...d.illustrations.map((i, index) => {
@@ -454,7 +473,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let interiorKey=null, interiorChecks=null;
     function render(forceInterior=false) {
         clearTimeout(timer);
-        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament,d.language,...Object.keys(advancedInteriorDefaults).map(k=>d[k])]);
+        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament,d.language,...Object.keys(advancedInteriorDefaults).map(k=>d[k]),...Object.keys(pageFurnitureDefaults).map(k=>d[k])]);
         const isCover=view==="cover"||view==="bound";
         const reuse=interiorKey===layoutKey&&interiorChecks&&(!forceInterior)&&(isCover||interior.contentDocument.body.childElementCount>0);
         const warnings = [...imageWarnings], hard = [];
@@ -935,6 +954,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
         if (a === "make-main-cover") {
             busy = true; btn.disabled = true;
