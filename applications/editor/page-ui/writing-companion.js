@@ -102,13 +102,15 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     pet.title = "Tap for a little stretch";
     pet.innerHTML = CAT.replace("</svg>", `<g class="wc-zzz" fill="#a69bb8" font-family="sans-serif" font-weight="bold"><text x="55" y="25" font-size="10">z</text><text x="66" y="16" font-size="13">Z</text></g><ellipse class="wc-yawn" cx="35" cy="53" rx="5" ry="7" fill="#302d37"/></svg>`) + AWAKE;
     const notice = document.createElement("div");
-    notice.className = "wc-notice";
+    notice.className = "wc-notice wc-silent-notice";
     notice.hidden = true;
     const message = document.createElement("span");
     message.setAttribute("role", "status");
+    message.className = "wc-live-announcement";
+    document.body.append(message);
     const dismiss = document.createElement("button");
     dismiss.type = "button"; dismiss.textContent = "Dismiss";
-    notice.append(message, dismiss);
+    notice.append(dismiss);
     document.body.append(pet, notice);
     const dialog = document.createElement("dialog");
     dialog.className = "wc-dialog";
@@ -128,7 +130,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         clearTimeout(idleTimer);
         if (!prefs.enabled || !prefs.idle || reduced()) return;
         idleTimer = setTimeout(() => {
-            if (visible() && pet.dataset.pose !== "swat") {
+            if (visible() && !hunting && pet.dataset.pose !== "swat") {
                 pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200);
                 firstIdle = false;
             }
@@ -141,7 +143,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         pet.classList.toggle("wc-still", reduced() || !prefs.idle);
         pet.classList.toggle("wc-motion-override", motionOverride && !prefs.reduced);
         if (!prefs.enabled || !prefs.repeats || !visible()) hideNotice();
-        if (!prefs.enabled || reduced() || (!prefs.idle && pet.dataset.pose !== "swat")) { clearTimeout(poseTimer); pet.dataset.pose = "sleep"; }
+        if (!prefs.enabled || reduced() || (!prefs.idle && !hunting && pet.dataset.pose !== "swat")) { clearTimeout(poseTimer); pet.dataset.pose = "sleep"; }
         dialog.querySelector(".wc-motion-status").textContent = reduced() ? "Motion is paused by your settings or device. Turn Reduced motion on, then off to explicitly enable motion." : "Animations enabled.";
         for (const input of dialog.querySelectorAll("[data-pref]")) {
             input.checked = !!prefs[input.dataset.pref];
@@ -165,84 +167,157 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     });
     pet.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pet.click(); } });
     pet.addEventListener("click", () => {
-        if (visible() && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
+        if (visible() && !hunting && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
     });
-    let removing = false, lastRemoval = null;
+    let removing = false, hunting = false, lastRemoval = null;
+    const pending = [];
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const undo = document.createElement("button");
     undo.type = "button"; undo.textContent = "Undo removal"; undo.hidden = true;
     notice.insertBefore(undo, dismiss);
-    function alertWord(result, preview = false) {
-        hideNotice();
-        undo.hidden = preview;
-        message.textContent = preview ? 'Swat preview: “' + result.word + '”' : 'Swatted “' + result.word + '” out of your manuscript.';
-        notice.hidden = false;
-        if (!reduced()) {
-            const copy = document.createElement("span");
-            copy.className = "wc-word" + (motionOverride ? " wc-motion-override" : "");
-            copy.textContent = result.word; copy.setAttribute("aria-hidden", "true");
-            pet.append(copy);
-            // Restart even when another no-no word was just swatted.
-            pet.dataset.pose = "sleep"; void pet.offsetWidth;
-            pose("swat", 1900);
-            copy.addEventListener("animationend", () => copy.remove(), { once: true });
-        }
-        noticeTimer = setTimeout(hideNotice, 8000);
+    // A live range follows edits before the target, but is validated again at contact.
+    function valid(target) {
+        if (!target || !visible() || !prefs.repeats || !pageEl.isContentEditable) return false;
+        const r = target.range;
+        if (!pageEl.contains(r.startContainer) || !pageEl.contains(r.endContainer) || r.toString() !== target.word) return false;
+        if (r.startContainer !== r.endContainer || r.startContainer.nodeType !== Node.TEXT_NODE) return false;
+        const t = r.startContainer.data;
+        return !/[\p{L}\p{N}'’]/u.test(t.charAt(r.startOffset - 1)) && !/[\p{L}\p{N}'’]/u.test(t.charAt(r.endOffset));
     }
     function candidate() {
         if (!visible() || !prefs.repeats || !pageEl.isContentEditable || removing) return null;
         const sel = document.getSelection(), node = sel?.anchorNode;
         if (!sel?.isCollapsed || node?.nodeType !== Node.TEXT_NODE || !pageEl.contains(node)) return null;
         const hit = noNoWordAtCaret(node.data, sel.anchorOffset);
-        return hit ? { ...hit, node, offset: sel.anchorOffset, original: node.data } : null;
-    }
-    function removeWord(hit) {
-        if (!hit || removing || !visible() || !prefs.repeats || !pageEl.isContentEditable || !pageEl.contains(hit.node) || hit.node.data !== hit.original) return;
-        const sel = document.getSelection();
-        if (!sel?.isCollapsed || sel.anchorNode !== hit.node || sel.anchorOffset !== hit.offset) return;
+        if (!hit) return null;
         const range = document.createRange();
-        range.setStart(hit.node, hit.start); range.setEnd(hit.node, hit.end);
-        const rect = range.getBoundingClientRect();
+        range.setStart(node, hit.start); range.setEnd(node, hit.end);
+        return { word: hit.word, range, completed: hit.completed };
+    }
+    function stage(name) { clearTimeout(poseTimer); pet.dataset.pose = name; }
+    function pawprints(from, to) {
+        const marks = [];
+        const steps = Math.min(14, Math.max(2, Math.floor(Math.hypot(to.x-from.x,to.y-from.y)/32)));
+        for (let i=1;i<steps;i++) {
+            const mark = document.createElement("span");
+            mark.className = "wc-pawprint";
+            mark.setAttribute("aria-hidden","true");
+            mark.innerHTML = '<svg viewBox="0 0 20 20"><ellipse cx="10" cy="13" rx="5" ry="4"/><circle cx="4" cy="7" r="2.4"/><circle cx="9" cy="4" r="2.4"/><circle cx="15" cy="6" r="2.4"/></svg>';
+            mark.style.left = (from.x+(to.x-from.x)*i/steps) + "px";
+            mark.style.top = (from.y+(to.y-from.y)*i/steps+ (i%2?5:-5)) + "px";
+            mark.style.animationDelay = (i/steps*.7)+"s";
+            document.body.append(mark); marks.push(mark);
+        }
+        return marks;
+    }
+    function targetRect(target) {
+        const r = target.range.getBoundingClientRect();
+        const editor = pageEl.getBoundingClientRect();
+        const height = window.visualViewport?.height || innerHeight;
+        if (!r.width || !r.height || r.bottom < Math.max(0,editor.top) || r.top > Math.min(height,editor.bottom)) return null;
+        return r;
+    }
+    function fling(word, rect) {
+        if (!rect || reduced()) return;
+        const ghost = document.createElement("span");
+        ghost.className = "wc-removed-word" + (motionOverride ? " wc-motion-override" : "");
+        ghost.textContent = word; ghost.setAttribute("aria-hidden","true");
+        const style = getComputedStyle(pageEl);
+        ghost.style.font = style.font;
+        ghost.style.color = style.color;
+        ghost.style.left = rect.left+"px"; ghost.style.top = rect.top+"px";
+        document.body.append(ghost);
+        ghost.addEventListener("animationend",()=>ghost.remove(),{once:true});
+        setTimeout(()=>ghost.remove(),1800);
+    }
+    function deleteAtContact(target) {
+        if (!valid(target)) return false;
+        const range = target.range.cloneRange(), sel = document.getSelection();
+        const saved = sel?.rangeCount && pageEl.contains(sel.anchorNode) && pageEl.contains(sel.focusNode) ? sel.getRangeAt(0).cloneRange() : null;
         const restore = range.cloneRange(); restore.collapse(true);
+        const rect = range.getBoundingClientRect();
         removing = true;
         try {
-            // A native editing command preserves the browser's undo stack when supported.
-            sel.removeAllRanges(); sel.addRange(range);
-            let native = false;
-            try { native = document.execCommand("delete", false, null); } catch {}
-            if (hit.node.data === hit.original && pageEl.contains(hit.node)) {
-                range.deleteContents(); native = false;
+            // Live saved range adjusts to deletion, so typing can continue during the hunt.
+            range.deleteContents();
+            if (saved && pageEl.contains(saved.startContainer) && pageEl.contains(saved.endContainer)) {
+                sel.removeAllRanges(); sel.addRange(saved);
             }
-            if (pageEl.contains(hit.node) && hit.node.data === hit.original) return;
-            // Preserve the delimiter and the typing caret, without rewriting chapter HTML.
-            if (pageEl.contains(hit.node)) {
-                const caret = document.createRange();
-                caret.setStart(hit.node, Math.min(hit.node.length, hit.offset - (hit.end - hit.start)));
-                caret.collapse(true); sel.removeAllRanges(); sel.addRange(caret);
-            }
-            lastRemoval = { word: hit.word, range: restore, html: pageEl.innerHTML, native };
+            lastRemoval = { word: target.word, range: restore, html: pageEl.innerHTML, native: false };
             onRemoval?.();
-            alertWord(hit);
-            if (!reduced() && rect.width && rect.height) {
-                const ghost = document.createElement("span");
-                ghost.className = "wc-removed-word" + (motionOverride ? " wc-motion-override" : "");
-                ghost.textContent = hit.word;
-                ghost.setAttribute("aria-hidden", "true");
-                ghost.style.left = rect.left + "px"; ghost.style.top = rect.top + "px";
-                document.body.append(ghost);
-                ghost.addEventListener("animationend", () => ghost.remove(), { once: true });
-                setTimeout(() => ghost.remove(), 1600);
-            }
+            fling(target.word,rect);
+            message.textContent = 'Removed '+target.word+'.';
+            // No visual notification: keep only an accessible announcement and keyboard undo.
+            return true;
         } finally { removing = false; }
+    }
+    async function hunt(target) {
+        if (!valid(target)) return;
+        if (reduced()) { deleteAtContact(target); return; }
+        let rect = targetRect(target);
+        if (!rect) return; // Do not silently remove a word that the writer cannot see.
+        hunting = true; clearTimeout(idleTimer); clearTimeout(poseTimer);
+        pet.classList.add("wc-hunting");
+        pet.style.transform = "";
+        const home = pet.getBoundingClientRect();
+        const width = home.width, height = width*100/140;
+        const destination = r => ({x: Math.max(4,Math.min(innerWidth-width-4,r.right-6)), y: Math.max(4,Math.min((window.visualViewport?.height||innerHeight)-height-4,r.top-height*.43))});
+        let marks = [];
+        try {
+            stage("stand"); await wait(240);
+            if (!valid(target) || reduced()) return;
+            rect = targetRect(target); if (!rect) return;
+            let dest = destination(rect);
+            stage("walk");
+            marks = pawprints({x:home.left+width*.5,y:home.bottom-7},{x:dest.x+width*.5,y:dest.y+height-7});
+            pet.style.transform = 'translate('+ (dest.x-home.left)+'px,'+(dest.y-home.top)+'px)';
+            await wait(760);
+            if (!valid(target) || reduced()) return;
+            rect = targetRect(target); if (!rect) return;
+            const next = destination(rect);
+            if (Math.hypot(next.x-dest.x,next.y-dest.y)>12) {
+                pet.style.transform = 'translate('+(next.x-home.left)+'px,'+(next.y-home.top)+'px)';
+                await wait(760);
+            }
+            stage("crouch"); await wait(350);
+            if (!valid(target) || !targetRect(target) || reduced()) return;
+            stage("swat"); await wait(480);
+            if (valid(target) && targetRect(target) && !reduced()) deleteAtContact(target);
+            await wait(500);
+        } finally {
+            stage("walk"); pet.style.transform = "";
+            await wait(760);
+            pet.classList.remove("wc-hunting"); stage("sleep");
+            marks.forEach(mark=>mark.remove());
+            hunting = false; schedule();
+        }
+    }
+    async function drain() {
+        if (hunting || removing) return;
+        while (pending.length) {
+            const target = pending.shift();
+            try { await hunt(target); } catch (err) { console.warn("[Writing Companion]",err); }
+        }
+    }
+    function enqueue(target) {
+        if (!valid(target)) return;
+        if (pending.some(p=>p.range.startContainer===target.range.startContainer && p.range.startOffset===target.range.startOffset)) return;
+        pending.push(target); void drain();
     }
     function checkTypedWord(event) {
         clearTimeout(inputTimer);
         if (removing || event?.isComposing || !prefs.enabled || !prefs.repeats) return;
-        if (event?.inputType && !["insertText", "insertCompositionText", "insertReplacementText"].includes(event.inputType)) return;
+        if (event?.inputType && !["insertText","insertCompositionText","insertReplacementText"].includes(event.inputType)) return;
         const hit = candidate();
-        if (hit) inputTimer = setTimeout(() => removeWord(hit), hit.completed ? 0 : 320);
+        if (hit) inputTimer = setTimeout(()=>enqueue(hit),hit.completed?0:240);
     }
-    pageEl.addEventListener("input", checkTypedWord);
-    pageEl.addEventListener("compositionend", checkTypedWord);
+    pageEl.addEventListener("input",checkTypedWord);
+    pageEl.addEventListener("compositionend",checkTypedWord);
+    // Ctrl/Cmd+Z restores a just-swatted word without undoing unrelated typing.
+    pageEl.addEventListener("keydown", event => {
+        if (!(event.ctrlKey||event.metaKey) || event.shiftKey || event.key.toLowerCase()!=="z" || !lastRemoval || pageEl.innerHTML!==lastRemoval.html) return;
+        event.preventDefault(); event.stopImmediatePropagation(); undo.click();
+    },true);
     undo.addEventListener("click", () => {
         const item = lastRemoval;
         if (!item || pageEl.innerHTML !== item.html || !pageEl.contains(item.range.startContainer)) {
@@ -264,7 +339,15 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     dialog.querySelector("[data-swat-preview]").addEventListener("click", () => {
         if (!prefs.enabled) return;
         dialog.close();
-        alertWord({ word: "smirked" }, true);
+        if (hunting) return;
+        const preview = document.createElement("span");
+        preview.textContent = "smirked"; preview.className = "wc-preview-target"; document.body.append(preview);
+        const range = document.createRange(); range.selectNodeContents(preview);
+        // Preview never touches the manuscript.
+        stage("stand"); const h = pet.getBoundingClientRect(), q = preview.getBoundingClientRect();
+        hunting = true; pet.classList.add("wc-hunting"); stage("walk");
+        pet.style.transform = "translate("+(q.right-h.left)+"px,"+(q.top-h.top-18)+"px)";
+        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling("smirked",preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); schedule(); void drain(); })();
     });
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });
