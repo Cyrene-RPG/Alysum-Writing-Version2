@@ -20,7 +20,8 @@ export function mountWritingCompanion({ pageEl, userId }) {
     pet.id = "writingCompanionPet";
     pet.className = "wc-pet";
     pet.setAttribute("aria-hidden", "true");
-    pet.innerHTML = CAT;
+    pet.title = "Tap for a little stretch";
+    pet.innerHTML = CAT.replace("</svg>", `<g class="wc-zzz" fill="#a69bb8" font-family="sans-serif" font-weight="bold"><text x="55" y="25" font-size="10">z</text><text x="66" y="16" font-size="13">Z</text></g><ellipse class="wc-yawn" cx="35" cy="52" rx="6" ry="8" fill="#302d37"/></svg>`);
     const notice = document.createElement("div");
     notice.className = "wc-notice";
     notice.hidden = true;
@@ -36,6 +37,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
     dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> Overused word interactions</label><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><form method="dialog"><button class="quote-button">Done</button></form>`;
     document.body.append(dialog);
     let idleTimer, poseTimer, inputTimer, noticeTimer, lastAlert = 0;
+    let firstIdle = true, nextIdle = 0;
     const seen = new Map();
     function visible() { return prefs.enabled && pageEl.getClientRects().length > 0 && !document.hidden; }
     function pose(name, duration) {
@@ -47,16 +49,19 @@ export function mountWritingCompanion({ pageEl, userId }) {
         clearTimeout(idleTimer);
         if (!prefs.enabled || !prefs.idle || prefs.reduced || motion.matches) return;
         idleTimer = setTimeout(() => {
-            if (visible() && pet.dataset.pose !== "swat") pose(Math.random() < .5 ? "stretch" : "groom", 2500);
+            if (visible() && pet.dataset.pose !== "swat") {
+                pose(["stretch", "groom", "yawn"][nextIdle++ % 3], 3600);
+                firstIdle = false;
+            }
             schedule();
-        }, 35000 + Math.random() * 55000);
+        }, firstIdle ? 4000 : 12000 + Math.random() * 15000);
     }
     function hideNotice() { clearTimeout(noticeTimer); notice.hidden = true; notice.querySelector(".wc-word")?.remove(); }
     function refresh() {
         pet.hidden = !visible();
         pet.classList.toggle("wc-still", prefs.reduced || motion.matches || !prefs.idle);
         if (!prefs.enabled || !prefs.repeats || !visible()) hideNotice();
-        if (!prefs.enabled || prefs.reduced || motion.matches || !prefs.idle) { clearTimeout(poseTimer); pet.dataset.pose = "sleep"; }
+        if (!prefs.enabled || prefs.reduced || motion.matches || (!prefs.idle && pet.dataset.pose !== "swat")) { clearTimeout(poseTimer); pet.dataset.pose = "sleep"; }
         for (const input of dialog.querySelectorAll("[data-pref]")) {
             input.checked = !!prefs[input.dataset.pref];
             input.disabled = input.dataset.pref !== "enabled" && !prefs.enabled;
@@ -71,6 +76,9 @@ export function mountWritingCompanion({ pageEl, userId }) {
     });
     button.addEventListener("click", () => { refresh(); if (!dialog.open) dialog.showModal(); });
     dismiss.addEventListener("click", hideNotice);
+    pet.addEventListener("click", () => {
+        if (visible() && prefs.idle && !prefs.reduced && !motion.matches && pet.dataset.pose !== "swat") { pose(["stretch", "groom", "yawn"][nextIdle++ % 3], 3600); schedule(); }
+    });
     function inspect() {
         if (!visible() || !prefs.repeats || Date.now() - lastAlert < 45000) return;
         const selection = document.getSelection();
