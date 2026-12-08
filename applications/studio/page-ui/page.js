@@ -11,7 +11,7 @@ import { mountBookFormatChoice } from "./book-format-choice.js";
 import { groupRevisionBooks } from "/core/writing-engine/draft-revisions.js";
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
-import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=12";
+import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=designer27";
 import { countBookChapters, createEmptyBook } from "@alysum/writing-engine/manuscript.js";
 import { countWordsInSections } from "@alysum/writing-engine/word-count.js";
 import { initWorkspaceShell } from "./shell.js?v=13";
@@ -357,7 +357,7 @@ async function boot() {
             async function launchDesigner() {
                 open.disabled = true; select.disabled = true; feedback.textContent = "Opening designer…";
                 try {
-                    const book = await api.getBook(select.value, { refresh: true });
+                    const book = await (api.getDesignerManuscript ? api.getDesignerManuscript(select.value) : api.getBook(select.value, { refresh: true }));
                     if (api.readFromCache?.()) feedback.textContent = "Using a device copy of the manuscript; check that all chapters are present.";
                     if (!book) throw new Error("Manuscript not found.");
                     if (!window.JSZip) await new Promise((resolve,reject) => {
@@ -366,15 +366,15 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=studio26");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=studio27");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
                         supabase:session.mode==="cloud"?supabase:null,
                         async loadBook() {
-                            const latest = await api.getBook(book.id, { refresh: true });
+                            const latest = await (api.getDesignerManuscript ? api.getDesignerManuscript(book.id) : api.getBook(book.id, { refresh: true }));
                             if (!latest) throw new Error("Manuscript unavailable.");
-                            if (session.mode === "cloud" && api.readFromCache?.()) throw new Error("Studio could not retrieve the current manuscript from your account. The displayed pages are unchanged.");
+                            if (!api.getDesignerManuscript && session.mode === "cloud" && api.readFromCache?.()) throw new Error("Studio could not retrieve the current manuscript from your account. The displayed pages are unchanged.");
                             return latest;
                         },
                         returnLabel: "Back to books",
