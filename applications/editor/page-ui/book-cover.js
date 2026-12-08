@@ -1,3 +1,4 @@
+import { ornamentElement, textureElement } from "./book-cover-assets.js?v=1";
 import { loadCoverFonts } from "./book-cover-fonts.js";
 import { escapeText as esc, fontStyle } from "./book-interior.js";
 
@@ -30,6 +31,7 @@ export function drawCover(doc, d, count, guides) {
     `;
     doc.body.innerHTML = `<article class="wrap"><div class="face back"><p class="blurb">${esc(d.blurb)}</p></div><div class="spine"><span>${esc(d.spineLabel)}</span></div><div class="face front"><h1 class="title">${esc(d.title)}</h1><p class="byline">${esc(d.author)}</p></div></article>`;
     const wrap = doc.querySelector(".wrap");
+    const texture=textureElement(doc,d);if(texture)wrap.prepend(texture);
     const back=wrap.querySelector(".back"), blurb=back.querySelector(".blurb");
     if(d.backArtwork){
         const img=doc.createElement("img");img.src=d.backArtwork;img.alt="";back.style.overflow="hidden";
@@ -102,11 +104,13 @@ export function drawCover(doc, d, count, guides) {
         wrap.prepend(img);
     }
     for (const [index, layer] of d.layers.entries()) {
+        if(layer.hidden===true)continue;
         const el = doc.createElement(layer.kind === "image" ? "img" : "div");
         el.className = "layer";
         el.dataset.layerIndex = index;
         el.style.touchAction = "none";
-        el.style.cursor = "move";
+        el.style.cursor = layer.locked===true?"default":"move";
+        if(typeof layer.opacity==="number"&&Number.isFinite(layer.opacity)&&layer.opacity!==100)el.style.opacity=String(Math.max(0,Math.min(100,layer.opacity))/100);
         Object.assign(el.style, {
             left: layer.x + "%",
             top: layer.y + "%",
@@ -118,6 +122,9 @@ export function drawCover(doc, d, count, guides) {
         if (layer.kind === "image") {
             el.src = layer.src;
             el.alt = "";
+        } else if (layer.kind === "ornament") {
+            el.style.height=(Number(layer.height)||20)+"%";
+            el.append(ornamentElement(doc,layer));
         } else if (layer.kind === "shape") {
             el.style.background = layer.color;
             el.style.height = layer.height + "%";
