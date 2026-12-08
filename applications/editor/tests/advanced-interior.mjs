@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {advancedInteriorDefaults,advancedInteriorStyles,interiorStyles} from "../page-ui/book-interior.js";
+assert.equal(advancedInteriorStyles({}),"");
+assert.equal(advancedInteriorStyles(advancedInteriorDefaults),"");
+assert.match(advancedInteriorStyles({dropScale:4,dropGap:.2,dropColor:"#aabbcc",dropOffset:.1}),/font-size:4em;margin-right:0.2em;color:#aabbcc;margin-top:0.1em/);
+assert.match(advancedInteriorStyles({sceneStyle:"rule",sceneWidth:45}),/border-top:1px solid currentColor;width:45%/);
+assert.match(advancedInteriorStyles({sceneStyle:"blank"}),/color:transparent/);
+assert.match(advancedInteriorStyles({hyphenation:true}),/hyphens:auto/);
+assert.equal(advancedInteriorStyles({dropColor:"red;bad",chapterAlign:"bad"}),"");
+assert.match(advancedInteriorStyles({dropScale:99}),/font-size:5em/);
+console.log("Advanced interior defaults and style validation passed.");
