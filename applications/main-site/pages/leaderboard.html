@@ -31,8 +31,42 @@
 <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css?v=12">
 <link rel="stylesheet" href="/css/site-responsive.css?v=1">
 <link rel="stylesheet" href="/css/workspace-nav.css?v=40">
-<link rel="stylesheet" href="/css/writing-leaderboard.css?v=5"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"><script src="/js/pwa-register.js?v=5" defer></script></head>
-<body class="lb-body"><div id="alysum-workspace-nav" data-active="leaderboard"></div><main class="lb-wrap">
+<link rel="stylesheet" href="/css/writing-leaderboard.css?v=6"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"><script src="/js/pwa-register.js?v=5" defer></script></head>
+<body class="lb-body"><header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+        <div class="wd-welcome-inner">
+            <div class="wd-pfp-menu" id="welcomePfpMenu">
+                <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
+                    <span class="wd-pfp" id="welcomePfp">
+                        <img id="welcomePfpImg" alt="" hidden />
+                        <span class="wd-pfp-initial" id="welcomePfpInitial" aria-hidden="true">A</span>
+                    </span>
+                </button>
+                <div class="wd-pfp-dropdown" id="welcomePfpDropdown" role="menu" hidden>
+                    <a role="menuitem" href="/library" data-close-pfp-menu>Home</a>
+                    <a role="menuitem" href="overview.html" data-close-pfp-menu>Profile</a>
+                    <a role="menuitem" href="settings.html" data-close-pfp-menu>Settings</a>
+                    <button type="button" role="menuitem" class="settings-nav-logout" data-logout-btn data-close-pfp-menu>Log out</button>
+                </div>
+            </div>
+            <div class="wd-welcome-copy">
+                <h1 class="wd-welcome-title" id="welcomeTitle">Writing <span class="wd-name">Leaderboards</span></h1>
+                <p class="wd-welcome-sub" id="welcomeSubtitle"></p>
+            </div>
+        </div>
+    </header>
+    <nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
+        <div class="wd-nav">
+            <a href="/studio">Studio</a>
+            <a href="/studio?view=book-designer">Book Designer</a>
+            <a href="/word-wars-lobby">Word Wars</a>
+            <a href="/leaderboard" class="is-active" aria-current="page">Leaderboards</a>
+            <a href="/library">Library</a>
+            <a href="/art-marketplace">Art Gallery</a>
+            <a href="/updates">What’s New</a>
+            <a href="/write-update">Write an update</a>
+        <a href="/resources">Resources</a>
+</div>
+    </nav><main class="lb-wrap">
 <header class="lb-hero"><div class="lb-hero-art" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none"><path d="M30 17h40v20c0 20-9 31-20 31S30 57 30 37V17Z" stroke="currentColor" stroke-width="2"/><path d="M30 24H13v8c0 14 8 22 21 22M70 24h17v8c0 14-8 22-21 22M50 68v14m-16 5h32M50 27l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="lb-kicker">THE WRITERS' CIRCLE</p><h1>Writing <em>leaderboards.</em></h1><p>One word closer to your next story.</p></header>
 <div class="lb-tabs" role="group" aria-label="Ranking period"><button data-period="day" aria-pressed="false">Today</button><button data-period="week" aria-pressed="true">Week</button><button data-period="month" aria-pressed="false">Month</button><button data-period="all" aria-pressed="false">All time</button><button data-period="streak" aria-pressed="false">Streaks</button></div>
 <section class="lb-arena" aria-label="Top three writers"><div class="lb-section-head"><span class="lb-kicker">THE PODIUM</span><span id="lb-period-label">This week</span></div><div id="lb-podium" class="lb-podium"></div><p id="lb-status" role="status">Loading rankings…</p></section>
@@ -41,4 +75,4 @@
 <section class="lb-settings"><div><strong>Show my ranking</strong><p id="lb-pref-status" role="status">Participation is optional.</p></div><label class="lb-switch"><input id="lb-opt" type="checkbox" disabled aria-label="Participate in leaderboards"><span aria-hidden="true"></span></label></section>
 <details class="lb-info"><summary>About rankings and privacy</summary><p id="lb-explanation">Net words recorded, minus deletions. Calendar periods use UTC date labels; weeks begin Sunday.</p><p>Joining shares your display name, avatar and ranked totals, including existing recorded totals, with signed-in writers. Manuscript text is never shared. You can leave at any time.</p></details>
 </main><script type="module" src="/js/workspace-nav.js?v=42"></script>
-<script type="module" src="/js/writing-leaderboard.js?v=4"></script></body></html>
+<script type="module" src="/js/writing-leaderboard.js?v=5"></script></body></html>
