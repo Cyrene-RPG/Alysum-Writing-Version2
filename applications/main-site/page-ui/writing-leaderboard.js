@@ -44,7 +44,7 @@ opt.addEventListener("change",async()=>{
 });
 async function init(){
  try{const {data,error}=await supabase.auth.getSession();if(error)throw error;session=data.session;
- if(!session){status.textContent="Sign in to view writing rankings.";const a=document.createElement("a");a.href="/login";a.textContent=" Sign in";status.append(a);return;}
+ if(!session){renderPodium([]);status.textContent="Sign in to view writing rankings.";const a=document.createElement("a");a.href="/login";a.textContent=" Sign in";status.append(a);return;}
  const pref=await supabase.rpc("writing_leaderboard_preference");if(pref.error){prefStatus.textContent="Participation is not available yet.";await load();return;}
  participating=!!pref.data;opt.checked=participating;prefStatus.textContent=participating?"You’re participating.":"Your rankings are hidden.";opt.disabled=false;await load();
  }catch{status.textContent="Could not connect. Try refreshing.";}
