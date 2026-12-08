@@ -202,6 +202,43 @@ export const advancedInteriorDefaults = Object.freeze({
     sceneAbove: .6, sceneBelow: .6, sceneWidth: 100, sceneStyle: "symbol",
     chapterAlign: "center", hyphenation: false,
 });
+export const pageFurnitureDefaults = Object.freeze({
+    chapterHeadingScale: 2, chapterHeadingTop: .7, chapterHeadingBottom: 1.1,
+    chapterHeadingWeight: "normal", chapterHeadingItalic: false, openingNoIndent: false,
+    runningMode: "custom", runningAlign: "center", runningSize: 9,
+    folioAlign: "center", folioSize: 9, hideOpeningFolios: false,
+});
+export function pageFurnitureStyles(d) {
+    const n = (key,min,max) => typeof d[key]==="number" && Number.isFinite(d[key])
+        ? Math.min(max,Math.max(min,d[key])) : pageFurnitureDefaults[key];
+    const rules=[], heading=[];
+    for(const [key,prop,min,max] of [["chapterHeadingScale","font-size",1,3.5],["chapterHeadingTop","margin-top",0,5],["chapterHeadingBottom","margin-bottom",0,4]]) {
+        const v=n(key,min,max); if(v!==pageFurnitureDefaults[key])heading.push(prop+":"+v+"em");
+    }
+    if(d.chapterHeadingWeight==="bold")heading.push("font-weight:bold");
+    if(d.chapterHeadingItalic===true)heading.push("font-style:italic");
+    if(heading.length)rules.push(".body[data-chapter-opening]>h1:first-child{"+heading.join(";")+"}");
+    if(d.openingNoIndent===true)rules.push(".body [data-opening-paragraph]{text-indent:0!important}");
+    for(const [cls,key,sizeKey] of [["running","runningAlign","runningSize"],["folio","folioAlign","folioSize"]]){
+        const size=n(sizeKey,6,14), align=d[key];
+        if(size!==9)rules.push("."+cls+"{font-size:"+size+"pt}");
+        if(["left","right","outside","inside"].includes(align)){
+            rules.push("."+cls+"{left:"+Number(d.inside)+"in;right:"+Number(d.outside)+"in;text-align:"+(align==="outside"?"right":align==="inside"?"left":align)+"}");
+            rules.push(".page:nth-child(even) ."+cls+"{left:"+Number(d.outside)+"in;right:"+Number(d.inside)+"in"+(align==="outside"?";text-align:left":align==="inside"?";text-align:right":"")+"}");
+        }
+    }
+    return rules.join("\n");
+}
+export function runningHeaderText(d, section, pageNumber) {
+    switch(d.runningMode){
+        case "none": return "";
+        case "title": return d.title || "";
+        case "author": return d.author || "";
+        case "chapter": return section?.title || "";
+        case "alternate": return pageNumber%2 ? (section?.title || d.title || "") : (d.author || d.title || "");
+        default: return d.header || "";
+    }
+}
 export function advancedInteriorStyles(d) {
     const n = (key, min, max) => {
         const value = d[key];
@@ -246,6 +283,7 @@ export function interiorStyles(d) {
     .entry{display:flex;justify-content:space-between;gap:1em;text-indent:0!important}.entry a{color:inherit;text-decoration:none}.entry span{min-width:3ch;text-align:right}figcaption{text-align:center;font-size:.9em}
     .continued{text-indent:0!important}.folio,.running{position:absolute;left:0;right:0;text-align:center;font:9pt Georgia,serif}.folio{bottom:${d.bottom / 2}in}.running{top:${d.top / 2}in}
     ${advancedInteriorStyles(d)}
+    ${pageFurnitureStyles(d)}
     @page{size:${d.width}in ${d.height}in;margin:0}
     @media print{body{background:white;zoom:1!important}.page{margin:0;break-inside:avoid}.page:last-child{break-after:auto}}
     `;
@@ -293,12 +331,13 @@ export function paginate(doc, sections, d) {
     if (d.hyphenation === true && /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(d.language || "")) doc.documentElement.lang = d.language;
     else doc.documentElement.removeAttribute("lang");
     const issues = new Set();
-    let area;
+    let area, currentSection;
     function newPage(type = "", opening = false) {
         const page = doc.createElement("article");
         page.className = "page";
         area = doc.createElement("div");
         area.className = "body " + type;
+        if (opening && type === "body") area.dataset.chapterOpening = "";
         page.append(area);
         doc.body.append(page);
         function label(cls, value) {
@@ -307,12 +346,15 @@ export function paginate(doc, sections, d) {
             span.textContent = value;
             page.append(span);
         }
-        if (!opening && d.header) label("running", d.header);
-        if (d.folios && type !== "title" && type !== "blank") label("folio", doc.body.childElementCount);
+        const pageNumber = doc.body.childElementCount;
+        const running = !opening ? runningHeaderText(d,currentSection,pageNumber) : "";
+        if (running) label("running",running);
+        if (d.folios && type !== "title" && type !== "blank" && !(d.hideOpeningFolios === true && opening && type === "body")) label("folio",pageNumber);
     }
     const starts = [];
     const normalizeText = value => value.replace(/\s+/gu, " ").trim();
     for (const section of sections) {
+        currentSection = section;
         if (d.recto && section.type === "body" && doc.body.childElementCount % 2) newPage("blank", true);
         newPage(section.type, true);
         starts.push(doc.body.childElementCount);
@@ -329,6 +371,7 @@ export function paginate(doc, sections, d) {
             rule.replaceWith(ornament);
         }
         if (section.type === "body" && d.drop) template.content.querySelector("p,div")?.classList.add("drop");
+        if (section.type === "body" && d.openingNoIndent === true) { const first=template.content.querySelector("p:not(.scene),div"); if(first)first.dataset.openingParagraph=""; }
         const expectedText = normalizeText(template.content.textContent);
         const firstPage = doc.body.childElementCount - 1;
         for (let node of [...template.content.childNodes]) {
