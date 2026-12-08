@@ -921,11 +921,14 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             const feedback = dialog.querySelector("[data-refresh-status]");
             feedback.textContent = "Loading manuscript…";
             try {
-                const latest = options.loadBook ? await options.loadBook() : book;
+                const previousCount = count;
+                if (!options.loadBook) throw new Error("Reopen Book Designer from the editor to enable manuscript refresh.");
+                const latest = await options.loadBook();
                 if (!latest) throw new Error("Manuscript not found.");
                 const fresh = readChapters(latest);
                 const seen = new Set(byId.keys());
                 const additions = fresh.filter(ch => !seen.has(ch.id));
+                const edits = fresh.filter(ch => { const old = byId.get(ch.id); return old && (old.html !== ch.html || old.title !== ch.title || old.section !== ch.section); });
                 // Refresh existing manuscript text without replacing edition settings or order.
                 const incoming = new Map(fresh.map(ch => [ch.id, ch]));
                 const merged = [...chapters.map(ch => incoming.get(ch.id) || ch), ...additions];
@@ -946,9 +949,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                 interiorKey = null;
                 changed(true);
                 render(true);
-                feedback.textContent = additions.length
-                    ? additions.length + (additions.length === 1 ? " new manuscript entry loaded." : " new manuscript entries loaded.")
-                    : "Manuscript refreshed — no new entries.";
+                const delta = count - previousCount;
+                feedback.textContent = `Manuscript refreshed: ${count} pages (${delta >= 0 ? "+" : ""}${delta}); ${additions.length} new, ${edits.length} updated chapters.`;
             } catch (err) {
                 feedback.textContent = "Could not refresh manuscript.";
                 error.textContent = err.message || "Try again.";
