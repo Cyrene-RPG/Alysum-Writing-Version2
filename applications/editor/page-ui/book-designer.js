@@ -935,6 +935,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
         if (a === "make-main-cover") {
             busy = true; btn.disabled = true;
             const feedback = fieldPane.querySelector("[data-main-cover-status]");
