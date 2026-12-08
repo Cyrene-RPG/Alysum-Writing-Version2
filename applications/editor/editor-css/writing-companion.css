@@ -67,3 +67,8 @@
 .wc-pet{filter:drop-shadow(0 2px 3px #0004)}
 .wc-pet[data-pose="walk"] .wc-walk-legs{transform-box:fill-box;transform-origin:center top;animation:wc-step .5s ease-in-out infinite alternate}
 .wc-pet[data-pose="stand"] .wc-awake-head,.wc-pet[data-pose="walk"] .wc-awake-head{animation:none}
+
+/* The word appears at the raised paw, then flies left and falls away. */
+.wc-pet .wc-word{left:0;right:auto;bottom:48%;max-width:140px;white-space:nowrap;z-index:2;animation:wc-swat-word 1.8s ease-in-out both}
+@keyframes wc-swat-word{0%{opacity:0;transform:translate(-16px,-9px) rotate(0)}12%,32%{opacity:1;transform:translate(-16px,-9px) rotate(0)}45%{opacity:1;transform:translate(-58px,-24px) rotate(-18deg)}100%{opacity:0;transform:translate(-180px,95px) rotate(-100deg)}}
+.wc-notice{z-index:79}.wc-dialog [data-swat-preview],.wc-dialog [data-scan]{margin-top:8px}.wc-scan-status{font-size:.85rem}

@@ -8,12 +8,21 @@ export function repeatedWord(text, { scan = false, exclude = new Set() } = {}) {
     const counts = new Map();
     for (const word of recent) counts.set(word, (counts.get(word) || 0) + 1);
     const chapterCounts = new Map();
-    for (const word of words) if (TAGS.has(word)) chapterCounts.set(word, (chapterCounts.get(word) || 0) + 1);
+    // Check every sliding 250-word window, not only the end of the chapter.
+    const peak = new Map(), windowCounts = new Map();
+    for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        chapterCounts.set(word, (chapterCounts.get(word) || 0) + 1);
+        if (i >= 250) { const old = words[i - 250]; windowCounts.set(old, windowCounts.get(old) - 1); }
+        const n = (windowCounts.get(word) || 0) + 1;
+        windowCounts.set(word, n);
+        peak.set(word, Math.max(peak.get(word) || 0, n));
+    }
     const candidates = scan ? [...new Set([...counts.keys(), ...chapterCounts.keys()])] : [words.at(-1)];
     return candidates.filter(word => word && !STOP.has(word) && !exclude.has(word) && word.length >= 4)
         .map(word => {
-            const local = counts.get(word) || 0, chapter = chapterCounts.get(word) || 0;
-            if (TAGS.has(word) && local >= 3) return { word, count: local, scope: "recent writing", score: local / 3 };
+            const local = (scan ? peak : counts).get(word) || 0, chapter = chapterCounts.get(word) || 0;
+            if (TAGS.has(word) && local >= 3) return { word, count: local, scope: scan ? "a 250-word passage" : "recent writing", score: local / 3 };
             if (TAGS.has(word) && chapter >= Math.max(4, Math.ceil(words.length / 250) * 3)) return { word, count: chapter, scope: "chapter", score: chapter / Math.max(4, Math.ceil(words.length / 250) * 3) };
             if (local >= 5) return { word, count: local, scope: "recent writing", score: local / 5 };
             return null;
@@ -95,7 +104,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
     const dialog = document.createElement("dialog");
     dialog.className = "wc-dialog";
     dialog.setAttribute("aria-labelledby", "wc-title");
-    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> Overused word interactions</label><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><form method="dialog"><button class="quote-button">Done</button></form>`;
+    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> Overused word interactions</label><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><button type="button" class="quote-button" data-scan>Scan chapter now</button><p class="wc-scan-status" role="status"></p><form method="dialog"><button class="quote-button">Done</button></form>`;
     document.body.append(dialog);
     let idleTimer, poseTimer, inputTimer, noticeTimer, lastAlert = 0;
     let firstIdle = true, nextIdle = 0;
@@ -117,7 +126,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
             schedule();
         }, firstIdle ? 4000 : 12000 + Math.random() * 15000);
     }
-    function hideNotice() { clearTimeout(noticeTimer); notice.hidden = true; notice.querySelector(".wc-word")?.remove(); }
+    function hideNotice() { clearTimeout(noticeTimer); notice.hidden = true; pet.querySelector(".wc-word")?.remove(); }
     function refresh() {
         pet.hidden = !visible();
         pet.classList.toggle("wc-still", reduced() || !prefs.idle);
@@ -137,7 +146,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
         if (name === "reduced") { motionOverride = !prefs.reduced; prefs.motionOverride = motionOverride; }
         try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
         refresh(); schedule();
-        if (prefs.enabled && prefs.repeats && (name === "enabled" || name === "repeats")) inspect({ scan: true });
+        if (prefs.enabled && prefs.repeats && (name === "enabled" || name === "repeats")) inspect({ force: true });
     });
     button.addEventListener("click", () => { refresh(); if (!dialog.open) dialog.showModal(); });
     dismiss.addEventListener("click", hideNotice);
@@ -149,61 +158,67 @@ export function mountWritingCompanion({ pageEl, userId }) {
     pet.addEventListener("click", () => {
         if (visible() && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
     });
-    let chapterSignature = "";
-    function inspect({ scan = false, chapterChanged = false } = {}) {
-        if (!visible() || !prefs.repeats || pageEl.contentEditable !== "true") return;
-        if (chapterChanged) { seen.clear(); lastAlert = 0; }
-        const text = pageEl.innerText || pageEl.textContent || "";
-        let source = text;
-        if (!scan) {
-            const selection = document.getSelection();
-            if (!selection?.rangeCount || !pageEl.contains(selection.anchorNode) || !selection.isCollapsed) return;
-            const range = document.createRange();
-            range.selectNodeContents(pageEl);
-            range.setEnd(selection.anchorNode, selection.anchorOffset);
-            source = range.toString();
-        }
-        const excluded = new Set([...seen].filter(([, time]) => Date.now() - time < 120000).map(([word]) => word));
-        const result = repeatedWord(source, { scan, exclude: excluded });
-        if (!result) return;
-        // Do not interrupt an active swat; unrelated words may trigger the next notice immediately afterward.
-        if (pet.dataset.pose === "swat") { clearTimeout(inputTimer); inputTimer = setTimeout(() => inspect({ scan }), 1550); return; }
-        lastAlert = Date.now(); seen.set(result.word, lastAlert);
+    let chapterSignature = null;
+    let scanTimer;
+    function alertWord(result, preview = false) {
+        if (!preview) seen.set(result.word, Date.now());
         if (seen.size > 100) seen.delete(seen.keys().next().value);
         hideNotice();
-        message.textContent = '“' + result.word + '” appears ' + result.count + ' times in your ' + result.scope + '. Consider whether the repetition is intentional.';
+        message.textContent = preview ? 'Swat preview: “' + result.word + '”' : '“' + result.word + '” appears ' + result.count + ' times in ' + result.scope + '. Check whether the repetition is intentional.';
         notice.hidden = false;
         if (!reduced()) {
             const copy = document.createElement("span");
             copy.className = "wc-word" + (motionOverride ? " wc-motion-override" : "");
             copy.textContent = result.word; copy.setAttribute("aria-hidden", "true");
-            notice.append(copy); pose("swat", 1500);
+            // Put the flying word beside the actual paw, not inside the notice.
+            pet.append(copy);
+            pose("swat", 1900);
             copy.addEventListener("animationend", () => copy.remove(), { once: true });
         }
         noticeTimer = setTimeout(hideNotice, 8000);
     }
-    function scanChapter() {
-        const signature = (pageEl.innerText || pageEl.textContent || "");
-        if (signature === chapterSignature) return;
-        chapterSignature = signature;
-        inspect({ scan: true, chapterChanged: true });
+    function inspect({ force = false } = {}) {
+        if (!visible() || !prefs.repeats || !pageEl.isContentEditable) return false;
+        const text = pageEl.innerText || pageEl.textContent || "";
+        const excluded = force ? new Set() : new Set([...seen].filter(([, time]) => Date.now() - time < 30000).map(([word]) => word));
+        const result = repeatedWord(text, { scan: true, exclude: excluded });
+        if (!result) return false;
+        if (pet.dataset.pose === "swat" && !force) {
+            clearTimeout(scanTimer);
+            scanTimer = setTimeout(() => inspect(), 1950);
+            return true;
+        }
+        alertWord(result);
+        return true;
     }
-    pageEl.addEventListener("input", event => {
+    function queueScan() {
         clearTimeout(inputTimer);
-        chapterSignature = pageEl.innerText || pageEl.textContent || "";
-        if (!event.isComposing && prefs.enabled && prefs.repeats) inputTimer = setTimeout(() => inspect(), 80);
-    });
-    pageEl.addEventListener("compositionend", () => {
-        clearTimeout(inputTimer);
-        chapterSignature = pageEl.innerText || pageEl.textContent || "";
-        inputTimer = setTimeout(() => inspect(), 80);
-    });
-    const chapterObserver = new MutationObserver(() => {
-        clearTimeout(chapterObserver.timer);
-        chapterObserver.timer = setTimeout(scanChapter, 120);
-    });
+        // No caret dependency: mobile keyboards and rich text can temporarily lose selection.
+        inputTimer = setTimeout(() => {
+            const text = pageEl.innerText || pageEl.textContent || "";
+            if (text === chapterSignature) return;
+            chapterSignature = text;
+            inspect();
+        }, 100);
+    }
+    pageEl.addEventListener("input", event => { if (!event.isComposing) queueScan(); });
+    pageEl.addEventListener("compositionend", queueScan);
+    const chapterObserver = new MutationObserver(queueScan);
     chapterObserver.observe(pageEl, { childList: true, subtree: true, characterData: true });
-    setTimeout(scanChapter, 250);
+    dialog.querySelector("[data-swat-preview]").addEventListener("click", () => {
+        if (!prefs.enabled) return;
+        dialog.close();
+        alertWord({ word: "smirked", count: 3, scope: "preview" }, true);
+    });
+    dialog.querySelector("[data-scan]").addEventListener("click", () => {
+        if (!prefs.enabled || !prefs.repeats) {
+            dialog.querySelector(".wc-scan-status").textContent = "Enable the companion and overused word interactions first.";
+            return;
+        }
+        if (inspect({ force: true })) dialog.close();
+        else dialog.querySelector(".wc-scan-status").textContent = "No repeated words reached the warning threshold in this chapter.";
+    });
+    setTimeout(queueScan, 250);
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });
     const observer = new MutationObserver(refresh);
