@@ -107,3 +107,29 @@
 .wc-list-editor .wc-list{display:flex;flex-wrap:wrap;gap:6px;max-height:185px;overflow:auto;padding:2px}
 .wc-word-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid #817b91;border-radius:20px;background:#373342;padding:2px 3px 2px 9px;font-size:.86rem}.wc-word-chip span{overflow-wrap:anywhere}.wc-word-chip button{width:29px;height:29px;flex:none;background:transparent;color:inherit;border:0;border-radius:50%;font-size:20px;cursor:pointer}.wc-word-chip button:hover,.wc-word-chip button:focus-visible{background:#534a65}
 .wc-list-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.wc-list-actions button{background:transparent;color:inherit;border:0;padding:4px 0;text-decoration:underline;cursor:pointer;font-size:.82rem}
+
+/* Goat has its own silhouettes, hoofprints, nibbling and chew cycle. */
+.wc-pet-choice{justify-content:space-between;flex-wrap:wrap}.wc-pet-choice select{background:#211f29;color:inherit;border:1px solid #817b91;border-radius:8px;padding:8px;font:inherit;max-width:100%}
+.wc-pet[data-animal="goat"] .wg-goat{display:block}.wg-goat>g:not(.wg-shadow){display:none}
+.wc-pet[data-animal="goat"][data-pose="sleep"] .wg-rest{display:block}
+.wc-pet[data-animal="goat"][data-pose="stand"] .wg-standing,.wc-pet[data-animal="goat"][data-pose="walk"] .wg-standing,.wc-pet[data-animal="goat"][data-pose="ear"] .wg-standing{display:block}
+.wc-pet[data-animal="goat"][data-pose="eat"] .wg-feeding,.wc-pet[data-animal="goat"][data-pose="crouch"] .wg-feeding,.wc-pet[data-animal="goat"][data-pose="nibble"] .wg-feeding{display:block}
+.wg-breathe,.wg-tail,.wg-ear,.wg-jaw,.wg-neck,.wg-lower,.wg-legs{transform-box:fill-box;transform-origin:center}
+.wc-pet[data-animal="goat"]:not(.wc-still)[data-pose="sleep"] .wg-breathe{animation:wc-breathe 4s ease-in-out infinite}
+.wc-pet[data-animal="goat"]:not(.wc-still)[data-pose="sleep"] .wg-zzz{animation:wc-zzz 3s ease-in-out infinite}
+.wc-pet[data-animal="goat"][data-pose="stand"] .wg-standing{animation:wc-rise .3s ease-out both}
+.wc-pet[data-animal="goat"][data-pose="walk"] .wg-legs{animation:wg-trot .22s ease-in-out infinite alternate}
+.wc-pet[data-animal="goat"][data-pose="walk"] .wg-neck{animation:wg-bob .44s ease-in-out infinite}
+.wc-pet[data-animal="goat"][data-pose="ear"] .wg-ear{animation:wg-ear .5s ease-in-out 5}
+.wc-pet[data-animal="goat"][data-pose="crouch"] .wg-lower{animation:wg-bow .35s ease-in-out both}
+.wc-pet[data-animal="goat"][data-pose="eat"] .wg-jaw,.wc-pet[data-animal="goat"][data-pose="nibble"] .wg-jaw{animation:wg-chew .28s ease-in-out infinite}
+.wc-pet[data-animal="goat"][data-pose="eat"] .wg-lower{animation:wg-bite .48s ease-in-out both}
+.wc-pet[data-animal="goat"][data-pose="eat"] .wg-tail,.wc-pet[data-animal="goat"][data-pose="nibble"] .wg-tail{animation:wg-ear .45s ease-in-out infinite}
+@keyframes wg-trot{from{transform:skewX(-12deg)}to{transform:skewX(12deg)}}
+@keyframes wg-bob{50%{transform:translateY(-2px) rotate(-3deg)}}
+@keyframes wg-ear{50%{transform:rotate(12deg)}}
+@keyframes wg-bow{from{transform:translateY(-8px) rotate(8deg)}to{transform:none}}
+@keyframes wg-chew{50%{transform:translateY(2.8px) scaleY(1.18)}}
+@keyframes wg-bite{0%{transform:translateY(-3px)}65%,100%{transform:translateY(1px)}}
+.wc-removed-word.wg-eaten-word{animation:wg-eat-word .65s ease-in forwards;transform-origin:center}
+@keyframes wg-eat-word{0%{opacity:1;transform:translate(0,0) scale(1)}45%{opacity:1;transform:translate(var(--wg-bite-x,0px),var(--wg-bite-y,0px)) scale(.65)}100%{opacity:0;transform:translate(var(--wg-bite-x,0px),var(--wg-bite-y,0px)) scale(.05)}}
