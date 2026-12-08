@@ -109,7 +109,7 @@ export function mountWriterChrome({
     const actionObserver = new MutationObserver(syncEditorActions);
     actionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     mobileActions?.addEventListener("click", (event) => {
-        if (mobileQuery.matches && event.target.closest("#open-story-bible, #compare-drafts, #share-snippet, #break-reminders, #writer-background")) setRailDrawerOpen(false);
+        if (mobileQuery.matches && event.target.closest("#open-story-bible, #compare-drafts, #share-snippet, #break-reminders, #writer-background, #writing-companion")) setRailDrawerOpen(false);
     }, true);
 
     function syncBackdrop() {
