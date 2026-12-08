@@ -291,6 +291,34 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         return { word: hit.word, range, completed: hit.completed };
     }
     function stage(name) { clearTimeout(poseTimer); pet.dataset.pose = name; }
+    // Explicitly animate viewport movement: do not rely on a CSS transition
+    // surviving a sprite change or an editor-wide transition override.
+    async function travel(x, y, duration = 760) {
+        const computed = getComputedStyle(pet).transform;
+        const from = computed === "none" ? "translate(0px,0px)" : computed;
+        const to = "translate("+x+"px,"+y+"px)";
+        pet.style.transition = "none";
+        if (reduced()) { pet.style.transform = to; return; }
+        const animation = pet.animate([{ transform: from }, { transform: to }], { duration, easing:"linear", fill:"forwards" });
+        try { await animation.finished; } finally {
+            pet.style.transform = to;
+            animation.cancel();
+        }
+    }
+    function travelTime(x,y) {
+        const m = new DOMMatrixReadOnly(getComputedStyle(pet).transform === "none" ? undefined : getComputedStyle(pet).transform);
+        return Math.max(500,Math.min(1800,Math.hypot(x-m.m41,y-m.m42)*4));
+    }
+    async function walkHome() {
+        stage("walk");
+        const before = pet.getBoundingClientRect();
+        // Re-anchor to the current toolbar without changing the visible position.
+        pet.style.transition = "none"; pet.style.transform = "none"; perch(true);
+        const home = pet.getBoundingClientRect();
+        pet.style.transform = "translate("+(before.left-home.left)+"px,"+(before.top-home.top)+"px)";
+        await travel(0,0,travelTime(0,0));
+        pet.style.removeProperty("transition"); pet.style.removeProperty("transform");
+    }
     function pawprints(from, to) {
         const marks = [];
         const steps = Math.min(14, Math.max(2, Math.floor(Math.hypot(to.x-from.x,to.y-from.y)/32)));
@@ -374,14 +402,12 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             let dest = destination(rect);
             stage("walk");
             marks = pawprints({x:home.left+width*.5,y:home.bottom-7},{x:dest.x+width*.5,y:dest.y+height-7});
-            pet.style.transform = 'translate('+ (dest.x-home.left)+'px,'+(dest.y-baseTop)+'px)';
-            await wait(760);
+            await travel(dest.x-home.left,dest.y-baseTop,travelTime(dest.x-home.left,dest.y-baseTop));
             if (!valid(target) || reduced()) return;
             rect = targetRect(target); if (!rect) return;
             const next = destination(rect);
             if (Math.hypot(next.x-dest.x,next.y-dest.y)>12) {
-                pet.style.transform = 'translate('+(next.x-home.left)+'px,'+(next.y-baseTop)+'px)';
-                await wait(760);
+                await travel(next.x-home.left,next.y-baseTop,travelTime(next.x-home.left,next.y-baseTop));
             }
             stage("crouch"); await wait(350);
             if (!valid(target) || !targetRect(target) || reduced()) return;
@@ -394,8 +420,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             }
             await wait(prefs.pet === "goat" ? 950 : 500);
         } finally {
-            stage("walk"); perch(true); pet.style.transform = "";
-            await wait(760);
+            await walkHome();
             pet.classList.remove("wc-hunting"); stage("sleep"); perch(true);
             marks.forEach(mark=>mark.remove());
             hunting = false; refresh(); schedule();
@@ -457,10 +482,23 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         preview.textContent = sampleWord; preview.className = "wc-preview-target"; document.body.append(preview);
         const range = document.createRange(); range.selectNodeContents(preview);
         // Preview never touches the manuscript.
-        stage("stand"); const h = pet.getBoundingClientRect(), q = preview.getBoundingClientRect();
-        hunting = true; pet.classList.add("wc-hunting"); stage("walk");
-        pet.style.transform = "translate("+((prefs.pet === "goat" ? q.left+q.width/2-h.width*.23 : q.right)-h.left)+"px,"+(q.top-h.top-(prefs.pet === "goat" ? h.height*.72 : 18))+"px)";
-        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling(sampleWord,preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); refresh(); schedule(); void drain(); })();
+        hunting = true; clearTimeout(idleTimer); pet.classList.add("wc-hunting");
+        void (async()=>{
+            try {
+                stage("stand"); await wait(240);
+                const h=pet.getBoundingClientRect(), q=preview.getBoundingClientRect();
+                const x=(prefs.pet==="goat"?q.left+q.width/2-h.width*.23:q.right)-h.left;
+                const y=q.top-h.top-(prefs.pet==="goat"?h.height*.72:18);
+                stage("walk"); await travel(x,y,travelTime(x,y));
+                stage("crouch"); await wait(350);
+                stage(prefs.pet==="goat"?"eat":"swat"); await wait(480);
+                fling(sampleWord,preview.getBoundingClientRect()); preview.remove();
+                await wait(prefs.pet==="goat"?950:500);
+            } finally {
+                preview.remove(); await walkHome(); pet.classList.remove("wc-hunting");
+                hunting=false; stage("sleep"); refresh(); schedule(); void drain();
+            }
+        })();
     });
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });

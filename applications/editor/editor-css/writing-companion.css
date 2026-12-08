@@ -43,7 +43,7 @@
 /* Distinct full-body silhouettes: wake, stand, bow, walk and swat. */
 .wc-pet{width:112px}
 .wc-pet .wc-awake{display:none}
-.wc-pet[data-pose="stretch"] svg:not(.wc-awake),.wc-pet[data-pose="stand"] svg:not(.wc-awake),.wc-pet[data-pose="walk"] svg:not(.wc-awake),.wc-pet[data-pose="swat"] svg:not(.wc-awake){display:none}
+.wc-pet[data-pose="stretch"] svg:not(.wc-awake):not(.wg-goat),.wc-pet[data-pose="stand"] svg:not(.wc-awake):not(.wg-goat),.wc-pet[data-pose="walk"] svg:not(.wc-awake):not(.wg-goat),.wc-pet[data-pose="swat"] svg:not(.wc-awake):not(.wg-goat){display:none}
 .wc-pet[data-pose="stretch"] .wc-awake,.wc-pet[data-pose="stand"] .wc-awake,.wc-pet[data-pose="walk"] .wc-awake,.wc-pet[data-pose="swat"] .wc-awake{display:block}
 .wc-awake>g{display:none;transform-box:fill-box;transform-origin:center bottom}
 .wc-pet[data-pose="stand"] .wc-standing,.wc-pet[data-pose="walk"] .wc-standing{display:block;animation:wc-rise .65s ease-out both}
@@ -81,7 +81,7 @@
 .wc-pet.wc-hunting{transition:transform 760ms linear;pointer-events:none;z-index:82}
 .wc-pet.wc-hunting[data-pose="walk"] .wc-awake{animation:none}
 .wc-pet.wc-hunting[data-pose="walk"] .wc-walk-legs{animation:wc-step .22s ease-in-out infinite alternate}
-.wc-pet[data-pose="crouch"] svg:not(.wc-awake){display:none}
+.wc-pet[data-pose="crouch"] svg:not(.wc-awake):not(.wg-goat){display:none}
 .wc-pet[data-pose="crouch"] .wc-awake,.wc-pet[data-pose="crouch"] .wc-bow{display:block}
 .wc-pet[data-pose="crouch"] .wc-bow{animation:wc-ready .17s ease-in-out infinite alternate}
 @keyframes wc-ready{from{transform:translateX(-2px) scaleY(.93)}to{transform:translateX(2px) scaleY(.98)}}
@@ -133,3 +133,10 @@
 @keyframes wg-bite{0%{transform:translateY(-3px)}65%,100%{transform:translateY(1px)}}
 .wc-removed-word.wg-eaten-word{animation:wg-eat-word .65s ease-in forwards;transform-origin:center}
 @keyframes wg-eat-word{0%{opacity:1;transform:translate(0,0) scale(1)}45%{opacity:1;transform:translate(var(--wg-bite-x,0px),var(--wg-bite-y,0px)) scale(.65)}100%{opacity:0;transform:translate(var(--wg-bite-x,0px),var(--wg-bite-y,0px)) scale(.05)}}
+
+/* The goat must remain visible in every travel pose, including the preview. */
+.wc-pet[data-animal="goat"]>.wg-goat{display:block!important}
+.wc-pet[data-animal="goat"] .wg-goat>g{transform-box:fill-box;transform-origin:center bottom}
+.wc-pet[data-animal="goat"][data-pose="walk"] .wg-standing{animation:wg-body-trot .44s ease-in-out infinite}
+.wc-pet[data-animal="goat"][data-pose="walk"]:not(.wc-hunting) .wg-goat{animation:wc-stroll 4.2s ease-in-out both}
+@keyframes wg-body-trot{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}
