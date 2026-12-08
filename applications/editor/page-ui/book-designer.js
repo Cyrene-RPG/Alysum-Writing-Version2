@@ -339,11 +339,11 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let count = 0,
         blocked = false,
         busy = false;
-    const imageWarnings = await prepareImages(chapters);
+    let imageWarnings = await prepareImages(chapters);
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
-    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div><button type="button" class="bd-mobile-toggle" aria-expanded="false" aria-controls="bd-mobile-tools">Tools ▾</button><button type="button" class="bd-mobile-fullscreen" aria-pressed="false">Full screen</button>${button("recover-design", "Recover previous design")}${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools" id="bd-mobile-tools"><button type="button" class="bd-mobile-done">Done — show preview</button><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
+    dialog.innerHTML = `<header class="bd-header"><div><h2 id="bd-title">Book Designer</h2><small data-save role="status"></small></div><button type="button" class="bd-mobile-toggle" aria-expanded="false" aria-controls="bd-mobile-tools">Tools ▾</button><button type="button" class="bd-mobile-fullscreen" aria-pressed="false">Full screen</button>${button("recover-design", "Recover previous design")}${button("close", options.returnLabel || "Back to manuscript")}</header><div class="bd-main"><aside class="bd-tools" id="bd-mobile-tools"><button type="button" class="bd-mobile-done">Done — show preview</button><nav aria-label="Designer tools" class="bd-tabs">${["Structure", "Interior", "Cover", "Export"].map((n) => button(n, n)).join("")}</nav><div class="bd-fields"></div><p class="bd-error" role="alert"></p></aside><section class="bd-preview"><div class="bd-proofbar"><label>Proof <select data-view><option value="interior">Single pages</option><option value="spread">Facing pages (book spread)</option><option value="cover">Full cover</option><option value="bound">3D book cover</option></select></label><label data-turn hidden>Rotate 3D cover (or drag) <input type="range" min="-180" max="180" value="-28" data-angle></label><span data-count></span>${button("load-new-pages", "Load New Pages")}<span data-refresh-status role="status"></span><label title="Screen only; exports retain original colors">Preview appearance <select data-appearance><option value="original">Original paper</option><option value="cream">Soft cream</option><option value="dim">Dim</option><option value="dark">Dark</option></select></label><label>Zoom <select data-zoom><option value="fit">Fit width</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div><div class="bd-frames"><iframe title="Interior page proof"></iframe><iframe title="Wraparound cover proof" hidden></iframe></div></section></div>`;
     document.body.append(dialog);
     dialog.showModal();
     const mobile=matchMedia("(max-width:660px), (max-width:950px) and (pointer:coarse)");
@@ -915,6 +915,49 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "load-new-pages") {
+            busy = true;
+            btn.disabled = true;
+            const feedback = dialog.querySelector("[data-refresh-status]");
+            feedback.textContent = "Loading manuscript…";
+            try {
+                const latest = options.loadBook ? await options.loadBook() : book;
+                if (!latest) throw new Error("Manuscript not found.");
+                const fresh = readChapters(latest);
+                const seen = new Set(byId.keys());
+                const additions = fresh.filter(ch => !seen.has(ch.id));
+                // Refresh existing manuscript text without replacing edition settings or order.
+                const incoming = new Map(fresh.map(ch => [ch.id, ch]));
+                const merged = [...chapters.map(ch => incoming.get(ch.id) || ch), ...additions];
+                const warnings = await prepareImages(merged);
+                if (!dialog.open) return;
+                chapters.splice(0, chapters.length, ...merged);
+                byId.clear();
+                for (const ch of chapters) byId.set(ch.id, ch);
+                const known = new Set(d.outline.map(item => item.id));
+                for (const ch of additions) {
+                    if (known.has(ch.id)) continue;
+                    const remembered = unavailableOutline.find(item => item.id === ch.id);
+                    d.outline.push(remembered || {id: ch.id, included: true, heading: "", ornaments: ""});
+                    known.add(ch.id);
+                }
+                unavailableOutline = unavailableOutline.filter(item => !byId.has(item.id));
+                imageWarnings = warnings;
+                interiorKey = null;
+                changed(true);
+                render(true);
+                feedback.textContent = additions.length
+                    ? additions.length + (additions.length === 1 ? " new manuscript entry loaded." : " new manuscript entries loaded.")
+                    : "Manuscript refreshed — no new entries.";
+            } catch (err) {
+                feedback.textContent = "Could not refresh manuscript.";
+                error.textContent = err.message || "Try again.";
+            } finally {
+                busy = false;
+                btn.disabled = false;
+            }
+            return;
+        }
         if (a === "recover-design") {try{await recoverDesign();}catch(err){error.textContent=err.message;}return;}
         if (["Structure", "Interior", "Cover", "Export"].includes(a)) {
             const invalid = fieldPane.querySelector(":invalid");
