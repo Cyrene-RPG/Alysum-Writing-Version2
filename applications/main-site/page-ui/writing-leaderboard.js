@@ -1,4 +1,5 @@
 import {supabase} from "/core/authentication/client.js";
+import {fillWelcomeBar} from "/js/welcome-bar.js?v=3";
 const byId=id=>document.getElementById(id);
 const opt=byId("lb-opt"), status=byId("lb-status"), prefStatus=byId("lb-pref-status"), list=byId("lb-list"), personal=byId("lb-personal");
 let period="week", request=0, session=null, participating=false, saving=false;
@@ -44,6 +45,9 @@ opt.addEventListener("change",async()=>{
 });
 async function init(){
  try{const {data,error}=await supabase.auth.getSession();if(error)throw error;session=data.session;
+ if(session?.user?.id){
+  void supabase.from("users").select("display_name,username,profile_image_url").eq("id",session.user.id).maybeSingle().then(({data:profile})=>{if(profile)fillWelcomeBar(profile);}).catch(()=>{});
+ }
  if(!session){renderPodium([]);status.textContent="Sign in to view writing rankings.";const a=document.createElement("a");a.href="/login";a.textContent=" Sign in";status.append(a);return;}
  const pref=await supabase.rpc("writing_leaderboard_preference");if(pref.error){prefStatus.textContent="Participation is not available yet.";await load();return;}
  participating=!!pref.data;opt.checked=participating;prefStatus.textContent=participating?"You’re participating.":"Your rankings are hidden.";opt.disabled=false;await load();
