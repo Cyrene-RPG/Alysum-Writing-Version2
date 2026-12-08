@@ -13,6 +13,7 @@ const SUPABASE_KEY = "sb_publishable_FnVMe0O37DKb87PCYdg6-g_DbI28pcE";
 const STATIC_PAGES = [
     { loc: "/resources", changefreq: "daily", priority: "0.8" },
     { loc: "/", changefreq: "weekly", priority: "1.0" },
+    { loc: "/editor-preview", changefreq: "weekly", priority: "0.8" },
     { loc: "/signup.html", changefreq: "yearly", priority: "0.5" },
     { loc: "/login.html", changefreq: "yearly", priority: "0.4" },
     { loc: "/privacy-policy.html", changefreq: "yearly", priority: "0.3" },
@@ -99,7 +100,7 @@ function urlEntry(origin, { loc, changefreq, priority, lastmod }) {
 }
 
 export async function onRequestGet({ request, env }) {
-    const origin = String(env.SITE_URL || new URL(request.url).origin).replace(/\/$/, "");
+    const origin = String(env.SITE_URL || "https://www.alysumwriting.com").replace(/\/$/, "");
 
     try {
         const books = await fetchPublishedBooks();
@@ -143,9 +144,7 @@ ${entries.join("\n")}
         });
     } catch (err) {
         console.error("sitemap error", err);
-        return new Response("Could not generate sitemap.", {
-            status: 500,
-            headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${STATIC_PAGES.map(page => urlEntry(origin,page)).join("\n")}\n</urlset>`;
+        return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" } });
     }
 }
