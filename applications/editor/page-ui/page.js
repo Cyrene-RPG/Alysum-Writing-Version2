@@ -1,5 +1,5 @@
 import { mountEditorDailyGoal } from "./daily-goal.js";
-import { mountWritingCompanion } from "./writing-companion.js?v=6";
+import { mountWritingCompanion } from "./writing-companion.js?v=7";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
 import { mountEditorSound } from "./sound.js?v=2";
 import { mountWriterBackground } from "./writer-background.js";
@@ -265,7 +265,6 @@ async function boot() {
     }
     const dailyGoal = mountEditorDailyGoal({ anchor: document.getElementById("editorActionRow"), getStats: goalStatsNow });
     mountBreakReminders({ bookId, userId: session.user?.id, getWriterName: () => profile.name });
-    mountWritingCompanion({ pageEl, userId: session.user?.id });
     mountEditorSound({ actions: document.getElementById("editorActions") });
     function primeGoalMilestones() {
         lastGoalHit = goalStatsNow().checkpoint?.hit || 0;
@@ -437,7 +436,7 @@ async function boot() {
         const stored = currentChapter(book, selectedId);
         if (!chapterContentChanged(stored, html)) return;
         if (isBlankHtml(html) && countWordsInHtml(stored?.content) > 0) {
-            const typed = event?.isTrusted && String(event.inputType || "") !== "";
+            const typed = event?.companionEdit === true || (event?.isTrusted && String(event.inputType || "") !== "");
             if (!typed) return;
         }
         if (event?.inputType === "insertFromPaste" && event.prevHtml != null) {
@@ -483,6 +482,7 @@ async function boot() {
         onInput: applyChapterContent,
     });
 
+    mountWritingCompanion({ pageEl, userId: session.user?.id, onRemoval: () => applyChapterContent(editor.getHtml(), { inputType: 'deleteContentBackward', companionEdit: true }) });
     const typewriterExit = document.getElementById("typewriterExit");
     const typewriter = mountTypewriter({ pageEl, editor, typewriterExit, focusMode: document.getElementById("focusMode") });
 
