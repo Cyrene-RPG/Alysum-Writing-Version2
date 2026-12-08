@@ -62,3 +62,8 @@
 @keyframes wc-step{from{transform:skewX(-11deg)}to{transform:skewX(11deg)}}
 .wc-pet.wc-still[data-pose="sleep"] *{animation:none}
 @media(max-width:720px){.wc-pet{width:94px}.wc-notice{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+
+/* Illustrated mascot finishing touches */
+.wc-pet{filter:drop-shadow(0 2px 3px #0004)}
+.wc-pet[data-pose="walk"] .wc-walk-legs{transform-box:fill-box;transform-origin:center top;animation:wc-step .5s ease-in-out infinite alternate}
+.wc-pet[data-pose="stand"] .wc-awake-head,.wc-pet[data-pose="walk"] .wc-awake-head{animation:none}
