@@ -24,7 +24,7 @@ import { isProbablyOnline, withTimeout } from "./network.js";
 import { keepPendingCopy, pendingCopies, confirmPendingCopy } from "./pending-copies.js";
 
 const CACHE_PREFIX = "alysum:editor:draft-cache-";
-const CLOUD_READ_MS = 3000;
+const CLOUD_READ_MS = 15000;
 
 function cacheKey(userId) {
     return CACHE_PREFIX + String(userId || "");
@@ -511,6 +511,17 @@ export function createBooksApi(session, supabase, { writeTimeoutMs = 15000 } = {
                 lastReadFromCache = true;
                 return sortByUpdated(readCache(userId).filter(row=>!row.user_id || String(row.user_id)===String(userId))).map(normalizeBook).filter(Boolean);
             }
+        },
+        async getDesignerManuscript(id) {
+            // Read-only: never overwrite manuscript storage while preparing a proof.
+            const remote = await cloudGet(id);
+            const cached = readCache(userId).find(row => row.id === id && (!row.user_id || String(row.user_id) === String(userId)));
+            const pending = pendingCopies(localStorage, userId, id).map(row => row.book).filter(row => !row.user_id || String(row.user_id) === String(userId));
+            if (!remote && !cached?._createdLocally) throw new Error("Manuscript is unavailable from your account.");
+            const candidates = [remote, cached, ...pending].filter(Boolean).sort((a,b) => Number(b.updated || 0)-Number(a.updated || 0));
+            const newest = candidates[0];
+            if (!newest) throw new Error("Manuscript unavailable.");
+            return normalizeBook(newest);
         },
         async getBook(id, { refresh = false } = {}) {
             let cached = readCache(userId).find((row) => row.id === id) || null;
