@@ -224,8 +224,8 @@ export function advancedInteriorStyles(d) {
     if (scene.length) rules.push(".body .scene{" + scene.join(";") + "}");
     // Visual rule/blank alternatives preserve the original ornament text and individual overrides.
     if (d.sceneStyle === "rule") rules.push(".body .scene:not([data-custom-ornament]){font-size:0;min-height:0;border-top:1px solid currentColor;width:" + (width === 100 ? 35 : width) + "%;margin:" + above + "rem auto " + below + "rem!important}");
-    if (d.sceneStyle === "blank") rules.push(".body .scene:not([data-custom-ornament]){color:transparent}");
-    if (["left","right"].includes(d.chapterAlign)) rules.push(".body.body>h1:first-child{text-align:" + d.chapterAlign + "}");
+    if (d.sceneStyle === "blank") rules.push(".body .scene:not([data-custom-ornament]){color:transparent!important}");
+    if (["left","right"].includes(d.chapterAlign)) rules.push(".body.body.body>h1:first-child{text-align:" + d.chapterAlign + "}");
     if (d.hyphenation === true) rules.push(".body.body p:not(.scene),.body.body div:not(.scene){hyphens:auto}");
     return rules.join("\n");
 }
