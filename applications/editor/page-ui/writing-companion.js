@@ -2,10 +2,17 @@
 const STOP = new Set("a an the and or but if to of in on at for from with by as is was were are be been being it its he she they them his her their you your i me my we our that this these those not had has have do did so then than there here who what when where which would could should can will just".split(" "));
 const TAGS = new Set("said smirked growled snarled hissed whispered muttered murmured chuckled laughed sighed grinned frowned nodded shrugged snapped yelled shouted cried replied asked retorted scoffed groaned gasped breathed glared stared looked suddenly".split(" "));
 export const NO_NO_WORDS = new Set(TAGS);
-export function noNoWordAtCaret(text, offset) {
+export function normalizeNoNoWord(value) {
+    const word = String(value ?? "").trim().toLowerCase().replace(/’/g, "'");
+    return /^[\p{L}]+(?:'[\p{L}]+)*$/u.test(word) && word.length <= 64 ? word : null;
+}
+export function personalNoNoWords(saved) {
+    return new Set(Array.isArray(saved) ? saved.map(normalizeNoNoWord).filter(Boolean) : NO_NO_WORDS);
+}
+export function noNoWordAtCaret(text, offset, words = NO_NO_WORDS) {
     const before = text.slice(0, offset);
     const hit = before.match(/([\p{L}]+(?:[\u0027’][\p{L}]+)*)([^\p{L}\p{N}\u0027’]*)$/u);
-    if (!hit || !NO_NO_WORDS.has(hit[1].toLowerCase())) return null;
+    if (!hit || !words.has(normalizeNoNoWord(hit[1]))) return null;
     const start = before.length - hit[0].length, end = start + hit[1].length;
     if (/[\p{L}\p{N}\u0027’]/u.test(text.charAt(start - 1)) || /[\p{L}\p{N}\u0027’]/u.test(text.charAt(end))) return null;
     return { word: hit[1], start, end, completed: end < offset };
@@ -89,6 +96,10 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     const key = "alysum:writing-companion:" + (userId || "local");
     const prefs = { enabled: true, idle: true, repeats: true, reduced: false };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(key) || "{}")); } catch {}
+    let personalWords = personalNoNoWords(prefs.noNoWords);
+    const savePrefs = () => {
+        try { localStorage.setItem(key, JSON.stringify(prefs)); return true; } catch { return false; }
+    };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     // A deliberate user choice can override the OS default; otherwise respect it.
     let motionOverride = prefs.motionOverride === true;
@@ -115,9 +126,44 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     const dialog = document.createElement("dialog");
     dialog.className = "wc-dialog";
     dialog.setAttribute("aria-labelledby", "wc-title");
-    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> No-no word swatting (automatically removes listed words)</label><p class="wc-scan-status">Only newly typed words are removed. Existing chapters are not changed. Use Undo to restore a removed word.</p><details><summary>No-no word list</summary><p class="wc-list"></p></details><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><form method="dialog"><button class="quote-button">Done</button></form>`;
+    dialog.innerHTML = `<h2 id="wc-title">Writing Companion</h2><p>A little company while you write.</p><label><input type="checkbox" data-pref="enabled"> Enable writing companion</label><label><input type="checkbox" data-pref="idle"> Idle animations</label><label><input type="checkbox" data-pref="repeats"> No-no word swatting (automatically removes listed words)</label><p class="wc-scan-status">Only newly typed words are removed. Existing chapters are not changed. Use Undo to restore a removed word.</p><details class="wc-list-editor"><summary>My no-no words <span data-word-count></span></summary><p class="wc-scan-status">Only words on your personal list are swatted. Remove words you want to keep, or add your own. Saved for your account in this browser.</p><label class="wc-add-label" for="wc-new-word">Add a word</label><div class="wc-add-row"><input id="wc-new-word" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. actually"><button type="button" class="quote-button" data-add-word>Add</button></div><p class="wc-list-status" role="status"></p><div class="wc-list" role="list" aria-label="Your no-no words"></div><div class="wc-list-actions"><button type="button" data-clear-words>Clear all</button><button type="button" data-reset-words>Restore default list</button></div></details><label><input type="checkbox" data-pref="reduced"> Reduced motion</label><p class="wc-motion-status" role="status"></p><button type="button" class="quote-button" data-preview>Preview animation</button><button type="button" class="quote-button" data-swat-preview>Test word swat</button><form method="dialog"><button class="quote-button">Done</button></form>`;
     document.body.append(dialog);
-    dialog.querySelector(".wc-list").textContent = [...NO_NO_WORDS].join(", ");
+    const list = dialog.querySelector(".wc-list");
+    const wordInput = dialog.querySelector("#wc-new-word");
+    const listStatus = dialog.querySelector(".wc-list-status");
+    function renderWords() {
+        list.replaceChildren();
+        dialog.querySelector("[data-word-count]").textContent = "(" + personalWords.size + ")";
+        if (!personalWords.size) list.textContent = "No words on your list. Add one whenever you like.";
+        for (const word of [...personalWords].sort()) {
+            const chip = document.createElement("span");
+            chip.className = "wc-word-chip"; chip.setAttribute("role","listitem");
+            const label = document.createElement("span"); label.textContent = word;
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label","Remove "+word);
+            remove.addEventListener("click", () => {
+                personalWords.delete(word); updateWords("Allowed again: "+word+"."); wordInput.focus();
+            });
+            chip.append(label,remove); list.append(chip);
+        }
+    }
+    function updateWords(status) {
+        prefs.noNoWords = [...personalWords];
+        const saved = savePrefs();
+        listStatus.textContent = saved ? status : status+" Browser storage is unavailable; changes may not survive a reload.";
+        renderWords();
+    }
+    function addWord() {
+        const word = normalizeNoNoWord(wordInput.value);
+        if (!word) { listStatus.textContent = "Enter a single word (letters and internal apostrophes only)."; return; }
+        if (personalWords.has(word)) { listStatus.textContent = word+" is already on your list."; return; }
+        personalWords.add(word); wordInput.value = ""; updateWords("Added "+word+"."); wordInput.focus();
+    }
+    dialog.querySelector("[data-add-word]").addEventListener("click",addWord);
+    wordInput.addEventListener("keydown",event => { if (event.key === "Enter") { event.preventDefault(); addWord(); } });
+    dialog.querySelector("[data-clear-words]").addEventListener("click",() => { personalWords.clear(); updateWords("List cleared."); });
+    dialog.querySelector("[data-reset-words]").addEventListener("click",() => { personalWords = personalNoNoWords(); updateWords("Default list restored."); });
+    renderWords();
     let idleTimer, poseTimer, inputTimer, noticeTimer;
     let firstIdle = true, nextIdle = 0;
     function visible() { return prefs.enabled && pageEl.getClientRects().length > 0 && !document.hidden; }
@@ -166,7 +212,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         if (!Object.hasOwn(prefs, name)) return;
         prefs[name] = event.target.checked;
         if (name === "reduced") { motionOverride = !prefs.reduced; prefs.motionOverride = motionOverride; }
-        try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
+        savePrefs();
         refresh(); schedule();
         clearTimeout(inputTimer);
     });
@@ -188,7 +234,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     notice.insertBefore(undo, dismiss);
     // A live range follows edits before the target, but is validated again at contact.
     function valid(target) {
-        if (!target || !visible() || !prefs.repeats || !pageEl.isContentEditable) return false;
+        if (!target || !personalWords.has(normalizeNoNoWord(target.word)) || !visible() || !prefs.repeats || !pageEl.isContentEditable) return false;
         const r = target.range;
         if (!pageEl.contains(r.startContainer) || !pageEl.contains(r.endContainer) || r.toString() !== target.word) return false;
         if (r.startContainer !== r.endContainer || r.startContainer.nodeType !== Node.TEXT_NODE) return false;
@@ -199,7 +245,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         if (!visible() || !prefs.repeats || !pageEl.isContentEditable || removing) return null;
         const sel = document.getSelection(), node = sel?.anchorNode;
         if (!sel?.isCollapsed || node?.nodeType !== Node.TEXT_NODE || !pageEl.contains(node)) return null;
-        const hit = noNoWordAtCaret(node.data, sel.anchorOffset);
+        const hit = noNoWordAtCaret(node.data, sel.anchorOffset, personalWords);
         if (!hit) return null;
         const range = document.createRange();
         range.setStart(node, hit.start); range.setEnd(node, hit.end);
@@ -364,13 +410,14 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
         dialog.close();
         if (hunting) return;
         const preview = document.createElement("span");
-        preview.textContent = "smirked"; preview.className = "wc-preview-target"; document.body.append(preview);
+        const sampleWord = personalWords.values().next().value || "smirked";
+        preview.textContent = sampleWord; preview.className = "wc-preview-target"; document.body.append(preview);
         const range = document.createRange(); range.selectNodeContents(preview);
         // Preview never touches the manuscript.
         stage("stand"); const h = pet.getBoundingClientRect(), q = preview.getBoundingClientRect();
         hunting = true; pet.classList.add("wc-hunting"); stage("walk");
         pet.style.transform = "translate("+(q.right-h.left)+"px,"+(q.top-h.top-18)+"px)";
-        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling("smirked",preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); schedule(); void drain(); })();
+        void (async()=>{ await wait(760); stage("crouch"); await wait(350); stage("swat"); await wait(480); fling(sampleWord,preview.getBoundingClientRect()); preview.remove(); await wait(500); stage("walk"); pet.style.transform=""; await wait(760); pet.classList.remove("wc-hunting"); hunting=false; stage("sleep"); schedule(); void drain(); })();
     });
     document.addEventListener("visibilitychange", refresh);
     motion.addEventListener("change", () => { refresh(); schedule(); });

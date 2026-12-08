@@ -97,3 +97,13 @@
 /* Rest on the top edge of the formatting toolbar, without blocking its controls. */
 .wc-pet{width:88px}
 @media(max-width:720px){.wc-pet{width:72px}}
+
+/* Personal no-no list controls */
+.wc-list-editor{margin:8px 0 12px;padding:12px;border:1px solid #817b91;border-radius:10px}
+.wc-list-editor summary{cursor:pointer;font-weight:600}.wc-list-editor [data-word-count]{opacity:.7;font-weight:400}
+.wc-list-editor .wc-add-label{padding:4px 0;font-size:.85rem}
+.wc-add-row{display:flex;gap:6px;align-items:stretch}.wc-add-row input{min-width:0;flex:1;width:100%;border:1px solid #817b91;border-radius:7px;background:#211f29;color:inherit;padding:8px;font-size:16px}
+.wc-list-status{font-size:.8rem;min-height:1.2em;margin:6px 0;color:#d6c7ec}
+.wc-list-editor .wc-list{display:flex;flex-wrap:wrap;gap:6px;max-height:185px;overflow:auto;padding:2px}
+.wc-word-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid #817b91;border-radius:20px;background:#373342;padding:2px 3px 2px 9px;font-size:.86rem}.wc-word-chip span{overflow-wrap:anywhere}.wc-word-chip button{width:29px;height:29px;flex:none;background:transparent;color:inherit;border:0;border-radius:50%;font-size:20px;cursor:pointer}.wc-word-chip button:hover,.wc-word-chip button:focus-visible{background:#534a65}
+.wc-list-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.wc-list-actions button{background:transparent;color:inherit;border:0;padding:4px 0;text-decoration:underline;cursor:pointer;font-size:.82rem}

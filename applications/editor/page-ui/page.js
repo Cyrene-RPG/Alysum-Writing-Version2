@@ -1,5 +1,5 @@
 import { mountEditorDailyGoal } from "./daily-goal.js";
-import { mountWritingCompanion } from "./writing-companion.js?v=9";
+import { mountWritingCompanion } from "./writing-companion.js?v=10";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
 import { mountEditorSound } from "./sound.js?v=2";
 import { mountWriterBackground } from "./writer-background.js";
