@@ -93,3 +93,7 @@
 .wc-live-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wc-silent-notice{display:none!important}
 .wc-preview-target{position:fixed;left:22%;top:48%;font-size:20px;color:inherit;z-index:81;pointer-events:none}
+
+/* Rest on the top edge of the formatting toolbar, without blocking its controls. */
+.wc-pet{width:88px}
+@media(max-width:720px){.wc-pet{width:72px}}
