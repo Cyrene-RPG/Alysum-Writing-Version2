@@ -37,13 +37,10 @@ WITH bounds AS (
 ), scored AS (
   SELECT u.id, u.display_name, u.username, u.profile_image_url,
   CASE WHEN p_period='streak' THEN (
-    SELECT count(*) FROM generate_series(0,599) n
+    SELECT COALESCE(min(n),600)::bigint FROM generate_series(0,599) AS offsets(n)
     WHERE NOT EXISTS (
-      SELECT 1 FROM generate_series(0,n) k
-      WHERE NOT EXISTS (
-        SELECT 1 FROM days d WHERE d.id=u.id AND d.added>0 AND d.day=
-        to_char(b.today - k - CASE WHEN EXISTS(SELECT 1 FROM days d0 WHERE d0.id=u.id AND d0.day=to_char(b.today,'YYYY-MM-DD') AND d0.added>0) THEN 0 ELSE 1 END,'YYYY-MM-DD')
-      )
+      SELECT 1 FROM days d WHERE d.id=u.id AND d.added>0 AND d.day=
+      to_char(b.today - n - CASE WHEN EXISTS(SELECT 1 FROM days d0 WHERE d0.id=u.id AND d0.day=to_char(b.today,'YYYY-MM-DD') AND d0.added>0) THEN 0 ELSE 1 END,'YYYY-MM-DD')
     )
   ) ELSE GREATEST(0,COALESCE((
     SELECT sum(d.added-d.removed)::bigint FROM days d WHERE d.id=u.id
