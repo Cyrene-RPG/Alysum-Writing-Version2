@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing Leaderboards — Alysum</title><meta name="robots" content="noindex,follow">
+<link rel="icon" href="/Alysum-3.png"><link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=8">
+<link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css">
+<link rel="stylesheet" href="/site-appearance/css-styles/typography.css?v=10">
+<script src="/site-appearance/js-runtime/boot.js?v=7"></script>
+<link rel="stylesheet" href="/css/writing-leaderboard.css?v=1"></head>
+<body><main class="lb-wrap">
+<nav class="lb-nav"><a href="/studio">← Studio</a><a href="/word-wars-lobby">Word Wars</a></nav>
+<header><p class="lb-kicker">ALYSUM COMMUNITY</p><h1>Writing Leaderboards</h1><p>Celebrate progress, not perfection. Every word counts.</p></header>
+<section class="lb-panel"><div class="lb-settings"><div><strong>Join the leaderboard</strong><p>Optional. Shares your display name, avatar and ranked totals with signed-in writers, including existing recorded totals. Never shares manuscript text.</p></div><label><input id="lb-opt" type="checkbox" disabled> Participate</label></div><p id="lb-pref-status" role="status"></p></section>
+<section class="lb-panel"><div class="lb-tabs" role="group" aria-label="Ranking period">
+<button data-period="day">Today</button><button data-period="week" aria-pressed="true">This week</button><button data-period="month">This month</button><button data-period="all">All time</button><button data-period="streak">Streaks</button>
+</div><p id="lb-explanation">Net words recorded, minus deletions. Calendar periods use UTC date labels; weeks begin Sunday.</p>
+<div id="lb-personal" hidden></div><p id="lb-status" role="status">Loading rankings…</p><button id="lb-refresh" type="button">Refresh</button>
+<ol id="lb-list" aria-label="Ranked writers"></ol></section>
+</main><script type="module" src="/js/writing-leaderboard.js?v=1"></script></body></html>
