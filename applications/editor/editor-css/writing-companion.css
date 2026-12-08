@@ -39,3 +39,26 @@
 @media(prefers-reduced-motion:reduce){.wc-pet:not(.wc-motion-override) *{animation:none!important}}
 
 .wc-pet{z-index:80;touch-action:manipulation}.wc-motion-status{font-size:.85rem;line-height:1.4}
+
+/* Distinct full-body silhouettes: wake, stand, bow, walk and swat. */
+.wc-pet{width:112px}
+.wc-pet .wc-awake{display:none}
+.wc-pet[data-pose="stretch"] svg:not(.wc-awake),.wc-pet[data-pose="stand"] svg:not(.wc-awake),.wc-pet[data-pose="walk"] svg:not(.wc-awake),.wc-pet[data-pose="swat"] svg:not(.wc-awake){display:none}
+.wc-pet[data-pose="stretch"] .wc-awake,.wc-pet[data-pose="stand"] .wc-awake,.wc-pet[data-pose="walk"] .wc-awake,.wc-pet[data-pose="swat"] .wc-awake{display:block}
+.wc-awake>g{display:none;transform-box:fill-box;transform-origin:center bottom}
+.wc-pet[data-pose="stand"] .wc-standing,.wc-pet[data-pose="walk"] .wc-standing{display:block;animation:wc-rise .65s ease-out both}
+.wc-pet[data-pose="stretch"] .wc-standing{display:block;animation:wc-stretch-stand 4.2s linear both}
+.wc-pet[data-pose="stretch"] .wc-bow{display:block;animation:wc-stretch-bow 4.2s linear both}
+.wc-pet[data-pose="swat"] .wc-awake-swat{display:block;animation:wc-rise .25s ease-out both}
+.wc-pet[data-pose="swat"] .wc-extended-paw{transform-box:fill-box;transform-origin:right center;animation:wc-awake-paw 1.5s ease-in-out both}
+.wc-pet[data-pose="walk"] .wc-awake{animation:wc-stroll 4.2s ease-in-out both}
+.wc-pet[data-pose="walk"] .wc-standing>path:nth-of-type(4){transform-box:fill-box;transform-origin:center top;animation:wc-step .5s ease-in-out infinite alternate}
+.wc-stand-tail{transform-box:fill-box;transform-origin:left bottom;animation:wc-tail 2s ease-in-out infinite}
+@keyframes wc-rise{from{opacity:.5;transform:translateY(12px) scaleY(.65)}to{opacity:1;transform:none}}
+@keyframes wc-stretch-stand{0%{opacity:1;transform:scaleY(.65)}15%,22%{opacity:1;transform:none}23%,77%{opacity:0}78%,100%{opacity:1;transform:none}}
+@keyframes wc-stretch-bow{0%,22%,78%,100%{opacity:0}23%{opacity:1;transform:scaleX(.91) scaleY(.86)}40%,65%{opacity:1;transform:scaleX(1.04)}77%{opacity:1;transform:none}}
+@keyframes wc-awake-paw{0%,18%{transform:rotate(35deg) scaleX(.55)}35%{transform:rotate(-12deg) scaleX(1.15)}55%,100%{transform:rotate(10deg) scaleX(.8)}}
+@keyframes wc-stroll{0%,100%{transform:translateX(0)}35%,65%{transform:translateX(-28px) translateY(-2px)}}
+@keyframes wc-step{from{transform:skewX(-11deg)}to{transform:skewX(11deg)}}
+.wc-pet.wc-still[data-pose="sleep"] *{animation:none}
+@media(max-width:720px){.wc-pet{width:94px}.wc-notice{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
