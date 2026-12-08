@@ -524,7 +524,7 @@ async function boot() {
         const button = event.currentTarget;
         button.disabled = true;
         try {
-            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=maincover27");
+            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=maincover28");
             const sections = selectedKind() === "chapter"
                 ? setChapterContent(book.sections, selectedId, editor.getHtml())
                 : book.sections;
