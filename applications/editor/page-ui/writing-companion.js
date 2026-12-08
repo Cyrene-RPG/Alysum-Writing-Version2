@@ -109,7 +109,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
         notice.hidden = false;
         if (!reduced()) {
             const copy = document.createElement("span");
-            copy.className = "wc-word"; copy.textContent = result.word; copy.setAttribute("aria-hidden", "true");
+            copy.className = "wc-word" + (motionOverride ? " wc-motion-override" : ""); copy.textContent = result.word; copy.setAttribute("aria-hidden", "true");
             notice.append(copy); pose("swat", 1300);
             copy.addEventListener("animationend", () => copy.remove(), { once: true });
         }
