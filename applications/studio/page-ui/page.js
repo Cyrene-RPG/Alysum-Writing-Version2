@@ -366,7 +366,7 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=maincover25");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=studio26");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
@@ -374,6 +374,7 @@ async function boot() {
                         async loadBook() {
                             const latest = await api.getBook(book.id, { refresh: true });
                             if (!latest) throw new Error("Manuscript unavailable.");
+                            if (session.mode === "cloud" && api.readFromCache?.()) throw new Error("Studio could not retrieve the current manuscript from your account. The displayed pages are unchanged.");
                             return latest;
                         },
                         returnLabel: "Back to books",
