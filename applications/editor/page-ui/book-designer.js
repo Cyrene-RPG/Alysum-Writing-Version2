@@ -301,13 +301,15 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const cloud=options.supabase, [owner,bookKey]=JSON.parse(key);
     let revision=null, cloudReady=false;
     const localBackup=saved;
+    // An explicitly promoted design wins over an older cloud copy.
+    const mainStamp = value => Number(value?.mainVersionAt) || 0;
     let cloudBackup;
     if(cloud){
         try{
             const {data,error}=await cloud.from("book_designer_designs").select("design,revision").eq("user_id",owner).eq("book_key",bookKey).maybeSingle();
             if(error)throw error;
             cloudReady=true;
-            if(data){cloudBackup=data.design;revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained.")){saved=localBackup;}else saved=data.design;}else saved=data.design;}
+            if(data){cloudBackup=data.design;revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(mainStamp(saved)>mainStamp(data.design) || (mainStamp(saved)===mainStamp(data.design) && confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained."))){saved=localBackup;}else saved=data.design;}else saved=data.design;}
             if(saved&&(!data||saved===localBackup&&data&&JSON.stringify(saved)!==JSON.stringify(data.design))){
                 const q=cloud.from("book_designer_designs");
                 const result=revision===null?await q.insert({user_id:owner,book_key:bookKey,design:saved}).select("revision").single():await q.update({design:saved,revision:revision+1,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("book_key",bookKey).eq("revision",revision).select("revision").single();
@@ -405,7 +407,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             ? [d.width, d.height].join(",")
             : "custom";
         const previous=new Map([...fieldPane.querySelectorAll("details[data-section]")].map(el=>[el.dataset.section,el.open]));
-        fieldPane.innerHTML = panel(tab, d, chapters, report);
+        fieldPane.innerHTML = (tab === "Cover" ? button("make-main-cover", "Make This MAIN Version") + '<p data-main-cover-status role="status"></p>' : "") + panel(tab, d, chapters, report);
+        if(tab === "Cover" && d.mainVersionAt) fieldPane.querySelector("[data-main-cover-status]").textContent = "Main version saved " + new Date(d.mainVersionAt).toLocaleString();
         for(const el of fieldPane.querySelectorAll("details[data-section]"))if(previous.has(el.dataset.section))el.open=previous.get(el.dataset.section);
         searchableFonts();
         dialog
@@ -915,6 +918,29 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "make-main-cover") {
+            busy = true; btn.disabled = true;
+            const feedback = fieldPane.querySelector("[data-main-cover-status]");
+            try {
+                await saveQueue;
+                // Retry cloud synchronization explicitly, using the current revision.
+                if (cloud && !cloudReady) {
+                    try {
+                        const {data,error:readError}=await cloud.from("book_designer_designs").select("design,revision").eq("user_id",owner).eq("book_key",bookKey).maybeSingle();
+                        if(readError) throw readError;
+                        if(data?.design) await saveDesign(key+":recovery:"+Date.now(),data.design);
+                        revision=data?.revision ?? null; cloudReady=true;
+                    } catch { cloudReady=false; }
+                }
+                d.mainVersionAt = Date.now();
+                const snapshot=structuredClone(d); snapshot.outline.push(...unavailableOutline);
+                await saveDesign(key+":recovery:"+d.mainVersionAt,snapshot);
+                const ok=await persist();
+                feedback.textContent=ok && (!cloud || cloudReady) ? "MAIN version saved successfully." : "Main version saved as a device recovery copy; account sync not confirmed.";
+            } catch(err) { feedback.textContent="Could not save MAIN version: "+(err.message||"Storage unavailable."); }
+            finally { busy=false; btn.disabled=false; }
+            return;
+        }
         if (a === "load-new-pages") {
             busy = true;
             btn.disabled = true;
