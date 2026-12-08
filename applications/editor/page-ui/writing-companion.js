@@ -79,7 +79,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
         if (!prefs.enabled || !prefs.idle || reduced()) return;
         idleTimer = setTimeout(() => {
             if (visible() && pet.dataset.pose !== "swat") {
-                pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 3], 4200);
+                pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200);
                 firstIdle = false;
             }
             schedule();
@@ -115,7 +115,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
     });
     pet.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pet.click(); } });
     pet.addEventListener("click", () => {
-        if (visible() && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 3], 3600); schedule(); }
+        if (visible() && prefs.idle && !reduced() && pet.dataset.pose !== "swat") { pose(["stretch", "stand", "groom", "yawn", "walk"][nextIdle++ % 5], 4200); schedule(); }
     });
     let chapterSignature = "";
     function inspect({ scan = false, chapterChanged = false } = {}) {
@@ -135,7 +135,7 @@ export function mountWritingCompanion({ pageEl, userId }) {
         const result = repeatedWord(source, { scan, exclude: excluded });
         if (!result) return;
         // Do not interrupt an active swat; unrelated words may trigger the next notice immediately afterward.
-        if (pet.dataset.pose === "swat") return;
+        if (pet.dataset.pose === "swat") { clearTimeout(inputTimer); inputTimer = setTimeout(() => inspect({ scan }), 1550); return; }
         lastAlert = Date.now(); seen.set(result.word, lastAlert);
         if (seen.size > 100) seen.delete(seen.keys().next().value);
         hideNotice();
