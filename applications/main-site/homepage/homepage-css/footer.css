@@ -9,3 +9,14 @@
 .footer-col a:hover { color: var(--paper); }
 .footer-bottom { max-width: 1140px; margin: 40px auto 0; padding-top: 22px; border-top: 1px solid var(--rule); font: 12px var(--mono); color: var(--paper-3); text-align: center; }
 .footer-bottom a { color: var(--accent); }
+
+/* Compact, accessible public feature overview; closed by default. */
+.footer-writing-tools { max-width: 1140px; margin: 22px auto 0; font: 12px/1.5 var(--ui); color: var(--paper-3); }
+.footer-writing-tools summary { cursor: pointer; width: fit-content; max-width: 100%; padding: 5px 0; }
+.footer-writing-tools summary:hover, .footer-writing-tools summary:focus-visible { color: var(--paper); }
+.footer-writing-tools .footer-tools-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; padding: 8px 0; }
+.footer-tools-content p { margin: 0; overflow-wrap: anywhere; }
+.footer-tools-content strong { color: var(--paper-2); font-weight: 600; }
+.footer-tools-content a { color: var(--accent); text-decoration: underline; }
+.footer-writing-tools + .footer-bottom { margin-top: 16px; }
+@media (max-width: 600px) { .footer-writing-tools .footer-tools-content { grid-template-columns: 1fr; } }
