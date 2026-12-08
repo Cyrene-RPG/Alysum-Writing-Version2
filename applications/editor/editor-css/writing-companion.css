@@ -1,5 +1,5 @@
 .wc-pet[hidden],.wc-notice[hidden]{display:none!important}
-.wc-pet{position:fixed;right:clamp(12px,3vw,44px);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:92px;z-index:15;pointer-events:none;filter:drop-shadow(0 3px 3px #0005)}
+.wc-pet{position:fixed;right:clamp(12px,3vw,44px);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:92px;z-index:15;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 3px 3px #0005)}
 .wc-pet svg{display:block;width:100%;overflow:visible}
 .wc-body,.wc-head,.wc-paw,.wc-tail{transform-box:fill-box;transform-origin:center}
 .wc-pet[data-pose="sleep"] .wc-body{animation:wc-breathe 4s ease-in-out infinite}
@@ -10,8 +10,8 @@
 .wc-pet[data-pose="swat"] .wc-paw{animation:wc-swat 1.3s ease-in-out}
 .wc-pet[data-pose="swat"] .wc-head{animation:wc-nod .6s ease-in-out}
 .wc-pet.wc-still[data-pose="sleep"] *{animation:none}
-@keyframes wc-breathe{50%{transform:scaleY(1.045)}}
-@keyframes wc-stretch{35%,65%{transform:scaleX(1.14) scaleY(.86) translateY(4px)}}
+@keyframes wc-breathe{50%{transform:scaleY(1.12)}}
+@keyframes wc-stretch{35%,65%{transform:scaleX(1.22) scaleY(.72) translateY(7px)}}
 @keyframes wc-tail{50%{transform:rotate(-22deg)}}
 @keyframes wc-groom{50%{transform:translate(-1px,-19px) rotate(-25deg)}}
 @keyframes wc-nod{50%{transform:rotate(10deg) translateY(2px)}}
@@ -26,5 +26,14 @@
 .wc-dialog label{display:flex;align-items:center;gap:10px;padding:10px 0}
 .wc-dialog input{accent-color:#b9a7df}
 .wc-dialog form{margin-top:12px;text-align:right}
-@media(max-width:720px){.wc-pet{width:58px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}.wc-notice{bottom:calc(60px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:720px){.wc-pet{width:76px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}.wc-notice{bottom:calc(60px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.wc-pet *,.wc-word{animation:none!important}}
+
+.wc-zzz,.wc-yawn{opacity:0}
+.wc-pet[data-pose="sleep"]:not(.wc-still) .wc-zzz{animation:wc-zzz 3s ease-in-out infinite}
+.wc-pet[data-pose="yawn"] .wc-yawn{animation:wc-yawn 3.6s ease-in-out}
+.wc-pet[data-pose="yawn"] .wc-head{animation:wc-nod 3.6s ease-in-out}
+.wc-pet[data-pose="sleep"] .wc-tail{animation:wc-tail 5s ease-in-out infinite}
+@keyframes wc-zzz{0%{opacity:0;transform:translateY(4px)}30%,65%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
+@keyframes wc-yawn{0%,100%{opacity:0;transform:scaleY(.2)}30%,65%{opacity:1;transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.wc-pet *{animation:none!important}}
