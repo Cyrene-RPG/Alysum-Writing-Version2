@@ -10,7 +10,7 @@
  * Bump SW_VERSION when shipping breaking shell changes to force a refresh.
  */
 
-const SW_VERSION = 'v2.65.1';
+const SW_VERSION = 'v2.65.2';
 const SHELL_CACHE = `alysum-shell-${SW_VERSION}`;
 const ASSET_CACHE = `alysum-assets-${SW_VERSION}`;
 
@@ -59,7 +59,7 @@ function isWorkspaceHtml(url) {
   // a deploy show up only on the *second* load, so keep them network-first.
   // Artist uses this path too: networkFirstHtml awaits navigation preload, and
   // that promise never settles on Android, so /artist stays hung on "Loading…".
-  return /\/(?:studio|editor|artist|artist-gallery|artist-character|artist-profile|artist-shop|artist-draw|character)(?:\.html)?$/i.test(url.pathname);
+  return /\/(?:studio|editor|leaderboard|artist|artist-gallery|artist-character|artist-profile|artist-shop|artist-draw|character)(?:\.html)?$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -192,6 +192,12 @@ async function networkFirstAsset(event) {
     if (fresh && fresh.ok) return fresh;
     return await cache.match(request) || await shell.match(request)
       || fresh || new Response('', { status: 504 });
+  }
+
+  if (/\/writing-leaderboard\.(?:js|css)$/.test(url.pathname)) {
+    const fresh = await network;
+    if (fresh && fresh.ok) return fresh;
+    return await cache.match(request) || fresh || new Response('', { status: 504 });
   }
 
   if (isStudioPaintAsset(url) || /\/writing-companion\.(?:js|css)$/.test(url.pathname) || url.pathname.startsWith('/js/editor/')) {
