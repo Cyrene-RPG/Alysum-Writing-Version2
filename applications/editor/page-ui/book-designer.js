@@ -1,3 +1,4 @@
+import { coverTemplates, ornaments, ornamentLayer, templatePatch, templateThumbnail } from "./book-cover-library.js?v=1";
 import { coverFontChoices } from "./book-cover-fonts.js";
 import { openArtworkEditor } from "./book-artwork-editor.js?v=2";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./book-interior.js?v=advanced23";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
-import { drawCover, coverSize, proofCover } from "./book-cover.js?v=frameedges20";
+import { drawCover, coverSize, proofCover } from "./book-cover.js?v=editorial21";
 import { exportEpub, exportWord } from "./book-files.js";
 import { readDesign, saveDesign, listDesignRecovery } from "./book-storage.js?v=recovery17";
 
@@ -237,12 +238,20 @@ function panel(name, d, chapters, report) {
         ].join("");
     if (name === "Cover") {
         const layerControls = [...d.layers.map((layer, i) => {
-                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,...layer});
-                return `<details class="bd-item" data-layer="${i}" data-section="layer-${i}"><summary>${esc(layer.face)} · ${esc(layer.kind==="text"?layer.text||"Text":layer.kind)}</summary>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${layer.kind === "shape" ? f.num("height", "Height (%)", 1, 150, 1) : ""}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("remove", "Remove layer")}</details>`;
+                const f = fields({finish:"Solid",chromeTint:"#b4c3d1",chromeHighlight:"#ffffff",chromeShine:75,chromeReflection:80,gradientColor:"#7896b0",bevel:0,glow:0,stretchX:100,stretchY:100,opacity:100,locked:false,hidden:false,strokeWeight:1.2,...layer});
+                return `<details class="bd-item" data-layer="${i}" data-section="layer-${i}"><summary>${esc(layer.face)} · ${esc(layer.kind==="text"?layer.text||"Text":layer.kind)}</summary>${f.select("face", "Panel", ["front", "back", "spine"])}${layer.kind === "text" ? f.area("text", "Text") + f.num("size", "Type size (pt)", 6, 100, 1) + f.select("font", "Typeface", coverFontChoices(d)) + f.select("weight","Weight",["normal","bold"]) + f.num("spacing","Letter spacing (pt)",-3,20,.1) + f.select("align","Alignment",["left","center","right"]) + f.num("outline","Outline (px)",0,5,.5) + f.input("outlineColor","Outline color","color") + f.num("shadow","Shadow (px)",0,20,1) + f.select("finish","Lettering finish",["Solid","Chrome","Brushed silver","Gold","Steel blue","Custom gradient"]) + f.input("gradientColor","Gradient end color","color") + f.input("chromeTint","Chrome tint color","color") + f.input("chromeHighlight","Chrome highlight color","color") + f.num("chromeShine","Chrome shine (%)",0,100,1) + f.num("chromeReflection","Chrome reflection intensity (%)",0,100,1) + f.num("bevel","Bevel depth (px)",0,8,.5) + f.num("glow","Outer glow (px)",0,30,1) + f.num("stretchX","Horizontal stretch (%)",50,250,1) + f.num("stretchY","Vertical stretch (%)",50,250,1) : ""}${layer.kind !== "image" ? f.input("color", "Color", "color") : ""}${f.num("x", "Left (%)", -50, 100, 1)}${f.num("y", "Top (%)", -50, 100, 1)}${f.num("width", "Width (%)", 1, 150, 1)}${["shape","ornament"].includes(layer.kind) ? f.num("height", "Height (%)", 1, 150, 1) : ""}${layer.kind==="ornament"?f.select("ornament","Decoration",Object.keys(ornaments))+f.num("strokeWeight","Line weight",.3,5,.1):""}${f.num("opacity","Opacity (%)",0,100,1)}${f.check("locked","Lock dragging")}${f.check("hidden","Hide layer")}${f.num("angle", "Rotation (degrees)", -180, 180, 1)}${button("up", "Move behind previous layer")}${button("down", "Move in front of next layer")}${button("duplicate-layer", "Duplicate layer")}${button("remove", "Remove layer")}</details>`;
             })];
         const section=(id,title,open=false)=>`<details data-section="${id}" ${open?"open":""}><summary>${title}</summary><div class="bd-fields">`;
         const endSection="</div></details>";
         return [
+            section("editorial-library","Professional cover layouts",true),
+            '<p>Editable typography and original vector details. No AI or stock artwork. Applying a layout changes cover styling and adds decorative layers; your existing design is backed up first.</p>',
+            '<div class="bd-template-grid">'+coverTemplates.map(t=>'<button type="button" class="bd-template-card" data-action="apply-cover-template" data-template="'+t.id+'">'+templateThumbnail(t)+'<span>'+esc(t.name)+'</span></button>').join("")+'</div>',
+            endSection,
+            section("ornaments","Decorative elements"),
+            '<p>Fine-line publishing ornaments. Change their color, dimensions and stroke in the layer controls.</p>',
+            '<div class="bd-ornament-grid">'+Object.keys(ornaments).map(n=>'<button type="button" data-action="add-ornament" data-ornament="'+esc(n)+'">'+esc(n)+'</button>').join("")+'</div>',
+            endSection,
             section("colors","Cover colors and template"),
             select("jacketTheme", "Cover template", Object.keys(jackets)),
             check("gradient", "Gradient background"),
@@ -830,6 +839,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const el = e.target.closest("[data-layer-index]");
         if (!el || view !== "cover" || busy || e.button !== 0) return;
         const layer = d.layers[Number(el.dataset.layerIndex)];
+        if (!layer || layer.locked === true) return;
         const rect = el.parentElement.getBoundingClientRect();
         drag = { el, layer, rect, startX: e.clientX, startY: e.clientY, x: layer.x, y: layer.y };
         el.setPointerCapture(e.pointerId);
@@ -954,6 +964,29 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "apply-cover-template") {
+            if(d.frontArtwork || d.jacket){error.textContent="This cover uses finished artwork. Use decorative elements instead, or remove the finished artwork explicitly before applying a layout.";return;}
+            if(!confirm("Apply this cover layout? Your current cover colors and typography will change. Existing layers are retained and a recovery copy is saved first."))return;
+            busy=true;btn.disabled=true;
+            try {
+                await saveQueue;
+                const snapshot=structuredClone(d);snapshot.outline.push(...unavailableOutline);
+                await saveDesign(key+":recovery:"+Date.now(),snapshot);
+                Object.assign(d,templatePatch(btn.dataset.template,d));
+                view="cover";changed(true);
+            }catch(err){error.textContent="Layout not applied: "+err.message;}
+            finally{busy=false;btn.disabled=false;}
+            return;
+        }
+        if (a === "add-ornament") {
+            const name=btn.dataset.ornament;
+            if(!Object.hasOwn(ornaments,name))return;
+            const frame=/frame|marks|Arch/.test(name), round=/rings|Sunburst/.test(name);
+            d.layers.push(ornamentLayer(name,"front",d.ink,frame?{x:5,y:4,width:90,height:92}:round?{x:30,y:12,width:40,height:27}:{}));
+            view="cover";changed(true);
+            const el=fieldPane.querySelector('[data-layer="'+(d.layers.length-1)+'"]');if(el){el.open=true;el.closest("details[data-section]:not([data-layer])")?.setAttribute("open","");el.scrollIntoView({block:"nearest"});}
+            return;
+        }
         if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
         if (a === "make-main-cover") {
@@ -1049,7 +1082,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             return;
         }
         const [list, index] = group(btn);
-        if (a === "remove") list.splice(index, 1);
+        if (a === "duplicate-layer" && list===d.layers) { const copy=structuredClone(list[index]);copy.x=Math.min(100,copy.x+2);copy.y=Math.min(100,copy.y+2);list.splice(index+1,0,copy); }
+        else if (a === "remove") list.splice(index, 1);
         else if (a === "up" && index > 0) [list[index - 1], list[index]] = [list[index], list[index - 1]];
         else if (a === "down" && index < list.length - 1)
             [list[index + 1], list[index]] = [list[index], list[index + 1]];
