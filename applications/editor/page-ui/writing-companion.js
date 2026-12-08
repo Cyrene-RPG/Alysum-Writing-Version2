@@ -224,7 +224,7 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
             alertWord(hit);
             if (!reduced() && rect.width && rect.height) {
                 const ghost = document.createElement("span");
-                ghost.className = "wc-removed-word";
+                ghost.className = "wc-removed-word" + (motionOverride ? " wc-motion-override" : "");
                 ghost.textContent = hit.word;
                 ghost.setAttribute("aria-hidden", "true");
                 ghost.style.left = rect.left + "px"; ghost.style.top = rect.top + "px";
