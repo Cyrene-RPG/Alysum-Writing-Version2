@@ -1,3 +1,4 @@
+import { ornamentSvg } from "./book-cover-library.js?v=1";
 import { loadCoverFonts } from "./book-cover-fonts.js";
 import { escapeText as esc, fontStyle } from "./book-interior.js";
 
@@ -102,11 +103,13 @@ export function drawCover(doc, d, count, guides) {
         wrap.prepend(img);
     }
     for (const [index, layer] of d.layers.entries()) {
+        if (layer.hidden === true) continue;
         const el = doc.createElement(layer.kind === "image" ? "img" : "div");
         el.className = "layer";
         el.dataset.layerIndex = index;
         el.style.touchAction = "none";
-        el.style.cursor = "move";
+        el.style.cursor = layer.locked === true ? "default" : "move";
+        if (typeof layer.opacity==="number" && Number.isFinite(layer.opacity)) el.style.opacity=String(Math.max(0,Math.min(100,layer.opacity))/100);
         Object.assign(el.style, {
             left: layer.x + "%",
             top: layer.y + "%",
@@ -118,6 +121,11 @@ export function drawCover(doc, d, count, guides) {
         if (layer.kind === "image") {
             el.src = layer.src;
             el.alt = "";
+        } else if (layer.kind === "ornament") {
+            el.style.height = layer.height + "%";
+            el.innerHTML = ornamentSvg(layer.ornament,layer.color,layer.strokeWeight);
+            el.querySelectorAll("svg *").forEach(n=>n.setAttribute("vector-effect","non-scaling-stroke"));
+            el.style.pointerEvents = "none";
         } else if (layer.kind === "shape") {
             el.style.background = layer.color;
             el.style.height = layer.height + "%";
