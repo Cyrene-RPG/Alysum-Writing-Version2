@@ -195,6 +195,41 @@ export function fontStyle(d) {
         : "";
 }
 
+
+/** Additive print typography controls. Missing values retain the legacy CSS exactly. */
+export const advancedInteriorDefaults = Object.freeze({
+    dropScale: 3, dropGap: .07, dropColor: "", dropOffset: 0,
+    sceneAbove: .6, sceneBelow: .6, sceneWidth: 100, sceneStyle: "symbol",
+    chapterAlign: "center", hyphenation: false,
+});
+export function advancedInteriorStyles(d) {
+    const n = (key, min, max) => {
+        const value = d[key];
+        return typeof value === "number" && Number.isFinite(value)
+            ? Math.min(max, Math.max(min, value)) : advancedInteriorDefaults[key];
+    };
+    const rules = [];
+    const drop = [];
+    const size = n("dropScale", 2, 5), gap = n("dropGap", 0, 1), offset = n("dropOffset", -.25, .5);
+    if (size !== 3) drop.push("font-size:" + size + "em");
+    if (gap !== .07) drop.push("margin-right:" + gap + "em");
+    if (/^#[0-9a-f]{6}$/i.test(d.dropColor || "")) drop.push("color:" + d.dropColor);
+    if (offset !== 0) drop.push("margin-top:" + offset + "em");
+    if (drop.length) rules.push(".body .drop::first-letter{" + drop.join(";") + "}");
+    const above = n("sceneAbove", 0, 4), below = n("sceneBelow", 0, 4), width = n("sceneWidth", 10, 100);
+    const scene = [];
+    if (above !== .6) scene.push("margin-top:" + above + "em!important");
+    if (below !== .6) scene.push("margin-bottom:" + below + "em!important");
+    if (width !== 100) scene.push("width:" + width + "%", "margin-left:auto!important", "margin-right:auto!important");
+    if (scene.length) rules.push(".body .scene{" + scene.join(";") + "}");
+    // Visual rule/blank alternatives preserve the original ornament text and individual overrides.
+    if (d.sceneStyle === "rule") rules.push(".body .scene:not([data-custom-ornament]){font-size:0;min-height:0;border-top:1px solid currentColor;width:" + (width === 100 ? 35 : width) + "%;margin:" + above + "rem auto " + below + "rem!important}");
+    if (d.sceneStyle === "blank") rules.push(".body .scene:not([data-custom-ornament]){color:transparent}");
+    if (["left","right"].includes(d.chapterAlign)) rules.push(".body.body>h1:first-child{text-align:" + d.chapterAlign + "}");
+    if (d.hyphenation === true) rules.push(".body.body p:not(.scene),.body.body div:not(.scene){hyphens:auto}");
+    return rules.join("\n");
+}
+
 export function interiorStyles(d) {
     return `
     ${fontStyle(d)}
@@ -210,6 +245,7 @@ export function interiorStyles(d) {
     .scene{text-indent:0!important;text-align:center;margin:.6em 0!important}
     .entry{display:flex;justify-content:space-between;gap:1em;text-indent:0!important}.entry a{color:inherit;text-decoration:none}.entry span{min-width:3ch;text-align:right}figcaption{text-align:center;font-size:.9em}
     .continued{text-indent:0!important}.folio,.running{position:absolute;left:0;right:0;text-align:center;font:9pt Georgia,serif}.folio{bottom:${d.bottom / 2}in}.running{top:${d.top / 2}in}
+    ${advancedInteriorStyles(d)}
     @page{size:${d.width}in ${d.height}in;margin:0}
     @media print{body{background:white;zoom:1!important}.page{margin:0;break-inside:avoid}.page:last-child{break-after:auto}}
     `;
@@ -254,6 +290,8 @@ function splitParagraph(el, area) {
 
 export function paginate(doc, sections, d) {
     doc.body.replaceChildren();
+    if (d.hyphenation === true && /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(d.language || "")) doc.documentElement.lang = d.language;
+    else doc.documentElement.removeAttribute("lang");
     const issues = new Set();
     let area;
     function newPage(type = "", opening = false) {
@@ -286,6 +324,7 @@ export function paginate(doc, sections, d) {
         for (const [index, rule] of [...template.content.querySelectorAll("hr")].entries()) {
             const ornament = doc.createElement("p");
             ornament.className = "scene";
+            if (section.ornaments?.[index]) ornament.dataset.customOrnament = "";
             ornament.textContent = section.ornaments?.[index] || d.ornament || "\u00a0";
             rule.replaceWith(ornament);
         }
