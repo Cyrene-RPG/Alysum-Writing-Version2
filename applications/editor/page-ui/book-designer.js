@@ -5,9 +5,10 @@ import {
     readChapters,
     editionSections,
     interiorStyles,
+    advancedInteriorDefaults,
     paginate,
     escapeText as esc,
-} from "./book-interior.js?v=memory21";
+} from "./book-interior.js?v=advanced22";
 import { printSignatures } from "./book-signatures.js";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=frameedges20";
@@ -22,6 +23,7 @@ const jackets = {
 };
 function defaults(book, author) {
     return {
+        ...advancedInteriorDefaults,
         editionId: crypto.randomUUID(),
         publisher: "Custom", binding: "Paperback", stock: "B&W / cream 50 lb", finish: "Matte", signaturePages: "16", sheet: "Letter",
         title: book.title || "Untitled Book",
@@ -188,6 +190,21 @@ function panel(name, d, chapters, report) {
             check("drop", "Drop cap on chapter openings"),
             check("recto", "Start chapters on right-hand pages"),
             check("folios", "Print page numbers"),
+            '<details data-section="advanced-interior"><summary>Advanced print typography</summary><div class="bd-fields"><p>Optional fine adjustments for the page proof, printed PDF and folded signatures. EPUB and Word retain their existing formatting behavior.</p>',
+            select("chapterAlign", "Chapter heading alignment", ["center","left","right"]),
+            check("hyphenation", "Automatic hyphenation (browser and language dependent)"),
+            "<h3>Drop caps</h3><p>Applies when chapter-opening drop caps are enabled above.</p>",
+            num("dropScale", "Letter size (em)", 2, 5, .1),
+            num("dropGap", "Gap beside letter (em)", 0, 1, .01),
+            num("dropOffset", "Vertical offset (em)", -.25, .5, .01),
+            input("dropColor", "Letter color (hex; blank inherits)", "text", 'pattern="#[0-9a-fA-F]{6}" placeholder="#211e1c"'),
+            "<h3>Scene breaks</h3>",
+            select("sceneStyle", "Default break style", [["symbol","Existing symbol"],["rule","Thin rule"],["blank","Blank space"]]),
+            num("sceneAbove", "Space above (em)", 0, 4, .1),
+            num("sceneBelow", "Space below (em)", 0, 4, .1),
+            num("sceneWidth", "Break width (%)", 10, 100, 1),
+            button("reset-advanced-interior", "Restore original print styling"),
+            "</div></details>",
             "<h3>Chapter illustrations</h3>",
             ...d.illustrations.map((i, index) => {
                 const f = fields(i);
@@ -437,7 +454,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let interiorKey=null, interiorChecks=null;
     function render(forceInterior=false) {
         clearTimeout(timer);
-        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament]);
+        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament,d.language,...Object.keys(advancedInteriorDefaults).map(k=>d[k])]);
         const isCover=view==="cover"||view==="bound";
         const reuse=interiorKey===layoutKey&&interiorChecks&&(!forceInterior)&&(isCover||interior.contentDocument.body.childElementCount>0);
         const warnings = [...imageWarnings], hard = [];
