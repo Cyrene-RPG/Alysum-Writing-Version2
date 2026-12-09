@@ -10,7 +10,8 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
     if (action === "join") {
         let token = /^[a-f\d]{64}$/.test(String(body.guestToken || "")) ? body.guestToken : random();
         let hash = await sha(token);
-        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,guest_number,authenticated_user_id,authenticated_username" }))[0];
+        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "*" }))[0];
+        if(guest?.revoked_at)throw Error("Your reading access has been revoked.");
         if(guest?.authenticated_user_id && guest.authenticated_user_id!==authenticatedUser?.id){token=random();hash=await sha(token);guest=null;}
         if (!guest) {
             const existing = await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, select: "guest_number", order: "guest_number.desc", limit: "1" });
@@ -31,7 +32,8 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
     if (!["comment", "suggest", "reply", "delete-comment"].includes(action)) return null;
     if (!/^[a-f\d]{64}$/.test(String(body.guestToken || ""))) throw new Error("Guest identity required.");
     const hash = await sha(body.guestToken);
-    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,acknowledged_at,authenticated_user_id" }))[0];
+    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "*" }))[0];
+    if(guest?.revoked_at)throw Error("Your reading access has been revoked.");
     if (!guest?.acknowledged_at) throw new Error("Guest identity not found.");
     if(guest.authenticated_user_id&&guest.authenticated_user_id!==authenticatedUser?.id)throw new Error("Sign in with the account that joined this beta read.");
     if (action === "delete-comment") {
