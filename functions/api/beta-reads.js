@@ -1,8 +1,9 @@
+import {aiCrawlerResponse} from "../../core/server/http-handlers/ai-protection.mjs";
 import { handleBetaGuestAction } from "./beta-guest-actions.js";
 /** Dedicated Beta Read server API. No dependencies on other collaboration modules. */
 const URL = "https://jrfxgpkpbacajhcwimgz.supabase.co";
 const KEY = "sb_publishable_FnVMe0O37DKb87PCYdg6-g_DbI28pcE";
-const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+const headers = { "Cache-Control": "private, no-store", "CDN-Cache-Control":"no-store", "Referrer-Policy":"no-referrer", "X-Robots-Tag":"noindex, nofollow, noarchive, nosnippet", "X-Content-Type-Options": "nosniff" };
 const json = (data, status = 200) => Response.json(data, { status, headers });
 const fail = (message, status = 400) => json({ error: message }, status);
 const sha = async value => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -94,11 +95,17 @@ async function suggestionsForChapter(env, betaId, chapterId) {
     }));
 }
 export async function onRequest({ request, env }) {
+    const denied=aiCrawlerResponse(request);if(denied)return denied;
+    if(request.headers.get("Origin")&&request.headers.get("Origin")!==new globalThis.URL(request.url).origin)return fail("Request came from another site.",403);
     if (request.method !== "POST") return fail("Method not allowed.", 405);
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return fail("Beta Read service is not configured.", 503);
     if (Number(request.headers.get("content-length") || 0) > 1200000) return fail("Request too large.", 413);
     let body;
-    try { body = await request.json(); } catch { return fail("Invalid request."); }
+    try {
+        const reader=request.body.getReader();let size=0,raw="";const decoder=new TextDecoder();
+        while(true){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>1200000){await reader.cancel();return fail("Request too large.",413);}raw+=decoder.decode(part.value,{stream:true});}
+        body=JSON.parse(raw+decoder.decode());
+    } catch { return fail("Invalid request."); }
     if (!body || typeof body !== "object") return fail("Invalid request.");
     const action = String(body.action || "");
     try {
@@ -122,7 +129,7 @@ export async function onRequest({ request, env }) {
                     await db(env, "snippet_beta_reads", { method: "DELETE", query: { id: `eq.${saved.id}` } });
                     throw error;
                 }
-                return json({ id: saved.id, url: `${request.headers.get("x-forwarded-proto") || "https"}://${request.headers.get("host") || "alysumwriting.com"}/beta-read/${token}` });
+                return json({ id: saved.id, url: `${new globalThis.URL(request.url).origin}/beta-read/${token}` });
             }
             if (action === "list") {
                 const reads = await rows(env, "snippet_beta_reads", { owner_id: `eq.${user.id}`, select: "id,title,author_username,status,created_at,closed_at", order: "created_at.desc" });
@@ -186,6 +193,15 @@ export async function onRequest({ request, env }) {
                 return fail("Unknown moderation operation.");
             }
         }
+        // Limit public operations before retrieving snapshots; owner operations are unaffected.
+        const ip=request.cf?request.headers.get("cf-connecting-ip"):null;
+        if(!ip)return fail("Reading temporarily unavailable.",503);
+        const address=await sha(env.SUPABASE_SERVICE_ROLE_KEY+"\n"+"beta-read"+"\n"+ip);
+        const rate=await db(env,"rpc/allow_library_read_request",{method:"POST",body:{p_key:address}});
+        if(!rate.ok)return fail("Reading temporarily unavailable.",503);
+        const allowed=await rate.json();
+        if(allowed===false)return Response.json({error:"Too many reading requests. Try again in a minute."},{status:429,headers:{...headers,"Retry-After":"60"}});
+        if(allowed!==true)return fail("Reading temporarily unavailable.",503);
         const read = await publicRead(env, body.token);
         if (!read || read.status !== "active") return fail("This beta read is unavailable or closed.", 404);
         if (["join", "comment", "suggest", "reply", "delete-comment"].includes(action)) {
@@ -205,8 +221,9 @@ export async function onRequest({ request, env }) {
         if (action === "preview") return json({ id: read.id, authorUsername: read.author_username, status: read.status });
         if (action === "read" || action === "chapter-threads") {
             const guestHash = /^[a-f0-9]{64}$/.test(String(body.guestToken || "")) ? await sha(body.guestToken) : "";
-            const guest = (await rows(env, "snippet_beta_guests", { beta_read_id: `eq.${read.id}`, guest_token_hash: `eq.${guestHash}`, select: "id,acknowledged_at" }))[0];
+            const guest = (await rows(env, "snippet_beta_guests", { beta_read_id: `eq.${read.id}`, guest_token_hash: `eq.${guestHash}`, select: "id,acknowledged_at,authenticated_user_id" }))[0];
             if (!guest?.acknowledged_at) return fail("Copyright acknowledgment required.", 403);
+            if(guest.authenticated_user_id && (await userFromRequest(request))?.id!==guest.authenticated_user_id)return fail("Sign in with the account that joined this beta read.",403);
         }
         if (action === "read") {
             const chapters = await rows(env, "snippet_beta_chapters", { beta_read_id: `eq.${read.id}`, select: "id,title,content,ordinal", order: "ordinal.asc" });
