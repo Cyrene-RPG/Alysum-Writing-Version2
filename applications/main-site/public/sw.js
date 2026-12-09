@@ -11,8 +11,10 @@
  */
 
 const SW_VERSION = 'v2.65.3';
-const SHELL_CACHE = `alysum-shell-${SW_VERSION}`;
-const ASSET_CACHE = `alysum-assets-${SW_VERSION}`;
+// This worker update is compatible with the previous offline cache format.
+const CACHE_VERSION = 'v2.65.2';
+const SHELL_CACHE = `alysum-shell-${CACHE_VERSION}`;
+const ASSET_CACHE = `alysum-assets-${CACHE_VERSION}`;
 
 self.addEventListener('install', (event) => {
   // Activate as soon as the script is downloaded. Waiting on a precache list lets
