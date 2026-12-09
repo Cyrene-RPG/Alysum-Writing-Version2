@@ -8,9 +8,10 @@ function tooSoon(timestamp) {
 export async function handleBetaGuestAction({ action, body, read, rows, insert, update, sha, random, authenticatedUser = null }) {
     const betaId = read.id;
     if (action === "join") {
-        const token = /^[a-f\d]{64}$/.test(String(body.guestToken || "")) ? body.guestToken : random();
-        const hash = await sha(token);
-        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,guest_number" }))[0];
+        let token = /^[a-f\d]{64}$/.test(String(body.guestToken || "")) ? body.guestToken : random();
+        let hash = await sha(token);
+        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,guest_number,authenticated_user_id,authenticated_username" }))[0];
+        if(guest?.authenticated_user_id && guest.authenticated_user_id!==authenticatedUser?.id){token=random();hash=await sha(token);guest=null;}
         if (!guest) {
             const existing = await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, select: "guest_number", order: "guest_number.desc", limit: "1" });
             guest = await insert("snippet_beta_guests", { beta_read_id: betaId, guest_number: (existing[0]?.guest_number || 0) + 1, guest_token_hash: hash, acknowledged_at: new Date().toISOString() });
@@ -18,7 +19,7 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
         if (authenticatedUser?.id) {
             const raw = authenticatedUser.user_metadata?.username || authenticatedUser.user_metadata?.user_name || authenticatedUser.user_metadata?.name || authenticatedUser.email?.split("@")[0] || "";
             const username = String(raw).trim().slice(0, 80);
-            if (username) {
+            if (authenticatedUser.id) {
                 await update("snippet_beta_guests", { id: "eq." + guest.id, beta_read_id: "eq." + betaId }, {
                     authenticated_user_id: authenticatedUser.id, authenticated_username: username,
                 });
@@ -30,8 +31,9 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
     if (!["comment", "suggest", "reply", "delete-comment"].includes(action)) return null;
     if (!/^[a-f\d]{64}$/.test(String(body.guestToken || ""))) throw new Error("Guest identity required.");
     const hash = await sha(body.guestToken);
-    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id" }))[0];
-    if (!guest) throw new Error("Guest identity not found.");
+    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,acknowledged_at,authenticated_user_id" }))[0];
+    if (!guest?.acknowledged_at) throw new Error("Guest identity not found.");
+    if(guest.authenticated_user_id&&guest.authenticated_user_id!==authenticatedUser?.id)throw new Error("Sign in with the account that joined this beta read.");
     if (action === "delete-comment") {
         const id = String(body.commentId || "");
         if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error("Invalid comment.");
