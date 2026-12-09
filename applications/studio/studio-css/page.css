@@ -504,3 +504,12 @@ body {
 .studio-shared-copy { position: relative; z-index: 1; min-width: 0; }
 html[data-display-text-color] .studio-shared-book .studio-book-title, .studio-shared-book .studio-book-title, .studio-shared-book .studio-book-meta { color: #fff; overflow-wrap: anywhere; }
 .studio-book-creator { margin: 8px 0; }
+
+/* Grouped Studio shelves reuse the existing card and scrolling layout. */
+#studioShell .studio-group[hidden]{display:none!important}
+#studioShell .studio-group>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px}
+#studioShell .studio-group>summary::-webkit-details-marker{display:none}
+#studioShell .studio-group>summary::before{content:"›";font-size:22px;line-height:1;transform:rotate(0deg)}
+#studioShell .studio-group[open]>summary::before{transform:rotate(90deg)}
+#studioShell .studio-group>summary h2{margin:0;flex:1}
+#studioShell #studioOngoingCount{font-size:12px;font-weight:400;white-space:nowrap;margin-inline-start:8px}
