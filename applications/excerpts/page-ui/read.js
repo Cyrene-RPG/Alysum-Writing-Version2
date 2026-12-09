@@ -1,4 +1,4 @@
-import {fetchSharedExcerpt} from "/core/publishing/excerpt-reader.js?v=2";
+import {fetchSharedExcerpt} from "/core/publishing/excerpt-reader.js?v=3";
 import {excerptWatermark} from "/core/publishing/excerpt-watermark.js";
 import {excerptPages} from "/core/publishing/excerpts.js";
 let generation=0;
@@ -20,7 +20,10 @@ async function read(){
  const version=++generation,button=el('section-notice-continue');
  button.disabled=true;el('section-status').textContent='Loading section…';el('section-status').hidden=false;
  try{
-  const section=await fetchSharedExcerpt(tokenFromLocation());
+  let accessToken='';
+  try{const {supabase}=await import('/core/authentication/client.js');const {data}=await supabase.auth.getSession();accessToken=data?.session?.access_token||'';}catch{}
+  if(version!==generation)return;
+  const section=await fetchSharedExcerpt(tokenFromLocation(),fetch,accessToken);
   if(version!==generation)return;
   if(!section)throw Error('Section unavailable.');
   el('section-title').textContent=section.title;
@@ -31,7 +34,7 @@ async function read(){
   el('section-text').style.setProperty('--excerpt-watermark',excerptWatermark(section.author));
   document.title=section.title+' — Alysum';
   document.dispatchEvent(new Event('alysum:excerpt-ready'));
- }catch(error){if(version===generation){el('section-copyright-notice').hidden=true;el('section-unavailable').hidden=false;el('section-status').textContent=error.message;}}
+ }catch(error){if(version===generation){el('section-copyright-notice').hidden=true;el('section-unavailable').hidden=false;el('section-status').textContent=error.message;if(error.requiresAccount){const link=document.createElement('a');link.href='/login?next='+encodeURIComponent('/shared-section/'+tokenFromLocation());link.textContent='Sign in with invited account';el('section-status').append(document.createElement('br'),link);}}}
  finally{if(version===generation){button.disabled=false;el('section-status').hidden=el('section-unavailable').hidden;}}
 }
 el('section-notice-continue').addEventListener('click',read);
