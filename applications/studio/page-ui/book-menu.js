@@ -1,3 +1,4 @@
+import { isStudioComplete, isRecoveryBook, studioCompletionPatch } from "./book-groups.js?v=1";
 import { isLibraryListed, unlistLibraryListing } from "@alysum/publishing/post-work.js?v=8";
 
 function bookDisplayTitle(book) {
@@ -118,6 +119,8 @@ export function bindBookMenu({ getBooks, setBooks, paintShelf, api, supabase, se
         menuBook = book;
         menuGear = gear;
         const listed = isLibraryListed(book);
+        const completion=document.getElementById("bookMenuCompletion");
+        if(completion){completion.hidden=isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id);completion.textContent=isStudioComplete(book)?"Return to ongoing":"Mark as completed";}
         const remindersButton = document.getElementById("bookMenuReminders");
         if(remindersButton)remindersButton.hidden=session.mode!=="cloud" || Boolean(book.user_id && book.user_id!==session.user?.id);
         const bibleButton = document.getElementById("bookMenuBible");
@@ -200,6 +203,10 @@ export function bindBookMenu({ getBooks, setBooks, paintShelf, api, supabase, se
         if (event.key !== "Escape" || !gearPop || gearPop.hidden) return;
         if (gearPublishPane && !gearPublishPane.hidden) return;
         closeBookMenu();
+    });
+    document.getElementById("bookMenuCompletion")?.addEventListener("click",async()=>{
+        const book=menuBook;closeBookMenu();if(!book||isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id))return;
+        try{const next=await api.updateBook(book.id,{publish_meta:studioCompletionPatch(book)});setBooks(getBooks().map(row=>row.id===book.id?{...row,...next}:row));paintShelf();if(status)status.textContent=next?._synced===false?"Completion saved locally; sync pending.":isStudioComplete(next)?"Moved to completed books.":"Moved to works in progress.";}catch{if(status)status.textContent="Could not change book completion."}
     });
     document.getElementById("bookMenuReminders")?.addEventListener("click", () => {
         const book=menuBook;closeBookMenu();if(book)onReminders?.(book);
