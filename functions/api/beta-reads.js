@@ -1,3 +1,4 @@
+import {betaLinkOpen,matchesInvitation,accessSettings} from "../../core/server/http-handlers/beta-access.mjs";
 import {aiCrawlerResponse} from "../../core/server/http-handlers/ai-protection.mjs";
 import { handleBetaGuestAction } from "./beta-guest-actions.js";
 /** Dedicated Beta Read server API. No dependencies on other collaboration modules. */
@@ -109,7 +110,7 @@ export async function onRequest({ request, env }) {
     if (!body || typeof body !== "object") return fail("Invalid request.");
     const action = String(body.action || "");
     try {
-        if (["create", "list", "close", "delete", "threads", "moderate", "review-suggestion", "snapshot"].includes(action)) {
+        if (["create", "list", "close", "delete", "threads", "moderate", "review-suggestion", "snapshot", "access", "set-access", "revoke-reader", "rotate-link"].includes(action)) {
             const user = await userFromRequest(request);
             if (!user) return fail("Sign in required.", 401);
             if (action === "create") {
@@ -137,6 +138,29 @@ export async function onRequest({ request, env }) {
             }
             const read = await ownerRead(env, body.id, user.id);
             if (!read) return fail("Beta read not found.", 404);
+            if(action==="access"){
+                const guests=await rows(env,"snippet_beta_guests",{beta_read_id:"eq."+read.id,select:"id,guest_number,authenticated_username,authenticated_user_id,acknowledged_at,created_at,revoked_at,last_read_at",order:"created_at.desc",limit:"1000"});
+                return json({expiresAt:read.expires_at||null,invitedEmail:read.invited_email||"",readers:guests.map(g=>({id:g.id,label:g.authenticated_username||"Guest "+g.guest_number,signedIn:Boolean(g.authenticated_user_id),joinedAt:g.acknowledged_at||g.created_at,lastReadAt:g.last_read_at,revokedAt:g.revoked_at}))});
+            }
+            if(action==="set-access"){
+                let patch;try{patch=accessSettings(body);}catch(e){return fail(e.message);}
+                await update(env,"snippet_beta_reads",{id:"eq."+read.id,owner_id:"eq."+user.id},patch);
+                return json({updated:true});
+            }
+            if(action==="rotate-link"){
+                if(read.status!=="active")return fail("Link is closed.",409);
+                const token=random();
+                await update(env,"snippet_beta_reads",{id:"eq."+read.id,owner_id:"eq."+user.id},{share_token_hash:await sha(token)});
+                return json({url:new globalThis.URL(request.url).origin+"/beta-read/"+token});
+            }
+            if(action==="revoke-reader"){
+                if(!/^[a-f0-9-]{36}$/i.test(String(body.readerId||"")))return fail("Invalid reader.");
+                const guest=(await rows(env,"snippet_beta_guests",{id:"eq."+body.readerId,beta_read_id:"eq."+read.id,select:"id,authenticated_user_id"}))[0];
+                if(!guest)return fail("Reader not found.",404);
+                const filter={beta_read_id:"eq."+read.id,...(guest.authenticated_user_id?{authenticated_user_id:"eq."+guest.authenticated_user_id}:{id:"eq."+guest.id})};
+                await update(env,"snippet_beta_guests",filter,{revoked_at:new Date().toISOString()});
+                return json({revoked:true});
+            }
             if (action === "close") {
                 await update(env, "snippet_beta_reads", { id: `eq.${read.id}` }, { status: "closed", closed_at: new Date().toISOString() });
                 return json({ closed: true });
@@ -203,7 +227,15 @@ export async function onRequest({ request, env }) {
         if(allowed===false)return Response.json({error:"Too many reading requests. Try again in a minute."},{status:429,headers:{...headers,"Retry-After":"60"}});
         if(allowed!==true)return fail("Reading temporarily unavailable.",503);
         const read = await publicRead(env, body.token);
-        if (!read || read.status !== "active") return fail("This beta read is unavailable or closed.", 404);
+        if (!betaLinkOpen(read)) return fail("This beta read is unavailable or closed.", 404);
+        const readerUser=await userFromRequest(request);
+        if(action!=="preview"&&!matchesInvitation(read,readerUser))return fail("Sign in with the verified email invited by the author.",403);
+        // Account-wide revocation survives new browser tokens. Anonymous revocation
+        // is credential-scoped; the author can rotate the shared link to stop rejoining.
+        if(action!=="preview"&&readerUser?.id&&read.invited_email!==undefined){
+            const blocked=await rows(env,"snippet_beta_guests",{beta_read_id:"eq."+read.id,authenticated_user_id:"eq."+readerUser.id,revoked_at:"not.is.null",select:"id",limit:"1"});
+            if(blocked.length)return fail("Your reading access has been revoked.",403);
+        }
         if (["join", "comment", "suggest", "reply", "delete-comment"].includes(action)) {
             try {
                 const result = await handleBetaGuestAction({
@@ -211,21 +243,28 @@ export async function onRequest({ request, env }) {
                     rows: (table, query) => rows(env, table, query),
                     insert: (table, data) => insert(env, table, data),
                     update: (table, query, data) => update(env, table, query, data),
-                    sha, random, authenticatedUser: await userFromRequest(request),
+                    sha, random, authenticatedUser: readerUser,
                 });
                 return json(result);
             } catch (error) {
                 return fail(error.message || "Could not save feedback.");
             }
         }
-        if (action === "preview") return json({ id: read.id, authorUsername: read.author_username, status: read.status });
+        if (action === "preview") return json({ id: read.id, authorUsername: read.author_username, status: read.status, requiresAccount:Boolean(read.invited_email) });
+        let verifiedGuest;
         if (action === "read" || action === "chapter-threads") {
             const guestHash = /^[a-f0-9]{64}$/.test(String(body.guestToken || "")) ? await sha(body.guestToken) : "";
-            const guest = (await rows(env, "snippet_beta_guests", { beta_read_id: `eq.${read.id}`, guest_token_hash: `eq.${guestHash}`, select: "id,acknowledged_at,authenticated_user_id" }))[0];
+            const guest = (await rows(env, "snippet_beta_guests", { beta_read_id: `eq.${read.id}`, guest_token_hash: `eq.${guestHash}`, select: "*" }))[0];
             if (!guest?.acknowledged_at) return fail("Copyright acknowledgment required.", 403);
-            if(guest.authenticated_user_id && (await userFromRequest(request))?.id!==guest.authenticated_user_id)return fail("Sign in with the account that joined this beta read.",403);
+            if(guest.revoked_at)return fail("Your reading access has been revoked.",403);
+            verifiedGuest=guest;
+            if(guest.authenticated_user_id && readerUser?.id!==guest.authenticated_user_id)return fail("Sign in with the account that joined this beta read.",403);
         }
         if (action === "read") {
+            if(Object.hasOwn(verifiedGuest,"last_read_at")){
+                const touched=await update(env,"snippet_beta_guests",{id:"eq."+verifiedGuest.id,beta_read_id:"eq."+read.id,revoked_at:"is.null"},{last_read_at:new Date().toISOString()});
+                if(!touched.length)return fail("Your reading access has been revoked.",403);
+            }
             const chapters = await rows(env, "snippet_beta_chapters", { beta_read_id: `eq.${read.id}`, select: "id,title,content,ordinal", order: "ordinal.asc" });
             return json({ id: read.id, title: read.title, authorUsername: read.author_username, chapters });
         }
