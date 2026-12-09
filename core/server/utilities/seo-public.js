@@ -71,7 +71,7 @@ function normalizePublishedBook(row) {
 }
 
 async function fetchPublishedBooks(supabase) {
-    const { data, error } = await supabase.from("library").select("id, data, user_id");
+    const { data, error } = await supabase.from("library_catalog").select("id, data, user_id");
     if (error) throw error;
     return (data || []).map(normalizePublishedBook).filter(Boolean);
 }
