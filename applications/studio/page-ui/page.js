@@ -261,9 +261,14 @@ function initShelf(shelf, dots, prev, next) {
 
     next.addEventListener("click", () => shelf.scrollTo({ left: Math.min(shelf.scrollLeft + getPageWidth(), getMaxScroll()), behavior: "smooth" }));
     prev.addEventListener("click", () => shelf.scrollTo({ left: Math.max(shelf.scrollLeft - getPageWidth(), 0), behavior: "smooth" }));
-    shelf.addEventListener("scroll", () => window.requestAnimationFrame(update));
-    window.addEventListener("resize", update);
-    new MutationObserver(update).observe(shelf, { childList: true });   // books re-rendered
+    let updateFrame = null;
+    const scheduleUpdate = () => {
+        if (updateFrame !== null) return;
+        updateFrame = window.requestAnimationFrame(() => { updateFrame = null; update(); });
+    };
+    shelf.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    new MutationObserver(scheduleUpdate).observe(shelf, { childList: true });   // books re-rendered
 
     // Over the shelf (and it can scroll): the wheel moves it sideways, not the
     // page, and the shelf glows to show it's captured.
@@ -366,7 +371,7 @@ async function boot() {
                         script.onload = resolve; script.onerror = () => reject(new Error("Export library could not load. Please retry."));
                         document.head.append(script);
                     });
-                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=studio33");
+                    const {openBookDesigner} = await import("/applications/editor/page-ui/book-designer.js?v=studio34");
                     const url = new URL(location.href); url.searchParams.set("book", book.id);
                     history.replaceState(history.state, "", url);
                     await openBookDesigner(book, JSON.stringify([session.user?.id || "guest", book.id]), profile.name, {
