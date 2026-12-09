@@ -297,9 +297,10 @@ function initShelf(shelf, dots, prev, next) {
     shelf.addEventListener("mouseenter", () => shelf.classList.toggle("is-scroll-zone", canScroll()));
     shelf.addEventListener("mouseleave", () => shelf.classList.remove("is-scroll-zone"));
     shelf.addEventListener("wheel", (event) => {
-        if (event.deltaX !== 0 || event.deltaY === 0 || !canScroll()) return;
+        if (event.ctrlKey || event.deltaX !== 0 || event.deltaY === 0 || !canScroll()) return;
+        if ((event.deltaY < 0 && shelf.scrollLeft <= 0) || (event.deltaY > 0 && shelf.scrollLeft >= getMaxScroll()-1)) return;
         event.preventDefault();
-        shelf.scrollLeft += event.deltaY;
+        shelf.scrollLeft += event.deltaY * (event.deltaMode===1?16:event.deltaMode===2?shelf.clientWidth:1);
     }, { passive: false });
 
     // Click or drag the scrollbar (for anyone without a wheel / the retired arrows).
@@ -510,24 +511,19 @@ async function boot() {
     const extraShelves=[...document.querySelectorAll("[data-extra-shelf]")].map(section=>initShelf(section.querySelector(".studio-list"),section.querySelector(".studio-dots"),section.querySelector(".prev"),section.querySelector(".next")));
     for(const section of document.querySelectorAll("[data-extra-shelf]"))section.addEventListener("toggle",()=>extraShelves.forEach(refresh=>refresh?.()));
 
-    // Layout toggle: side-to-side shelf ⇄ top-to-bottom list. Remembered per device.
-    const LAYOUT_KEY = "alysum:studio:book-layout";
-    const layoutToggle = document.getElementById("layoutToggle");
-    const applyLayout = (stack) => {
-        shell?.classList.toggle("layout-stack", stack);
-        layoutToggle?.setAttribute("aria-pressed", String(stack));
-        if (layoutToggle) layoutToggle.title = stack ? "Show as a row" : "Stack the list";
-        list.scrollLeft = 0;
-        refreshShelf?.();extraShelves.forEach(refresh=>refresh?.());
-    };
-    let stackLayout = false;
-    try { stackLayout = localStorage.getItem(LAYOUT_KEY) === "stack"; } catch { /* ignore */ }
-    applyLayout(stackLayout);
-    layoutToggle?.addEventListener("click", () => {
-        stackLayout = !stackLayout;
-        try { localStorage.setItem(LAYOUT_KEY, stackLayout ? "stack" : "row"); } catch { /* ignore */ }
-        applyLayout(stackLayout);
-    });
+    // All Studio shelves are single rows, including previously stacked preferences.
+    shell?.classList.remove("layout-stack");
+    refreshShelf?.();extraShelves.forEach(refresh=>refresh?.());
+    // Shared and beta lists are rendered asynchronously; delegated wheel handling
+    // preserves their native touch and trackpad horizontal scrolling.
+    shell?.addEventListener("wheel",event=>{
+        const shelf=event.target.closest(".studio-shared-list");
+        if(!shelf||event.ctrlKey||event.deltaX!==0||event.deltaY===0)return;
+        const max=shelf.scrollWidth-shelf.clientWidth;
+        if(max<=0||(event.deltaY<0&&shelf.scrollLeft<=0)||(event.deltaY>0&&shelf.scrollLeft>=max-1))return;
+        event.preventDefault();
+        shelf.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?shelf.clientWidth:1);
+    },{passive:false});
 
     watchStatPeriods(paintTotals);
 

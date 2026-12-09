@@ -78,6 +78,7 @@
         #studioShell .studio-shared-help { padding-left: 12px !important; padding-right: 12px !important; }
       }
     </style>
+    <link rel="stylesheet" href="/applications/studio/studio-css/single-row-shelves.css?v=1" />
     <script src="/site-appearance/js-runtime/gradient-theme-sync.js?v=3" defer></script>
 <link rel="stylesheet" href="/applications/editor/editor-css/book-designer.css?v=print25">
 </head>
@@ -134,9 +135,7 @@
                 <h1>Your books</h1>
                 <div class="studio-head-actions">
                     <a class="studio-action" href="/purchase-passes">Purchase Passes</a><span class="studio-shelf-count" id="shelfCount"></span>
-                    <button type="button" class="studio-layout-toggle" id="layoutToggle" title="Stack the list" aria-label="Change book layout" aria-pressed="false">
-                        <span class="studio-layout-icon" aria-hidden="true"></span>
-                    </button>
+
                 </div>
             </div>
             <div id="studioCreateActions" class="studio-create-actions"></div>
@@ -228,7 +227,7 @@
         </div>
     </div>
     <script src="/js/pwa-register.js?v=5" defer></script>
-    <script type="module" src="/js/studio/page.js?v=14065"></script>
+    <script type="module" src="/js/studio/page.js?v=14066"></script>
     <script type="module">
         import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
         mountCommunityBanner();
