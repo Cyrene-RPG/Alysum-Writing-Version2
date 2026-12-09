@@ -33,7 +33,7 @@
     <title>Studio — Alysum</title>
     <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40" />
-    <link rel="stylesheet" href="/css/studio/page.css?v=19" />
+    <link rel="stylesheet" href="/css/studio/page.css?v=20" />
     <link rel="stylesheet" href="/css/studio/goal.css" />
     <link rel="stylesheet" href="/css/studio/confirm.css" />
     <link rel="stylesheet" href="/css/studio/phone.css" />
@@ -131,7 +131,7 @@
                 <span class="studio-goal-streak" id="studioGoalStreak"></span>
             </div>
             <div class="studio-section-head">
-                <h1>Your books</h1>
+                <h1>Works in progress <small id="studioOngoingCount" class="studio-shelf-count"></small></h1>
                 <div class="studio-head-actions">
                     <a class="studio-action" href="/purchase-passes">Purchase Passes</a><span class="studio-shelf-count" id="shelfCount"></span>
                     <button type="button" class="studio-layout-toggle" id="layoutToggle" title="Stack the list" aria-label="Change book layout" aria-pressed="false">
@@ -146,7 +146,15 @@
             </div>
             <div class="studio-dots" id="studioDots" aria-hidden="true"></div>
             <p class="studio-status" id="studioStatus" role="status"></p>
+            <details class="studio-group studio-shared" id="studioCompletedBooks" data-extra-shelf hidden open>
+                <summary class="studio-section-head"><h2>Completed books</h2><span class="studio-shelf-count" data-group-count></span></summary>
+                <div class="studio-shelf-wrap"><button type="button" class="studio-shelf-nav prev" aria-label="Previous completed books">‹</button><button type="button" class="studio-shelf-nav next" aria-label="More completed books">›</button><div class="studio-list"></div></div><div class="studio-dots" aria-hidden="true"></div>
+            </details>
             <section class="studio-shared" id="studioSharedBooks" aria-labelledby="studioSharedTitle" hidden></section>
+            <details class="studio-group studio-shared" id="studioRecoveryBooks" data-extra-shelf hidden>
+                <summary class="studio-section-head"><h2>Recovery copies</h2><span class="studio-shelf-count" data-group-count></span></summary>
+                <div class="studio-shelf-wrap"><button type="button" class="studio-shelf-nav prev" aria-label="Previous recovery books">‹</button><button type="button" class="studio-shelf-nav next" aria-label="More recovery books">›</button><div class="studio-list"></div></div><div class="studio-dots" aria-hidden="true"></div>
+            </details>
             <div class="studio-stats" id="studioStats" aria-label="Writing statistics"></div>
         </div>
     </div>
@@ -156,6 +164,7 @@
             <button type="button" id="bookMenuTakedown" hidden>Take down</button>
             <button type="button" class="studio-gear-pop-danger" id="bookMenuDelete">Delete book</button>
             <button type="button" id="bookMenuBible">Story Bible</button>
+            <button type="button" id="bookMenuCompletion">Mark as completed</button>
             <button type="button" id="bookMenuSettings">Settings</button>
             <button type="button" id="bookMenuReminders">Reminders</button>
         </div>
@@ -208,7 +217,7 @@
         </div>
     </div>
     <script src="/js/pwa-register.js?v=5" defer></script>
-    <script type="module" src="/js/studio/page.js?v=14062"></script>
+    <script type="module" src="/js/studio/page.js?v=14063"></script>
     <script type="module">
         import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
         mountCommunityBanner();
