@@ -20,6 +20,11 @@ export function createBetaReadApi(supabase, { origin = location.origin } = {}) {
     return Object.freeze({
         create: (snapshot) => request("create", { snapshot }),
         list: () => request("list"),
+        access: id => request("access",{id}),
+        setAccess: (id,expiresAt,invitedEmail) => request("set-access",{id,expiresAt,invitedEmail}),
+        revokeReader: (id,guestId) => request("revoke-reader",{id,guestId}),
+        restoreReader: (id,guestId) => request("restore-reader",{id,guestId}),
+        rotateLink: id => request("rotate-link",{id}),
         close: (id) => request("close", { id }),
         delete: (id, confirmTitle) => request("delete", { id, confirmTitle }),
         threads: (id) => request("threads", { id }),
