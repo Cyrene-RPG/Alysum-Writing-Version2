@@ -10,14 +10,15 @@ export function mountStudioBetaReads(anchor, supabase, session) {
     section.id = "studioBetaReads";
     section.className = "studio-shared";
     section.setAttribute("aria-labelledby", "studioBetaReadsTitle");
-    section.innerHTML = `<div class="studio-section-head">
-        <h2 id="studioBetaReadsTitle">Beta Readers</h2>
-        <a href="/beta-reads" class="studio-shelf-count">Manage all</a>
-    </div>
+    section.innerHTML = `<details class="studio-group" open><summary class="studio-section-head">
+        <h2 id="studioBetaReadsTitle">Beta readers</h2>
+        <span class="studio-shelf-count" data-beta-count></span>
+    </summary>
+    <p><a href="/beta-reads" class="studio-shelf-count">Manage all</a></p>
     <p class="studio-shared-help">Private copies shared for feedback. Your original books stay unchanged.</p>
     <div class="studio-shared-list" data-beta-list aria-live="polite">
         <p class="studio-book-meta">Loading beta reads…</p>
-    </div>`;
+    </div></details>`;
     // The shared-books section is immediately before the statistics anchor.
     // Insert after it, without changing its rendering or any existing book cards.
     anchor.before(section);
@@ -25,6 +26,7 @@ export function mountStudioBetaReads(anchor, supabase, session) {
     const api = createBetaReadApi(supabase);
     api.list().then(({ reads = [] }) => {
         if (!section.isConnected) return;
+        section.querySelector("[data-beta-count]").textContent=reads.length+" "+(reads.length===1?"copy":"copies");
         if (!reads.length) {
             list.innerHTML = `<p class="studio-book-meta">No beta copies yet. Create one from the editor's Share → Beta Read tab.</p>`;
             return;
