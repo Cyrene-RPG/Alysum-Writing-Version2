@@ -1,4 +1,4 @@
-import { isStudioComplete, isRecoveryBook, studioCompletionPatch } from "./book-groups.js?v=1";
+import { isStudioComplete, isRecoveryBook, studioCompletionPatch, isBackBurner, backBurnerPatch } from "./book-groups.js?v=3";
 import { isLibraryListed, unlistLibraryListing } from "@alysum/publishing/post-work.js?v=8";
 
 function bookDisplayTitle(book) {
@@ -121,6 +121,8 @@ export function bindBookMenu({ getBooks, setBooks, paintShelf, api, supabase, se
         const listed = isLibraryListed(book);
         const completion=document.getElementById("bookMenuCompletion");
         if(completion){completion.hidden=isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id);completion.textContent=isStudioComplete(book)?"Return to ongoing":"Mark as completed";}
+        const burner=document.getElementById("bookMenuBackBurner");
+        if(burner){burner.hidden=isStudioComplete(book)||isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id);burner.textContent=isBackBurner(book,getBooks().filter(row=>String(row.draft_parent_id||"")===String(book.id)))?"Return to ongoing":"Move to back burner";}
         const remindersButton = document.getElementById("bookMenuReminders");
         if(remindersButton)remindersButton.hidden=session.mode!=="cloud" || Boolean(book.user_id && book.user_id!==session.user?.id);
         const bibleButton = document.getElementById("bookMenuBible");
@@ -207,6 +209,12 @@ export function bindBookMenu({ getBooks, setBooks, paintShelf, api, supabase, se
     document.getElementById("bookMenuCompletion")?.addEventListener("click",async()=>{
         const book=menuBook;closeBookMenu();if(!book||isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id))return;
         try{const next=await api.updateBook(book.id,{publish_meta:studioCompletionPatch(book)});setBooks(getBooks().map(row=>row.id===book.id?{...row,...next}:row));paintShelf();if(status)status.textContent=next?._synced===false?"Completion saved locally; sync pending.":isStudioComplete(next)?"Moved to completed books.":"Moved to works in progress.";}catch{if(status)status.textContent="Could not change book completion."}
+    });
+    document.getElementById("bookMenuBackBurner")?.addEventListener("click",async()=>{
+        const book=menuBook;closeBookMenu();if(!book||isStudioComplete(book)||isRecoveryBook(book)||Boolean(session.mode==="cloud"&&book.user_id&&book.user_id!==session.user?.id))return;
+        const drafts=getBooks().filter(row=>String(row.draft_parent_id||"")===String(book.id));
+        const meta=backBurnerPatch(book,drafts);
+        try{const next=await api.updateBook(book.id,{publish_meta:meta});setBooks(getBooks().map(row=>row.id===book.id?{...row,...next}:row));paintShelf();if(status)status.textContent=next?._synced===false?"Shelf change saved locally; sync pending.":meta.studioBackBurner?"Moved to back burner.":"Returned to ongoing.";}catch{if(status)status.textContent="Could not change book shelf.";}
     });
     document.getElementById("bookMenuReminders")?.addEventListener("click", () => {
         const book=menuBook;closeBookMenu();if(book)onReminders?.(book);

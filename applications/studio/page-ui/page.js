@@ -15,8 +15,8 @@ import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=design
 import { countBookChapters, createEmptyBook } from "@alysum/writing-engine/manuscript.js";
 import { countWordsInSections } from "@alysum/writing-engine/word-count.js";
 import { initWorkspaceShell } from "./shell.js?v=13";
-import { bindBookMenu } from "./book-menu.js?v=7";
-import { splitStudioGroups } from "./book-groups.js?v=1";
+import { bindBookMenu } from "./book-menu.js?v=8";
+import { splitStudioGroups, lastWorkedAt } from "./book-groups.js?v=3";
 import { bindManuscriptImport } from "./manuscript-import.js";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
 import { getWritingStats } from "@alysum/account/writing-stats.js";
@@ -179,10 +179,6 @@ function renderGoal(goalMount, labelMount, fillMount, profile, userId) {
     if (streakEl) streakEl.textContent = s.paceStreak > 0 ? `${s.paceStreak}-day run` : "";
 }
 
-function lastWorkedAt(book) {
-    return Math.max(Number(book?.updated) || 0, Number(book?.created) || 0);
-}
-
 function sortBooksByLastWorked(books) {
     return [...books].sort((a, b) => lastWorkedAt(b) - lastWorkedAt(a));
 }
@@ -231,18 +227,25 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
                 </a>`;
         })
         .join("");
-    mount.innerHTML=newCard+importCard+renderGroup(groups.ongoing)+audioBooks.map((book,index) => `
+    const actions=document.getElementById("studioCreateActions");
+    if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard;
+    mount.innerHTML=renderGroup(groups.ongoing);
+    if(!groups.ongoing.length)mount.innerHTML='<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>';
+    const other=document.getElementById("studioOtherProjects");
+    other.hidden=!audioBooks.length&&!scripts.length;
+    other.querySelector(".studio-list").innerHTML=audioBooks.map((book,index) => `
             <a class="studio-book studio-book-${index % 5}" href="/audiobook-studio?id=${encodeURIComponent(book.id)}" data-audiobook="${escapeHtml(book.id)}">
                 <h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
                 <p class="studio-book-meta">Audiobook · Private draft</p>
             </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join("");
-    for(const [id,items] of [["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
+    other.querySelector("[data-group-count]").textContent=(audioBooks.length+scripts.length)+" projects";
+    for(const [id,items] of [["studioBackBurner",groups.backBurner],["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
         const section=document.getElementById(id);
-        section.hidden=!items.length;
+        section.hidden=id==="studioRecoveryBooks"&&!items.length;
         section.querySelector("[data-group-count]").textContent=items.length+" book"+(items.length===1?"":"s");
-        section.querySelector(".studio-list").innerHTML=renderGroup(items);
+        section.querySelector(".studio-list").innerHTML=renderGroup(items)||'<p class="studio-shelf-empty">No books here yet.</p>';
     }
-    document.getElementById("studioOngoingCount").textContent=(groups.ongoing.length+audioBooks.length+scripts.length)+" ongoing";
+    document.getElementById("studioOngoingCount").textContent=groups.ongoing.length+" books";
 }
 
 function initShelf(shelf, dots, prev, next) {
