@@ -1,6 +1,6 @@
 import { splitStudioBooks, loadSharedCreators } from "/core/collaboration/studio-books.js";
 import { createBookEditorsApi } from "/core/collaboration/book-editors-client.js";
-import { sharedBooksSection, renderSharedBooks } from "./shared-books.js?v=2";
+import { sharedBooksSection, renderSharedBooks } from "./shared-books.js?v=3";
 import { mountStudioBetaReads } from "./beta-reads-section.js?v=2";
 import { mountStudioBookReminders } from "./book-reminders.js";
 import { createNotificationService } from "/core/notifications/service.js";
@@ -54,7 +54,7 @@ function formatWhen(ms) {
 }
 
 function chapterCount(book) {
-    return countBookChapters(book?.sections?.body);
+    return cachedBookCounts(book).chapters;
 }
 
 function validNumber(value) {
@@ -63,8 +63,7 @@ function validNumber(value) {
 }
 
 function bookWordCount(book) {
-    const words = validNumber(book?.words);
-    return words > 0 ? words : countWordsInSections(book?.sections);
+    return cachedBookCounts(book).words;
 }
 
 function msUntilNextLocalMidnight(d = new Date()) {
@@ -188,6 +187,12 @@ function bookDisplayTitle(book) {
 }
 
 const draftCoverSrc = new Map();
+const bookCounts = new WeakMap();
+function cachedBookCounts(book) {
+    let counts=bookCounts.get(book);
+    if(!counts){counts={chapters:countBookChapters(book?.sections?.body),words:validNumber(book?.words)>0?validNumber(book.words):countWordsInSections(book?.sections)};bookCounts.set(book,counts);}
+    return counts;
+}
 
 function bookCoverUrl(book) {
     const meta = book?.publish_meta && typeof book.publish_meta === "object" && !Array.isArray(book.publish_meta)
@@ -206,7 +211,13 @@ function bookCoverHtml(book) {
     const meta = book?.publish_meta && typeof book.publish_meta === "object" ? book.publish_meta : {};
     const style = cropFrameStyle(meta.coverCrop || meta.cover_crop);
     const attr = style ? ` style="${style}"` : "";
-    return `<img class="studio-book-art" src="${escapeHtml(src)}" alt="" decoding="async"${attr} />`;
+    return `<img class="studio-book-art" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async"${attr} />`;
+}
+
+function setShelfHtml(mount, html) {
+    if(mount.__studioRenderedHtml===html)return;
+    mount.innerHTML=html;
+    mount.__studioRenderedHtml=html;
 }
 
 function renderBooks(mount, books, audioBooks = [], scripts = []) {
@@ -229,21 +240,20 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
         .join("");
     const actions=document.getElementById("studioCreateActions");
     if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard;
-    mount.innerHTML=renderGroup(groups.ongoing);
-    if(!groups.ongoing.length)mount.innerHTML='<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>';
+    setShelfHtml(mount,renderGroup(groups.ongoing)||'<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>');
     const other=document.getElementById("studioOtherProjects");
     other.hidden=!audioBooks.length&&!scripts.length;
-    other.querySelector(".studio-list").innerHTML=audioBooks.map((book,index) => `
+    setShelfHtml(other.querySelector(".studio-list"),audioBooks.map((book,index) => `
             <a class="studio-book studio-book-${index % 5}" href="/audiobook-studio?id=${encodeURIComponent(book.id)}" data-audiobook="${escapeHtml(book.id)}">
                 <h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
                 <p class="studio-book-meta">Audiobook · Private draft</p>
-            </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join("");
+            </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join(""));
     other.querySelector("[data-group-count]").textContent=(audioBooks.length+scripts.length)+" projects";
     for(const [id,items] of [["studioBackBurner",groups.backBurner],["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
         const section=document.getElementById(id);
         section.hidden=id==="studioRecoveryBooks"&&!items.length;
         section.querySelector("[data-group-count]").textContent=items.length+" book"+(items.length===1?"":"s");
-        section.querySelector(".studio-list").innerHTML=renderGroup(items)||'<p class="studio-shelf-empty">No books here yet.</p>';
+        setShelfHtml(section.querySelector(".studio-list"),renderGroup(items)||'<p class="studio-shelf-empty">No books here yet.</p>');
     }
     document.getElementById("studioOngoingCount").textContent=groups.ongoing.length+" books";
 }
@@ -448,17 +458,34 @@ async function boot() {
         status.textContent = audioLoadError;
     }
 
-    async function hydrateCovers() {
-        await rememberCovers(books.map(bookCoverUrl).filter(Boolean));
-        await Promise.all(books.map(async (book) => {
-            const id = String(book.id || "");
-            if (!id || draftCoverSrc.has(id) || peekCoverSrc(bookCoverUrl(book))) return;
-            const src = await loadDraftCover(id);
-            if (src) draftCoverSrc.set(id, src);
-        }));
-        if (!books.some((book) => bookCoverSrc(book))) return;
-        paintBookSections();
-        window.__alysumTextInk?.scheduleChromeInk?.();
+    const coverRequests=new Map();
+    const draftChecks=new Map();
+    let coverPaintFrame=null;
+    function scheduleCoverPaint(){
+        if(coverPaintFrame!==null)return;
+        coverPaintFrame=requestAnimationFrame(()=>{
+            coverPaintFrame=null;
+            paintBookSections();
+            window.__alysumTextInk?.scheduleChromeInk?.();
+        });
+    }
+    function hydrateCovers() {
+        for(const book of books){
+            const id=String(book.id||""),url=bookCoverUrl(book);
+            if(url){
+                if(coverRequests.has(url))continue;
+                const task=rememberCovers([url]).then(()=>{
+                    if(books.some(row=>bookCoverUrl(row)===url)&&peekCoverSrc(url)!==url)scheduleCoverPaint();
+                }).catch(()=>{coverRequests.delete(url);});
+                coverRequests.set(url,task);
+                continue;
+            }
+            if(!id||draftCoverSrc.has(id)||draftChecks.has(id))continue;
+            const task=loadDraftCover(id).then(src=>{
+                if(src){draftCoverSrc.set(id,src);if(books.some(row=>String(row.id)===id&&!bookCoverUrl(row)))scheduleCoverPaint();}
+            }).catch(()=>{draftChecks.delete(id);});
+            draftChecks.set(id,task);
+        }
     }
 
     function paintShelf() {
@@ -538,17 +565,29 @@ async function boot() {
         });
         paintTotals();
     });
-    void api.listBooks().then(async (next) => {
-        books = await markBooksWithLiveListings(supabase, next);
+    let bookLoadTurn=0;
+    let localBookChanges=0;
+    async function refreshBooks(){
+        const turn=++bookLoadTurn, changes=localBookChanges;
+        const next=await api.listBooks();
+        if(turn!==bookLoadTurn||changes!==localBookChanges)return;
+        books=next;
         paintShelf();
-    }).catch(() => {});
+        if(session.mode!=="cloud"||!isProbablyOnline())return;
+        const marked=await markBooksWithLiveListings(supabase,next);
+        if(turn!==bookLoadTurn)return;
+        const flags=new Set(marked.filter(row=>row._hasLibraryRow).map(row=>String(row.id)));
+        // Enrich the current records, never replace newer edits with the old snapshot.
+        books=books.map(row=>flags.has(String(row.id))&&!row._hasLibraryRow?{...row,_hasLibraryRow:true}:row);
+    }
+    void refreshBooks().catch(()=>{});
     onReconnect(async () => {
         if (session.mode !== "cloud") return;
         if (api.hasPending?.() && status) status.textContent = "Uploading…";
         creatorLookupKey = "";
         await api.syncPending();
         try {
-            books = await markBooksWithLiveListings(supabase, await api.listBooks());
+            await refreshBooks();
         } catch {
             /* keep cache */
         }
@@ -563,7 +602,7 @@ async function boot() {
     const bookMenu = bindBookMenu({
         onReminders: book => reminders?.open(book),
         getBooks: () => books,
-        setBooks(next) { books = next; },
+        setBooks(next) { localBookChanges++; books = next; },
         paintShelf,
         api,
         supabase,
@@ -588,15 +627,23 @@ async function boot() {
         createAudio: details => audioApi.save(null, details),
         createScript: details => scriptApi.create(details),
     });
+    let audioRefresh=null,scriptRefresh=null;
     async function refreshAudiobooks() {
-        if (session.mode !== "cloud") return;
+        if(session.mode!=="cloud"||audioRefresh)return;
+        audioRefresh=true;
+        try {
         try { audioBooks = await audioApi.list(); audioLoadError = ""; }
         catch (error) { audioLoadError = error.message || "Could not load audiobooks."; }
         paintShelf();
+        } finally { audioRefresh=null; }
     }
     async function refreshScripts() {
-        try { scripts = await scriptApi.list(); } catch { scripts = scriptApi.cached(); }
-        paintShelf();
+        if(scriptRefresh)return;
+        scriptRefresh=true;
+        try {
+            try { scripts = await scriptApi.list(); } catch { scripts = scriptApi.cached(); }
+            paintShelf();
+        } finally { scriptRefresh=null; }
     }
     void refreshScripts();
     window.addEventListener("focus", () => void refreshScripts());
