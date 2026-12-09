@@ -1,0 +1,8 @@
+# Staged Library reading gateway rollout
+
+1. Deploy this additive gateway. Apply supabase-library-reading-gateway-stage1.sql to production only after reviewing it. It does not revoke existing reading grants. The existing site keeps working.
+2. Verify the service-role secret exists in Cloudflare Pages (never put it in browser code or GitHub). Use a synthetic published book with a free chapter, locked chapter, and scheduled chapter. Request /api/book-content?book=TEST_ID from an ordinary browser and confirm 200, only released free text, locked placeholder, no-store headers. Verify unpublished and moderated books return 404; known AI agents return 403; rate limit returns 429. Check logged-out and purchased-access reading.
+3. Deploy the client cutover. Do not change grants until the new reader is verified in production.
+4. Apply the separately staged lockdown migration only after all clients and catalog consumers are verified. Test author publishing, unlisting, staff moderation, comments, reactions, public catalog, and logged-out readers. Old tabs must refresh. Verify raw library SELECT cannot return another author's rows and public RPC execution is denied for anon/authenticated.
+
+The gateway deliberately retains one published book per request for compatibility with the existing reader's chapter navigation, word counts and purchase-unlock behavior. The rate limiter is a shared atomic PostgreSQL counter, 60 requests per minute per hashed trusted edge address. This is defense in depth, not a guarantee against distributed scraping or copying public text. Monitor false positives on shared networks; periodically purge expired counters. Do not deploy the lockdown if gateway checks fail. No changes to private manuscript storage.
