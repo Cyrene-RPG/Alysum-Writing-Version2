@@ -10,7 +10,7 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
     if (action === "join") {
         let token = /^[a-f\d]{64}$/.test(String(body.guestToken || "")) ? body.guestToken : random();
         let hash = await sha(token);
-        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,guest_number,authenticated_user_id,authenticated_username,revoked_at" }))[0];
+        let guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: Object.hasOwn(read,"expires_at")?"id,guest_number,authenticated_user_id,authenticated_username,revoked_at":"id,guest_number,authenticated_user_id,authenticated_username" }))[0];
         if(guest?.revoked_at)throw new Error("Your access to this beta read has been revoked.");
         if(guest?.authenticated_user_id && guest.authenticated_user_id!==authenticatedUser?.id){token=random();hash=await sha(token);guest=null;}
         if (!guest) {
@@ -32,7 +32,7 @@ export async function handleBetaGuestAction({ action, body, read, rows, insert, 
     if (!["comment", "suggest", "reply", "delete-comment"].includes(action)) return null;
     if (!/^[a-f\d]{64}$/.test(String(body.guestToken || ""))) throw new Error("Guest identity required.");
     const hash = await sha(body.guestToken);
-    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: "id,acknowledged_at,authenticated_user_id,revoked_at" }))[0];
+    const guest = (await rows("snippet_beta_guests", { beta_read_id: `eq.${betaId}`, guest_token_hash: `eq.${hash}`, select: Object.hasOwn(read,"expires_at")?"id,acknowledged_at,authenticated_user_id,revoked_at":"id,acknowledged_at,authenticated_user_id" }))[0];
     if (guest?.revoked_at) throw new Error("Your access to this beta read has been revoked.");
     if (!guest?.acknowledged_at) throw new Error("Guest identity not found.");
     if(guest.authenticated_user_id&&guest.authenticated_user_id!==authenticatedUser?.id)throw new Error("Sign in with the account that joined this beta read.");
