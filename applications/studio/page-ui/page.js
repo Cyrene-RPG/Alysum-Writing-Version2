@@ -15,8 +15,8 @@ import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=design
 import { countBookChapters, createEmptyBook } from "@alysum/writing-engine/manuscript.js";
 import { countWordsInSections } from "@alysum/writing-engine/word-count.js";
 import { initWorkspaceShell } from "./shell.js?v=13";
-import { bindBookMenu } from "./book-menu.js?v=7";
-import { splitStudioGroups, lastWorkedAt } from "./book-groups.js?v=2";
+import { bindBookMenu } from "./book-menu.js?v=8";
+import { splitStudioGroups, lastWorkedAt } from "./book-groups.js?v=3";
 import { bindManuscriptImport } from "./manuscript-import.js";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
 import { getWritingStats } from "@alysum/account/writing-stats.js";
