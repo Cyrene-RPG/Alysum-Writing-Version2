@@ -1,7 +1,7 @@
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
 import { loadWorkspaceProfile } from "@alysum/account/workspace-profile.js";
-import { createBetaReadApi } from "/applications/editor/page-ui/beta-read-api.js";
+import { createBetaReadApi } from "/applications/editor/page-ui/beta-read-api.js?v=access1";
 import { initWorkspaceShell } from "./shell.js";
 
 const WELCOME = { lead: "Writing ", accent: "Studio", subtitle: "Open a book and keep writing." };
@@ -139,6 +139,54 @@ function paintRead(root, read, api, refreshList) {
     });
 
     actions.append(open, review);
+    const access=el("button","Manage reader access");
+    access.addEventListener("click",async()=>{
+        const old=card.querySelector("[data-reader-access]");
+        if(old){old.remove();return;}
+        access.disabled=true;
+        const panel=el("section");panel.dataset.readerAccess="yes";card.append(panel);
+        const message=el("p");message.setAttribute("role","status");
+        try{
+            const info=await api.access(read.id);
+            const expiry=el("input");expiry.type="datetime-local";
+            if(info.expiresAt){const d=new Date(info.expiresAt);expiry.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+            const email=el("input");email.type="email";email.maxLength=254;email.value=info.invitedEmail||"";
+            const expiryLabel=el("label","Link expires (local time; blank means no expiration) ");expiryLabel.append(expiry);
+            const emailLabel=el("label","Restrict to verified email (optional) ");emailLabel.append(email);
+            const save=el("button","Save access settings");save.type="button";
+            save.addEventListener("click",async()=>{
+                save.disabled=true;
+                try{await api.setAccess(read.id,{expiresAt:expiry.value?new Date(expiry.value).toISOString():null,invitedEmail:email.value});message.textContent="Access settings saved.";}
+                catch(e){message.textContent=e.message;}finally{save.disabled=false;}
+            });
+            const rotate=el("button","Replace shared link");rotate.type="button";
+            rotate.disabled=read.status!=="active";
+            rotate.addEventListener("click",async()=>{
+                if(!confirm("Disable the old link and create a new one? Only share the replacement with trusted readers."))return;
+                rotate.disabled=true;
+                try{const result=await api.rotateLink(read.id);const input=el("input");input.readOnly=true;input.value=result.url;input.setAttribute("aria-label","Replacement reading link");panel.append(input);input.focus();input.select();message.textContent="Old link disabled. Copy the replacement link."; }
+                catch(e){message.textContent=e.message;rotate.disabled=false;}
+            });
+            panel.append(el("h3","Reader access"),expiryLabel,emailLabel,save,rotate,message,el("h3","Reader activity"));
+            panel.append(el("p","Revocation blocks a signed-in account or a guest credential. Guests can rejoin using an unchanged open link; replace the link or restrict it to a verified email to prevent that. Activity records document retrieval, not proof of reading."));
+            if(!info.readers.length)panel.append(el("p","No readers have joined."));
+            for(const reader of info.readers){
+                const row=el("div");
+                row.append(el("strong",reader.label),el("p",(reader.signedIn?"Signed in":"Guest")+" · Joined "+(reader.joinedAt?new Date(reader.joinedAt).toLocaleString():"unknown")+" · Last retrieved "+(reader.lastReadAt?new Date(reader.lastReadAt).toLocaleString():"not recorded")+(reader.revokedAt?" · Revoked":"")));
+                const revoke=el("button",reader.revokedAt?"Revoked":"Revoke reader");revoke.disabled=Boolean(reader.revokedAt);
+                revoke.addEventListener("click",async()=>{
+                    if(!confirm("Revoke this reader's future access? Existing feedback will remain."))return;
+                    revoke.disabled=true;
+                    try{await api.revokeReader(read.id,reader.id);revoke.textContent="Revoked";message.textContent="Reader access revoked. Previously downloaded text cannot be recalled.";}
+                    catch(e){message.textContent=e.message;revoke.disabled=false;}
+                });
+                row.append(revoke);panel.append(row);
+            }
+        }catch(e){message.textContent=e.message;panel.append(message);}
+        finally{access.disabled=false;}
+    });
+    actions.append(access);
+
 
     if (read.status === "active") {
         const close = el("button", "Close and archive");
