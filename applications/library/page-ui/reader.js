@@ -3,7 +3,7 @@ import { mountReporting } from "./report-book.js?v=2";
 import { openReadingState } from "/core/library/reading-state.js";
 import { supabase } from "@alysum/authentication/client.js";
 import { resolveStudioSession } from "@alysum/desktop/studio-session.js";
-import { fetchPublishedWork } from "@alysum/library/work.js?v=6";
+import { fetchPublishedWork } from "@alysum/library/work.js?v=7";
 import { countWordsInHtml } from "@alysum/writing-engine/word-count.js";
 import { mountReaderThemes } from "./reader-theme.js?v=6";
 import { mountReaderEnd } from "./reader-end.js?v=8";
@@ -188,7 +188,16 @@ async function boot() {
     window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
     window.addEventListener('pagehide',()=>{document.body.hidden=true;});
     const id = bookIdFromUrl();
-    const work = id ? await fetchPublishedWork(supabase, id) : null;
+    let work;
+    try {work=id?await fetchPublishedWork(supabase,id):null;}
+    catch(error){
+        if(!readingState.active)return;
+        const notice=document.createElement('section');
+        notice.setAttribute('role','alert');notice.style.cssText='padding:24px;text-align:center';
+        notice.textContent=error.message||'Reading temporarily unavailable.';
+        const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.addEventListener('click',()=>location.reload());
+        notice.append(document.createElement('br'),retry);document.body.append(notice);return;
+    }
     if(!readingState.active)return;
     if (!work || !work.chapters?.length) {
         showEmpty(id);

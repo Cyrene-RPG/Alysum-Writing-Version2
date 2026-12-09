@@ -43,7 +43,7 @@ function isUuid(value) {
 }
 
 async function fetchPublishedBooks() {
-    const rows = await supabaseGet(`library?select=${BOOK_FIELDS}`);
+    const rows = await supabaseGet(`library_catalog?select=${BOOK_FIELDS}`);
     return rows
         .filter((row) => row.id && row.isPublished !== false)
         .map((row) => ({
