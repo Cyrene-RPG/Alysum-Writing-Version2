@@ -10,7 +10,7 @@
  * Bump SW_VERSION when shipping breaking shell changes to force a refresh.
  */
 
-const SW_VERSION = 'v2.65.2';
+const SW_VERSION = 'v2.65.3';
 const SHELL_CACHE = `alysum-shell-${SW_VERSION}`;
 const ASSET_CACHE = `alysum-assets-${SW_VERSION}`;
 
@@ -25,7 +25,7 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((k) => k !== SHELL_CACHE && k !== ASSET_CACHE)
+        .filter((k) => /^(alysum-shell-|alysum-assets-)/.test(k) && k !== SHELL_CACHE && k !== ASSET_CACHE)
         .map((k) => caches.delete(k))
     );
     if (self.registration.navigationPreload) {
@@ -111,7 +111,7 @@ async function networkFirstWorkspaceHtml(event) {
   const network = (async () => {
     try {
       const fresh = await fetch(event.request, { cache: 'no-store' });
-      if (fresh && fresh.ok) await cache.put(event.request, fresh.clone());
+      if (fresh && fresh.ok) event.waitUntil(cache.put(event.request, fresh.clone()).catch(() => {}));
       return fresh;
     } catch (_) {
       return null;
@@ -176,11 +176,11 @@ async function networkFirstAsset(event) {
   const url = new URL(request.url);
   const cache = await caches.open(ASSET_CACHE);
   const shell = await caches.open(SHELL_CACHE);
-  // The .then is async and awaits the cache write, so `network` settles only once
-  // the fresh copy is persisted — no lost writes, no waitUntil-after-finish error.
-  const network = fetch(request, { cache: 'no-store' }).then(async (resp) => {
+  // Revalidate HTTP cache, return the response immediately, and keep the worker
+  // alive while the offline copy is written. Never block page paint on disk I/O.
+  const network = fetch(request, { cache: 'no-cache' }).then((resp) => {
     if (resp && resp.status === 200) {
-      try { await cache.put(request, resp.clone()); } catch (_) {}
+      event.waitUntil(cache.put(request, resp.clone()).catch(() => {}));
     }
     return resp;
   }).catch(() => null);
