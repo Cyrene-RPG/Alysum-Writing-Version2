@@ -46,3 +46,17 @@ test('legacy reader transport uses same-origin acknowledged POST',async()=>{
  });
  assert.equal(result.excerpt,section.excerpt);
 });
+
+test('restricted link denies anonymous access and exposes no recipient or prose',async()=>{
+ const response=await handleExcerptContent(request(),env,opts(async url=>Response.json(url.endsWith('allow_library_read_request')?true:{requiresAccount:true})));
+ assert.equal(response.status,403);assert.equal((await response.json()).requiresAccount,true);
+});
+test('verified session user, not client-supplied identity, reaches secure RPC',async()=>{
+ const req=new Request(origin+'/api/excerpt-content',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer example'},body:JSON.stringify({token,acknowledged:true,reader:'spoofed'})});
+ const response=await handleExcerptContent(req,env,opts(async(url,init)=>{
+  if(url.endsWith('allow_library_read_request'))return Response.json(true);
+  if(url.endsWith('/auth/v1/user'))return Response.json({id:'verified'});
+  assert.match(url,/secure_wip_excerpt$/);assert.deepEqual(JSON.parse(init.body),{p_token:token,p_reader:'verified'});return Response.json(section);
+ }));
+ assert.equal(response.status,200);
+});

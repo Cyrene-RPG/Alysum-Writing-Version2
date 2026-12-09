@@ -264,7 +264,7 @@ export function mountSnippetSharing({ button, pageEl, getBook, getManuscriptPage
                     try {
                         if (item.revokedAt) {
                             await excerptApi.restore(item.id);
-                            status.textContent = "Link re-enabled. Anyone with the original link can read this excerpt again.";
+                            status.textContent = "Link re-enabled. Existing recipient and expiration restrictions still apply.";
                         } else {
                             await excerptApi.revoke(item.id);
                             status.textContent = "Link disabled. New visits can no longer open the section.";
@@ -277,6 +277,28 @@ export function mountSnippetSharing({ button, pageEl, getBook, getManuscriptPage
                     }
                 });
                 row.append(toggle);
+                const manage=document.createElement("button");manage.type="button";manage.className="quote-button";manage.textContent="Manage access";
+                manage.addEventListener("click",async()=>{
+                    const existing=row.querySelector("[data-link-access]");if(existing){existing.remove();return;}
+                    const panel=document.createElement("section");panel.dataset.linkAccess="true";panel.style.cssText="display:grid;gap:10px";
+                    const message=document.createElement("p");message.setAttribute("role","status");message.textContent="Loading access settings…";panel.append(message);row.append(panel);
+                    try{
+                        const info=await excerptApi.access(item.id);if(!panel.isConnected)return;
+                        const expiry=document.createElement("input");expiry.type="datetime-local";
+                        if(info.expiresAt){const d=new Date(info.expiresAt);expiry.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+                        const expiryLabel=document.createElement("label");expiryLabel.textContent="Expires (optional, local time)";expiryLabel.append(expiry);
+                        const email=document.createElement("input");email.type="email";email.maxLength=254;email.value=info.invitedEmail||"";
+                        const emailLabel=document.createElement("label");emailLabel.textContent="Require verified recipient email (optional)";emailLabel.append(email);
+                        const save=document.createElement("button");save.type="button";save.className="quote-button";save.textContent="Save access settings";
+                        save.addEventListener("click",async()=>{if(!email.reportValidity())return;save.disabled=true;try{await excerptApi.setAccess(item.id,expiry.value?new Date(expiry.value).toISOString():null,email.value);message.textContent="Access settings saved.";}catch(e){message.textContent=e.message;}finally{save.disabled=false;}});
+                        const rotate=document.createElement("button");rotate.type="button";rotate.className="quote-button";rotate.textContent="Replace link";
+                        rotate.addEventListener("click",async()=>{if(!confirm("Invalidate the old link and generate a new one?"))return;rotate.disabled=true;try{const url=await excerptApi.rotate(item.id);find("quote-reading-url").value=url;find("quote-open-link").href=url;find("quote-link-result").hidden=false;status.textContent="Old link invalidated. Copy the new link.";await loadLinks();}catch(e){message.textContent=e.message;}finally{rotate.disabled=false;}});
+                        const hint=document.createElement("p");hint.textContent="Leave email blank for anyone with the link. To revoke a recipient, disable the link or change the invited email; replace the link to invalidate previous copies.";
+                        const history=document.createElement("details");const heading=document.createElement("summary");heading.textContent="Recent openings (up to 200)";history.append(heading);
+                        for(const event of info.events||[]){const entry=document.createElement("p");entry.textContent=new Date(event.accessed_at).toLocaleString()+" · "+(event.signed_in?"Signed-in reader":"Guest");history.append(entry);}
+                        panel.append(expiryLabel,emailLabel,save,rotate,hint,history);message.textContent="";
+                    }catch(e){message.textContent=e.message;}
+                });row.append(manage);
                 mountExcerptUpdate(row, { item, excerptApi, getManuscriptPages, showError, onSaved: async () => {
                     await loadLinks();
                     status.textContent = "Page updated on the original reading link.";
@@ -482,7 +504,7 @@ export function mountSnippetSharing({ button, pageEl, getBook, getManuscriptPage
             find("quote-reading-url").value = result.url;
             find("quote-open-link").href = result.url;
             find("quote-link-result").hidden = false;
-            status.textContent = "Reading link created. Its preview includes the word count, estimated reading time and opening sentence.";
+            status.textContent = "Reading link created. Previews do not include manuscript text. Use Manage access to restrict the link.";
             find("quote-copy-link").focus();
             void loadLinks();
         } catch(error) { if(dialog.open)showError(error); }

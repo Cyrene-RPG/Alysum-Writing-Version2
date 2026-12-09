@@ -44,6 +44,9 @@ export function createExcerptApi(supabase, { origin }) {
             return mapShare(await rpc("create_wip_excerpt", args), origin);
         },
         async list(bookId) { return (await rpc("list_wip_excerpts", { p_book_id: bookId }) || []).map((row) => mapShare(row, origin)); },
+        async access(id){return rpc("manage_wip_excerpt_access",{p_id:id});},
+        async setAccess(id,expiresAt,email){if(!await rpc("set_wip_excerpt_access",{p_id:id,p_expires_at:expiresAt,p_invited_email:email}))throw Error("Reading link unavailable.");},
+        async rotate(id){const token=await rpc("rotate_wip_excerpt_link",{p_id:id});return excerptUrl(token,origin);},
         async managedPages(id) {
             const { data, error } = await supabase.from("wip_excerpts").select("excerpt,source_chapters").eq("id", id).single();
             if (error) throw readableError(error);

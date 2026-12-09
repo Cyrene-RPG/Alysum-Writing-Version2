@@ -50,7 +50,7 @@ ${metadata('name', 'twitter:card', 'summary_large_image')}${metadata('name', 'tw
 <link rel="stylesheet" href="/site-appearance/css-styles/theme.css"><link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css"><link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css"><link rel="stylesheet" href="/site-appearance/css-styles/typography.css"><link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css">
 <script src="/site-appearance/js-runtime/body-background-presets-data.js"></script><script src="/site-appearance/js-runtime/text-ink-data.js"></script><script src="/site-appearance/js-runtime/boot.js"></script><link rel="stylesheet" href="/applications/excerpts/excerpts-css/page.css?v=5">
 <script src="/applications/excerpts/page-ui/reading-controls.js?v=4" defer></script>
-</head><body><main class="section-reader"><nav class="section-reader-nav" aria-label="Alysum"><a href="/library">ALYSUM</a><span>Read only</span></nav>${content}</main>${section ? '<script type="module" src="/applications/excerpts/page-ui/read.js?v=5"></script>' : ''}</body></html>`;
+</head><body><main class="section-reader"><nav class="section-reader-nav" aria-label="Alysum"><a href="/library">ALYSUM</a><span>Read only</span></nav>${content}</main>${section ? '<script type="module" src="/applications/excerpts/page-ui/read.js?v=6"></script>' : ''}</body></html>`;
 }
 
 export async function handleSharedSection(request, { token } = {}) {
