@@ -504,10 +504,18 @@ export function mountWritingCompanion({ pageEl, userId, onRemoval }) {
     motion.addEventListener("change", () => { refresh(); schedule(); });
     const observer = new MutationObserver(refresh);
     for (let el = pageEl; el; el = el.parentElement) observer.observe(el, { attributes: true, attributeFilter: ["class", "hidden", "style"] });
-    window.addEventListener("resize", () => perch());
-    window.addEventListener("scroll", () => perch(), { passive: true, capture: true });
-    window.visualViewport?.addEventListener("resize", () => perch());
-    window.visualViewport?.addEventListener("scroll", () => perch());
-    if (toolbar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => perch()).observe(toolbar);
+    let perchFrame = null;
+    function schedulePerch() {
+        if (perchFrame !== null || !prefs.enabled || hunting || document.hidden) return;
+        perchFrame = requestAnimationFrame(() => {
+            perchFrame = null;
+            if (prefs.enabled && !document.hidden) perch();
+        });
+    }
+    window.addEventListener("resize", schedulePerch);
+    window.addEventListener("scroll", schedulePerch, { passive: true, capture: true });
+    window.visualViewport?.addEventListener("resize", schedulePerch);
+    window.visualViewport?.addEventListener("scroll", schedulePerch);
+    if (toolbar && typeof ResizeObserver !== "undefined") new ResizeObserver(schedulePerch).observe(toolbar);
     pet.dataset.pose = "sleep"; refresh(); schedule();
 }
