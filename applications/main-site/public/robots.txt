@@ -1,231 +1,122 @@
 User-agent: *
 Allow: /
-Allow: /index.html
-Allow: /library.html
-Allow: /read.html
-Allow: /author.html
-Allow: /leaderboard.html
-Allow: /badges.html
-Allow: /writer-resources.html
-Allow: /privacy-policy.html
-Allow: /terms-of-service.html
-Allow: /login.html
-Allow: /signup.html
-
 Disallow: /editor.html
+Disallow: /editor
 Disallow: /writer-dashboard.html
+Disallow: /writer-dashboard
 Disallow: /author-dashboard.html
+Disallow: /author-dashboard
 Disallow: /settings.html
+Disallow: /settings
 Disallow: /publish.html
+Disallow: /publish
 Disallow: /vault.html
+Disallow: /vault
 Disallow: /scratch.html
+Disallow: /scratch
 Disallow: /prompt-notebook.html
+Disallow: /prompt-notebook
 Disallow: /note-graph.html
+Disallow: /note-graph
 Disallow: /plotweave.html
+Disallow: /plotweave
 Disallow: /Novel_Exporter.html
+Disallow: /Novel_Exporter
 Disallow: /pdf-editor.html
+Disallow: /pdf-editor
 Disallow: /worldbuilding.html
+Disallow: /worldbuilding
 Disallow: /world-encyclopedia.html
+Disallow: /world-encyclopedia
 Disallow: /encyclopedia.html
+Disallow: /encyclopedia
 Disallow: /realm-builder.html
+Disallow: /realm-builder
 Disallow: /city-builder.html
+Disallow: /city-builder
 Disallow: /names.html
+Disallow: /names
 Disallow: /geography-worlds.html
+Disallow: /geography-worlds
 Disallow: /geography-world.html
+Disallow: /geography-world
 Disallow: /histories.html
+Disallow: /histories
 Disallow: /history-record.html
+Disallow: /history-record
 Disallow: /peoples-cultures.html
+Disallow: /peoples-cultures
 Disallow: /peoples-culture.html
+Disallow: /peoples-culture
 Disallow: /magic-system-
 Disallow: /beta-
 Disallow: /collab-
 Disallow: /writers-lounge.html
+Disallow: /writers-lounge
 Disallow: /word-wars-
 Disallow: /moderation-
 Disallow: /library-violations.html
+Disallow: /library-violations
 Disallow: /reader-home.html
+Disallow: /reader-home
 Disallow: /reset-password.html
+Disallow: /reset-password
 Disallow: /story-board/
 Disallow: /studio.html
+Disallow: /studio
 Disallow: /worldbuilder.html
+Disallow: /worldbuilder
 Disallow: /flow-mapper.html
+Disallow: /flow-mapper
 Disallow: /api/book-content
 Disallow: /fonts/
+Disallow: /applications/editor/
+Disallow: /applications/studio/
+Disallow: /beta-read
+Disallow: /shared-section
+Disallow: /applications/excerpts/
+Disallow: /api/
+Disallow: /inbox
+Disallow: /connections
+Disallow: /reader/settings
+Disallow: /reader/inbox
+Disallow: /reader/connections
 
-# AI training / scraping crawlers — catalog branding only, no book text
+# No permission for AI training, retrieval or automated AI agents.
 User-agent: GPTBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: ChatGPT-User
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: OAI-SearchBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: ClaudeBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: anthropic-ai
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Claude-Web
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: PerplexityBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Perplexity-User
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Bytespider
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: CCBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: cohere-ai
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Diffbot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Meta-ExternalAgent
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Meta-ExternalFetcher
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Google-Extended
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Amazonbot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Applebot-Extended
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: YouBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: ImagesiftBot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: omgili
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
+User-agent: omgilibot
 User-agent: Webzio-Extended
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Ai2Bot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: Timpibot
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: VelenPublicWebCrawler
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
-
 User-agent: IAB-Tech-Lab
-Disallow: /read.html
-Disallow: /author.html
-Disallow: /library.html
-Disallow: /api/book-content
-Disallow: /fonts/
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: PetalBot
+User-agent: GrokBot
+User-agent: xAI-Grok
+User-agent: cohere-training-data-crawler
+Disallow: /
 
 Sitemap: https://www.alysumwriting.com/sitemap.xml
