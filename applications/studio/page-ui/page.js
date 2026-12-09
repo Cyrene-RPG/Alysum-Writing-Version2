@@ -410,7 +410,7 @@ async function boot() {
     let scripts = [];
     let audioLoadError = "";
     const sharedSection = sharedBooksSection(stats);
-    mountStudioBetaReads(stats, supabase, session);
+    mountStudioBetaReads(document.getElementById("studioRecoveryBooks") || stats, supabase, session);
     const creators = new Map();
     const editorsApi = createBookEditorsApi(supabase);
     let creatorLookupKey = '';
