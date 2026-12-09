@@ -1,7 +1,7 @@
 import { splitStudioBooks, loadSharedCreators } from "/core/collaboration/studio-books.js";
 import { createBookEditorsApi } from "/core/collaboration/book-editors-client.js";
-import { sharedBooksSection, renderSharedBooks } from "./shared-books.js";
-import { mountStudioBetaReads } from "./beta-reads-section.js";
+import { sharedBooksSection, renderSharedBooks } from "./shared-books.js?v=2";
+import { mountStudioBetaReads } from "./beta-reads-section.js?v=2";
 import { mountStudioBookReminders } from "./book-reminders.js";
 import { createNotificationService } from "/core/notifications/service.js";
 import { mountBookReminderPopup } from "/site-appearance/js-runtime/book-reminder-popup.js";
@@ -15,7 +15,8 @@ import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=design
 import { countBookChapters, createEmptyBook } from "@alysum/writing-engine/manuscript.js";
 import { countWordsInSections } from "@alysum/writing-engine/word-count.js";
 import { initWorkspaceShell } from "./shell.js?v=13";
-import { bindBookMenu } from "./book-menu.js?v=6";
+import { bindBookMenu } from "./book-menu.js?v=7";
+import { splitStudioGroups } from "./book-groups.js?v=1";
 import { bindManuscriptImport } from "./manuscript-import.js";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
 import { getWritingStats } from "@alysum/account/writing-stats.js";
@@ -215,8 +216,8 @@ function bookCoverHtml(book) {
 function renderBooks(mount, books, audioBooks = [], scripts = []) {
     const newCard = `<button type="button" class="studio-new-card" id="newBookCard"><span class="studio-plus" aria-hidden="true">+</span><span>New book</span></button>`;
     const importCard = `<button type="button" class="studio-new-card studio-import-card" id="importBookCard"><span class="studio-plus" aria-hidden="true">↥</span><span>Upload book</span></button>`;
-    mount.innerHTML = newCard + importCard + groupRevisionBooks(sortBooksByLastWorked(books))
-        .map(({ book, drafts }, index) => {
+    const groups=splitStudioGroups(groupRevisionBooks(sortBooksByLastWorked(books)));
+    const renderGroup=items=>items.map(({ book, drafts }, index) => {
             const words = bookWordCount(book);
             const chapters = chapterCount(book);
             const cover = bookCoverHtml(book);
@@ -229,11 +230,19 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
                     ${drafts.length > 1 ? `<p class="studio-book-meta">${drafts.length} drafts · Choose a draft in the editor</p>` : ""}
                 </a>`;
         })
-        .join("") + audioBooks.map((book,index) => `
+        .join("");
+    mount.innerHTML=newCard+importCard+renderGroup(groups.ongoing)+audioBooks.map((book,index) => `
             <a class="studio-book studio-book-${index % 5}" href="/audiobook-studio?id=${encodeURIComponent(book.id)}" data-audiobook="${escapeHtml(book.id)}">
                 <h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
                 <p class="studio-book-meta">Audiobook · Private draft</p>
             </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join("");
+    for(const [id,items] of [["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
+        const section=document.getElementById(id);
+        section.hidden=!items.length;
+        section.querySelector("[data-group-count]").textContent=items.length+" book"+(items.length===1?"":"s");
+        section.querySelector(".studio-list").innerHTML=renderGroup(items);
+    }
+    document.getElementById("studioOngoingCount").textContent=(groups.ongoing.length+audioBooks.length+scripts.length)+" ongoing";
 }
 
 function initShelf(shelf, dots, prev, next) {
@@ -468,6 +477,8 @@ async function boot() {
     };
     paintShelf();
     const refreshShelf = initShelf(list, document.getElementById("studioDots"), document.getElementById("prevBtn"), document.getElementById("nextBtn"));
+    const extraShelves=[...document.querySelectorAll("[data-extra-shelf]")].map(section=>initShelf(section.querySelector(".studio-list"),section.querySelector(".studio-dots"),section.querySelector(".prev"),section.querySelector(".next")));
+    for(const section of document.querySelectorAll("[data-extra-shelf]"))section.addEventListener("toggle",()=>extraShelves.forEach(refresh=>refresh?.()));
 
     // Layout toggle: side-to-side shelf ⇄ top-to-bottom list. Remembered per device.
     const LAYOUT_KEY = "alysum:studio:book-layout";
@@ -477,7 +488,7 @@ async function boot() {
         layoutToggle?.setAttribute("aria-pressed", String(stack));
         if (layoutToggle) layoutToggle.title = stack ? "Show as a row" : "Stack the list";
         list.scrollLeft = 0;
-        refreshShelf?.();
+        refreshShelf?.();extraShelves.forEach(refresh=>refresh?.());
     };
     let stackLayout = false;
     try { stackLayout = localStorage.getItem(LAYOUT_KEY) === "stack"; } catch { /* ignore */ }
@@ -589,7 +600,7 @@ async function boot() {
     void refreshAudiobooks();
     window.addEventListener("focus", () => void refreshAudiobooks());
 
-    list?.addEventListener("click", async (event) => {
+    shell?.addEventListener("click", async (event) => {
         const gear = event.target.closest("[data-book-gear]");
         if (gear) {
             event.preventDefault();
