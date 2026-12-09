@@ -1,2 +1,3 @@
 import {enforceModerationNetwork} from '../core/server/http-handlers/moderation-network.mjs';
-export const onRequest=context=>enforceModerationNetwork(context);
+import {enforceAiPolicy} from '../core/server/http-handlers/ai-protection.mjs';
+export const onRequest=context=>enforceAiPolicy(context,enforceModerationNetwork);
