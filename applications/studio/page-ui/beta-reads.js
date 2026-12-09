@@ -1,7 +1,7 @@
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
 import { loadWorkspaceProfile } from "@alysum/account/workspace-profile.js";
-import { createBetaReadApi } from "/applications/editor/page-ui/beta-read-api.js";
+import { createBetaReadApi } from "/applications/editor/page-ui/beta-read-api.js?v=access1";
 import { initWorkspaceShell } from "./shell.js";
 
 const WELCOME = { lead: "Writing ", accent: "Studio", subtitle: "Open a book and keep writing." };
@@ -91,6 +91,64 @@ function paintFeedback(section, chapters, read, api, reload) {
     if (!hasItems) section.append(el("p", "No comments or suggested edits yet."));
 }
 
+function mountAccessPanel(card,read,api){
+    const panel=el("section");panel.dataset.accessPanel="yes";panel.className="beta-reads-access";
+    const note=el("p");note.setAttribute("role","status");panel.append(note);
+    card.append(panel);
+    const dateLabel=value=>value?new Date(value).toLocaleString():"Never";
+    async function load(){
+        note.textContent="Loading access settings…";
+        try{
+            const info=await api.access(read.id);
+            panel.replaceChildren(el("h3","Reader access"),note);
+            const form=el("form");
+            const expiryLabel=el("label","Expires (your local time, optional) ");
+            const expiry=el("input");expiry.type="datetime-local";
+            if(info.expiresAt){const d=new Date(info.expiresAt);expiry.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+            expiryLabel.append(expiry);
+            const emailLabel=el("label","Require this verified email (optional) ");
+            const email=el("input");email.type="email";email.maxLength=254;email.value=info.invitedEmail||"";emailLabel.append(email);
+            const save=el("button","Save access settings");save.type="submit";
+            form.append(expiryLabel,emailLabel,save);
+            form.addEventListener("submit",async event=>{
+                event.preventDefault();save.disabled=true;
+                try{await api.setAccess(read.id,expiry.value?new Date(expiry.value).toISOString():null,email.value);await load();note.textContent="Access settings saved.";}
+                catch(error){note.textContent=error.message;}finally{save.disabled=false;}
+            });
+            panel.append(form,el("p","A blank email permits anyone with the link. Revoking a signed-in reader blocks that account; anonymous guests can return with a new identity. Rotate the link to invalidate old invitations."));
+            const rotate=el("button","Replace reading link");rotate.type="button";
+            rotate.addEventListener("click",async()=>{
+                if(!confirm("Invalidate the current link and generate a new one? Existing feedback stays intact."))return;
+                rotate.disabled=true;
+                try{
+                    const {url}=await api.rotateLink(read.id);
+                    const box=el("input");box.type="url";box.readOnly=true;box.value=url;box.setAttribute("aria-label","New reading link");
+                    const copy=el("button","Copy new link");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);note.textContent="New link copied.";}catch{box.select();}});
+                    rotate.after(box,copy);note.textContent="Old link is now invalid. Copy the new link.";
+                }catch(error){note.textContent=error.message;}finally{rotate.disabled=false;}
+            });
+            panel.append(rotate,el("h3","Readers"));
+            const names=new Map();
+            for(const guest of info.guests||[]){
+                const name=guest.authenticated_username||"Guest "+guest.guest_number;names.set(guest.id,name);
+                const row=el("div");row.append(el("p",name+" · "+(guest.signedIn?"Signed in":"Guest")+" · "+(guest.revoked_at?"Revoked":"Allowed")),el("p","Joined: "+dateLabel(guest.acknowledged_at)+" · Last opened: "+dateLabel(guest.last_access_at)));
+                const toggle=el("button",guest.revoked_at?"Restore access":"Revoke access");toggle.type="button";
+                toggle.addEventListener("click",async()=>{
+                    if(!guest.revoked_at&&!confirm("Revoke this reader's access? Their feedback will be preserved."))return;
+                    toggle.disabled=true;
+                    try{await (guest.revoked_at?api.restoreReader(read.id,guest.id):api.revokeReader(read.id,guest.id));await load();}
+                    catch(error){note.textContent=error.message;toggle.disabled=false;}
+                });row.append(toggle);panel.append(row);
+            }
+            if(!info.guests?.length)panel.append(el("p","No readers have joined."));
+            const history=el("details");history.append(el("summary","Recent access history (up to 200 openings)"));
+            for(const event of info.events||[])history.append(el("p",(names.get(event.guest_id)||"Reader")+" · "+dateLabel(event.accessed_at)));
+            if(!info.events?.length)history.append(el("p","No recorded openings yet."));
+            panel.append(history);note.textContent="";
+        }catch(error){note.textContent=error.message;}
+    }
+    void load();
+}
 function paintRead(root, read, api, refreshList) {
     const card = el("article");
     card.className = "beta-reads-card";
@@ -138,7 +196,9 @@ function paintRead(root, read, api, refreshList) {
         }
     });
 
-    actions.append(open, review);
+    const access=el("button","Manage access");access.type="button";
+    access.addEventListener("click",()=>{const existing=card.querySelector("[data-access-panel]");if(existing){existing.remove();return;}mountAccessPanel(card,read,api);});
+    actions.append(open, review, access);
 
     if (read.status === "active") {
         const close = el("button", "Close and archive");
