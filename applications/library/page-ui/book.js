@@ -7,7 +7,7 @@ import { openReadingState } from "/core/library/reading-state.js";
 import { supabase } from "@alysum/authentication/client.js";
 import { resolveStudioSession } from "@alysum/desktop/studio-session.js";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
-import { fetchPublishedWork } from "@alysum/library/work.js?v=6";
+import { fetchPublishedWork } from "@alysum/library/work.js?v=7";
 import { cropFrameStyle, coverCropForImage, isFullCoverCrop, peekCoverSrc } from "@alysum/publishing/cover-upload.js?v=10";
 import { genreLabel } from "@alysum/publishing/genres.js?v=4";
 import { applyVisitListingLook, applyVisitSiteAccent, applyVisitTitleColor, applyVisitWelcomeChrome } from "@alysum/site-appearance/js-runtime/visit-page-look.js?v=11";
@@ -168,7 +168,16 @@ async function boot() {
     window.addEventListener('pagehide',()=>{document.body.hidden=true;});
     initBookWelcome(session);
     const id = bookIdFromUrl();
-    const work = id ? await fetchPublishedWork(supabase, id) : null;
+    let work;
+    try {work=id?await fetchPublishedWork(supabase,id):null;}
+    catch(error){
+        if(!readingState.active)return;
+        const notice=document.createElement('section');
+        notice.setAttribute('role','alert');notice.style.cssText='padding:24px;text-align:center';
+        notice.textContent=error.message||'Reading temporarily unavailable.';
+        const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.addEventListener('click',()=>location.reload());
+        notice.append(document.createElement('br'),retry);document.body.append(notice);return;
+    }
     if(!readingState.active)return;
     if (!work) {
         showEmpty();
