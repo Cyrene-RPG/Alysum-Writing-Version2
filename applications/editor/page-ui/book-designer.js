@@ -475,11 +475,12 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     interior.contentDocument.head.append(spreadStyle);
     function showView() {
         const isCover = view !== "interior" && view !== "spread";
-        spreadStyle.textContent = view === "spread" ? `@media screen {
+        const nextSpread = view === "spread" ? `@media screen {
             body { display:grid; grid-template-columns:repeat(2, ${d.width}in); gap: 12px 0; justify-content:center; align-content:start; padding:12px; min-width: max-content; }
             .page { margin:0 !important; }
             .page:first-child { grid-column:2; }
         }` : "";
+        if (spreadStyle.textContent !== nextSpread) spreadStyle.textContent = nextSpread;
         dialog.querySelector("[data-turn]").hidden = view !== "bound";
         appearance.closest("label").hidden = isCover;
         interior.hidden = isCover;
@@ -604,7 +605,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             select.before(search);select.after(status);
             const normalize=v=>v.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
             const keywords=o=>{let k=normalize(o.label);if(/michroma|orbitron|audiowide|oxanium|rajdhani|exo 2|bruno ace|electrolize|tektur|syncopate|zen dots|nasalization|neuropol/.test(k))k+=" sci fi science fiction futuristic techno geometric extended space";if(/cinzel|almendra|medieval|uncial|pirata|grenze|unifraktur|jacquard/.test(k))k+=" fantasy medieval gothic blackletter epic";if(/cursive|script|calligraphy|romance|handwritten/.test(k))k+=" romantic wedding elegant";for(const [term,alias] of Object.entries(fontAliases))if(k.includes(term))k+=" "+alias;return k;};
-            const update=()=>{const selected=select.value,terms=normalize(search.value).split(" ").filter(Boolean),matches=options.filter(o=>terms.every(t=>keywords(o).includes(t)));select.replaceChildren();if(!matches.some(o=>o.value===selected)){const current=options.find(o=>o.value===selected);if(current)select.add(new Option(current.label+" (current)",current.value));}for(const o of matches)select.add(new Option(o.label,o.value));select.value=selected;status.textContent=matches.length+" matching fonts";};
+            let lastQuery="";
+            status.textContent=options.length+" matching fonts";
+            const indexed=options.map(o=>({...o,keywords:keywords(o)}));
+            const update=()=>{const selected=select.value,query=normalize(search.value);if(query===lastQuery)return;lastQuery=query;const terms=query.split(" ").filter(Boolean),matches=indexed.filter(o=>terms.every(t=>o.keywords.includes(t)));const fragment=document.createDocumentFragment();if(!matches.some(o=>o.value===selected)){const current=options.find(o=>o.value===selected);if(current)fragment.append(new Option(current.label+" (current)",current.value));}for(const o of matches)fragment.append(new Option(o.label,o.value));select.replaceChildren(fragment);select.value=selected;status.textContent=matches.length+" matching fonts";};
             search.addEventListener("input",update);update();
         }
     }
