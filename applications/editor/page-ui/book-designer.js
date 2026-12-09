@@ -11,7 +11,7 @@ import {
     paginate,
     escapeText as esc,
 } from "./book-interior.js?v=advanced23";
-import { printSignatures } from "./book-signatures.js";
+import { printSignatures } from "./book-signatures.js?v=select2";
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=museum22";
 import { ornaments, textures, coverLayouts, layoutPatch } from "./book-cover-assets.js?v=1";
@@ -309,7 +309,7 @@ function panel(name, d, chapters, report) {
             upload("layer", "Add image layer — drop here or browse"), endSection,
         ].join("");
     }
-    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("print-selected", "Choose pages to print")}<p>Choose individual proof pages for this print job only. Original page numbers and margins are retained.</p>${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
+    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("print-selected", "Choose pages to print")}<p>Choose individual proof pages for this print job only. Original page numbers and margins are retained.</p>${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}${button("signature-pages","Choose book pages for signatures")}${button("signature-batches","Choose whole signatures")}<p>Book page selection creates new folded groups. Whole-signature selection keeps the original groups, ideal for reprints.</p><p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
 }
 
 async function prepareImages(chapters) {
@@ -998,29 +998,40 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         recovery.addEventListener("close",()=>recovery.remove(),{once:true});
     }
 
-    async function choosePrintPages(){
+    async function choosePrintPages(mode="pages"){
         view="interior";render(true);
         if(blocked)throw new Error("Resolve the interior layout or missing-image issues before printing.");
         const doc=interior.contentDocument;
         const pages=[...doc.body.querySelectorAll(":scope > .page")];
         if(!pages.length)throw new Error("No pages available to print.");
+        const signatureMode=mode!=="pages",whole=mode==="signature-batches",size=Number(d.signaturePages);
+        const entries=whole?Array.from({length:Math.ceil(pages.length/size)},(_,i)=>({name:"Signature "+(i+1),excerpt:"Book pages "+(i*size+1)+"–"+Math.min((i+1)*size,pages.length)+" · "+Math.ceil(Math.min(size,pages.length-i*size)/4)+" folded sheets"})):pages.map((page,i)=>({name:"Page "+(i+1),excerpt:(page.querySelector(".body>h1")?.textContent||page.querySelector(".body")?.textContent||"Blank page").replace(/\s+/g," ").trim().slice(0,100)||"Blank page"}));
         const picker=document.createElement("dialog");
         picker.className="bd-print-picker";
         picker.setAttribute("aria-label","Select pages to print");
         picker.innerHTML='<header><h2>Choose pages to print</h2><button type="button" data-cancel>Cancel</button></header><p>Uncheck pages to skip. This is temporary and does not change your book. Original page numbers and left/right margins are preserved.</p><div class="bd-print-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Clear all</button><button type="button" data-odd>Odd pages</button><button type="button" data-even>Even pages</button></div><form><label>Page ranges (optional)<input type="text" data-range placeholder="1-5, 8, 12-15"></label><button type="submit">Select range</button></form><p role="status" data-count></p><div data-pages></div><footer><button type="button" data-print>Print selected / Save PDF</button></footer>';
+        if(signatureMode){
+            picker.querySelector("h2").textContent=whole?"Choose whole signatures":"Choose book pages for signatures";
+            picker.setAttribute("aria-label",picker.querySelector("h2").textContent);
+            picker.querySelector("header + p").textContent=whole?"Reprint complete original signatures. Page arrangement, numbering and blank padding stay intact.":"Selected book pages will be rearranged into new folded signatures. Original printed page numbers and contents references remain unchanged; binding margins follow the new order. Your saved book is not modified.";
+            picker.querySelector("[data-odd]").textContent=whole?"Odd signatures":"Odd pages";
+            picker.querySelector("[data-even]").textContent=whole?"Even signatures":"Even pages";
+            if(whole)picker.querySelector("form label").firstChild.textContent="Signature ranges (optional)";
+            picker.querySelector("[data-print]").textContent="Print selected signatures / Save PDF";
+        }
         const list=picker.querySelector("[data-pages]"), summary=picker.querySelector("[data-count]"), print=picker.querySelector("[data-print]");
-        const selected=new Set(pages.map((_,i)=>i));
+        const selected=new Set(entries.map((_,i)=>i));
         let printing=false;
-        const inputs=pages.map((page,i)=>{
-            const label=document.createElement("label"), check=document.createElement("input"), copy=document.createElement("span"), heading=page.querySelector(".body>h1"), body=page.querySelector(".body");
+        const inputs=entries.map((entry,i)=>{
+            const label=document.createElement("label"), check=document.createElement("input"), copy=document.createElement("span");
             check.type="checkbox";check.checked=true;
-            const name=document.createElement("strong");name.textContent="Page "+(i+1);
-            const excerpt=document.createElement("small");excerpt.textContent=(heading?.textContent || body?.textContent || "Blank page").replace(/\s+/g," ").trim().slice(0,100)||"Blank page";
+            const name=document.createElement("strong");name.textContent=entry.name;
+            const excerpt=document.createElement("small");excerpt.textContent=entry.excerpt;
             copy.append(name,excerpt);label.append(check,copy);list.append(label);
             check.onchange=()=>{if(check.checked)selected.add(i);else selected.delete(i);update();};
             return check;
         });
-        function update(){summary.textContent=selected.size+" of "+pages.length+" pages selected";print.disabled=!selected.size||printing;}
+        function update(){summary.textContent=selected.size+" of "+entries.length+(whole?" signatures selected":" pages selected");print.disabled=!selected.size||printing;}
         function selectWhere(test){selected.clear();inputs.forEach((check,i)=>{check.checked=test(i);if(check.checked)selected.add(i);});update();}
         picker.querySelector("[data-all]").onclick=()=>selectWhere(()=>true);
         picker.querySelector("[data-none]").onclick=()=>selectWhere(()=>false);
@@ -1029,7 +1040,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         picker.querySelector("form").onsubmit=e=>{
             e.preventDefault();
             const value=picker.querySelector("[data-range]").value.trim(), ranges=value.split(",").map(x=>x.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/));
-            if(!value||ranges.some(m=>!m||Number(m[1])<1||Number(m[2]||m[1])<Number(m[1])||Number(m[2]||m[1])>pages.length)){summary.textContent="Enter valid page numbers from 1 to "+pages.length+".";return;}
+            if(!value||ranges.some(m=>!m||Number(m[1])<1||Number(m[2]||m[1])<Number(m[1])||Number(m[2]||m[1])>entries.length)){summary.textContent="Enter valid numbers from 1 to "+entries.length+".";return;}
             selectWhere(i=>ranges.some(m=>i+1>=Number(m[1])&&i+1<=Number(m[2]||m[1])));
         };
         picker.querySelector("[data-cancel]").onclick=()=>{if(!printing)picker.close();};
@@ -1040,6 +1051,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             printing=true;update();picker.querySelector("[data-cancel]").disabled=true;
             let frame;
             try{
+                if(signatureMode){
+                    await printSignatures(doc,d,whole?{signatureIndices:[...selected]}:{pageIndices:[...selected]});
+                    picker.close();return;
+                }
                 // Print a separate copy: never delete or reflow the live proof.
                 frame=document.createElement("iframe");frame.title="Selected pages print copy";
                 Object.assign(frame.style,{position:"fixed",left:"-100000px",top:"0",width:"1200px",height:"1200px",border:"0"});
@@ -1102,7 +1117,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
-        if (a === "print-selected") { try { await choosePrintPages(); } catch(err) { error.textContent=err.message; } return; }
+        if (["print-selected","signature-pages","signature-batches"].includes(a)) { try { await choosePrintPages(a==="print-selected"?"pages":a); } catch(err) { error.textContent=err.message; } return; }
         if (a === "museum-browser") { openMuseumBrowser(); return; }
         if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
