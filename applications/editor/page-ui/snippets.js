@@ -235,7 +235,7 @@ export function mountSnippetSharing({ button, pageEl, getBook, getManuscriptPage
         share.hidden = true;
         canvas.hidden = true;
         find("quote-link-result").hidden = true;
-        find("quote-privacy-note").textContent = image ? "Up to 30,000 characters. Long excerpts split into numbered cards. Save or share each page." : "Each added selection starts a new page. Anyone with the link can read this saved copy. Draft edits will not change it. Disable the link to stop future access.";
+        find("quote-privacy-note").textContent = image ? "Up to 30,000 characters. Long excerpts split into numbered cards. Save or share each page." : "Each added selection starts a new page. By default, anyone with the link can read this saved copy. Manage access lets you restrict the reader or set an expiration. Draft edits will not change the saved copy.";
         void render();
     }
     function sectionPayload() { return normalizeExcerpt({ title: title.value, author: author.value, excerpt: excerpt.value }); }
@@ -280,23 +280,24 @@ export function mountSnippetSharing({ button, pageEl, getBook, getManuscriptPage
                 const manage=document.createElement("button");manage.type="button";manage.className="quote-button";manage.textContent="Manage access";
                 manage.addEventListener("click",async()=>{
                     const existing=row.querySelector("[data-link-access]");if(existing){existing.remove();return;}
-                    const panel=document.createElement("section");panel.dataset.linkAccess="true";panel.style.cssText="display:grid;gap:10px";
+                    const panel=document.createElement("section");panel.dataset.linkAccess="true";panel.className="quote-link-access";
                     const message=document.createElement("p");message.setAttribute("role","status");message.textContent="Loading access settings…";panel.append(message);row.append(panel);
                     try{
                         const info=await excerptApi.access(item.id);if(!panel.isConnected)return;
                         const expiry=document.createElement("input");expiry.type="datetime-local";
                         if(info.expiresAt){const d=new Date(info.expiresAt);expiry.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-                        const expiryLabel=document.createElement("label");expiryLabel.textContent="Expires (optional, local time)";expiryLabel.append(expiry);
-                        const email=document.createElement("input");email.type="email";email.maxLength=254;email.value=info.invitedEmail||"";
-                        const emailLabel=document.createElement("label");emailLabel.textContent="Require verified recipient email (optional)";emailLabel.append(email);
+                        const expiryLabel=document.createElement("label");expiryLabel.textContent="Link expiration (optional)";expiryLabel.append(expiry);
+                        const email=document.createElement("input");email.type="email";email.maxLength=254;email.placeholder="Reader’s email address";email.autocomplete="off";email.value=info.invitedEmail||"";
+                        const emailLabel=document.createElement("label");emailLabel.textContent="Restrict access to a specific reader (optional)";emailLabel.append(email);
+                        const explanation=document.createElement("p");explanation.textContent="Leave blank to allow anyone with the link. Enter your reader’s Alysum account email to restrict access to that person. You do not need to enter your own email.";
                         const save=document.createElement("button");save.type="button";save.className="quote-button";save.textContent="Save access settings";
                         save.addEventListener("click",async()=>{if(!email.reportValidity())return;save.disabled=true;try{await excerptApi.setAccess(item.id,expiry.value?new Date(expiry.value).toISOString():null,email.value);message.textContent="Access settings saved.";}catch(e){message.textContent=e.message;}finally{save.disabled=false;}});
                         const rotate=document.createElement("button");rotate.type="button";rotate.className="quote-button";rotate.textContent="Replace link";
                         rotate.addEventListener("click",async()=>{if(!confirm("Invalidate the old link and generate a new one?"))return;rotate.disabled=true;try{const url=await excerptApi.rotate(item.id);find("quote-reading-url").value=url;find("quote-open-link").href=url;find("quote-link-result").hidden=false;status.textContent="Old link invalidated. Copy the new link.";await loadLinks();}catch(e){message.textContent=e.message;}finally{rotate.disabled=false;}});
-                        const hint=document.createElement("p");hint.textContent="Leave email blank for anyone with the link. To revoke a recipient, disable the link or change the invited email; replace the link to invalidate previous copies.";
+                        const hint=document.createElement("p");hint.textContent="To stop future access, disable the link or change the invited email. Replace the link to invalidate previous copies.";
                         const history=document.createElement("details");const heading=document.createElement("summary");heading.textContent="Recent openings (up to 200)";history.append(heading);
                         for(const event of info.events||[]){const entry=document.createElement("p");entry.textContent=new Date(event.accessed_at).toLocaleString()+" · "+(event.signed_in?"Signed-in reader":"Guest");history.append(entry);}
-                        panel.append(expiryLabel,emailLabel,save,rotate,hint,history);message.textContent="";
+                        panel.append(expiryLabel,emailLabel,explanation,save,rotate,hint,history);message.textContent="";
                     }catch(e){message.textContent=e.message;}
                 });row.append(manage);
                 mountExcerptUpdate(row, { item, excerptApi, getManuscriptPages, showError, onSaved: async () => {
