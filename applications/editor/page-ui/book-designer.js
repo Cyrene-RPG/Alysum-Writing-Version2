@@ -309,7 +309,7 @@ function panel(name, d, chapters, report) {
             upload("layer", "Add image layer — drop here or browse"), endSection,
         ].join("");
     }
-    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
+    return `<h3>Print check</h3><div data-report>${report}</div>${button("print", "Print interior / Save PDF", true)}${button("print-selected", "Choose pages to print")}<p>Choose individual proof pages for this print job only. Original page numbers and margins are retained.</p>${button("wrap", "Print cover / Save PDF")}<p>In the print dialog, use 100% scale, enable background graphics and disable browser headers and footers. Confirm the paper size matches the proof.</p><h3>Home bookbinding signatures</h3>${select("signaturePages","Pages per signature",["4","8","12","16","20","24","32"])}${select("sheet","Paper sheet",["Letter","A4","Legal","Tabloid","A3"])}${button("signatures","Print folded signatures / Save PDF")}<p>Print landscape, actual size, duplex short-edge. Pages are imposed in pairs with blank padding. Do not upload signatures to a publishing service.</p><h3>Digital editions</h3>${button("epub", "Download EPUB")}${button("docx", "Download Word document")}<p>EPUB reflows to the reader’s screen. Word uses editable paragraphs and chapter headings.</p>`;
 }
 
 async function prepareImages(chapters) {
@@ -997,6 +997,86 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         recovery.querySelector("[data-cancel]").onclick=()=>recovery.close();
         recovery.addEventListener("close",()=>recovery.remove(),{once:true});
     }
+
+    async function choosePrintPages(){
+        view="interior";render(true);
+        if(blocked)throw new Error("Resolve the interior layout or missing-image issues before printing.");
+        const doc=interior.contentDocument;
+        const pages=[...doc.body.querySelectorAll(":scope > .page")];
+        if(!pages.length)throw new Error("No pages available to print.");
+        const picker=document.createElement("dialog");
+        picker.className="bd-print-picker";
+        picker.setAttribute("aria-label","Select pages to print");
+        picker.innerHTML='<header><h2>Choose pages to print</h2><button type="button" data-cancel>Cancel</button></header><p>Uncheck pages to skip. This is temporary and does not change your book. Original page numbers and left/right margins are preserved.</p><div class="bd-print-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Clear all</button><button type="button" data-odd>Odd pages</button><button type="button" data-even>Even pages</button></div><form><label>Page ranges (optional)<input type="text" data-range placeholder="1-5, 8, 12-15"></label><button type="submit">Select range</button></form><p role="status" data-count></p><div data-pages></div><footer><button type="button" data-print>Print selected / Save PDF</button></footer>';
+        const list=picker.querySelector("[data-pages]"), summary=picker.querySelector("[data-count]"), print=picker.querySelector("[data-print]");
+        const selected=new Set(pages.map((_,i)=>i));
+        let printing=false;
+        const inputs=pages.map((page,i)=>{
+            const label=document.createElement("label"), check=document.createElement("input"), copy=document.createElement("span"), heading=page.querySelector(".body>h1"), body=page.querySelector(".body");
+            check.type="checkbox";check.checked=true;
+            const name=document.createElement("strong");name.textContent="Page "+(i+1);
+            const excerpt=document.createElement("small");excerpt.textContent=(heading?.textContent || body?.textContent || "Blank page").replace(/\s+/g," ").trim().slice(0,100)||"Blank page";
+            copy.append(name,excerpt);label.append(check,copy);list.append(label);
+            check.onchange=()=>{if(check.checked)selected.add(i);else selected.delete(i);update();};
+            return check;
+        });
+        function update(){summary.textContent=selected.size+" of "+pages.length+" pages selected";print.disabled=!selected.size||printing;}
+        function selectWhere(test){selected.clear();inputs.forEach((check,i)=>{check.checked=test(i);if(check.checked)selected.add(i);});update();}
+        picker.querySelector("[data-all]").onclick=()=>selectWhere(()=>true);
+        picker.querySelector("[data-none]").onclick=()=>selectWhere(()=>false);
+        picker.querySelector("[data-odd]").onclick=()=>selectWhere(i=>i%2===0);
+        picker.querySelector("[data-even]").onclick=()=>selectWhere(i=>i%2===1);
+        picker.querySelector("form").onsubmit=e=>{
+            e.preventDefault();
+            const value=picker.querySelector("[data-range]").value.trim(), ranges=value.split(",").map(x=>x.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/));
+            if(!value||ranges.some(m=>!m||Number(m[1])<1||Number(m[2]||m[1])<Number(m[1])||Number(m[2]||m[1])>pages.length)){summary.textContent="Enter valid page numbers from 1 to "+pages.length+".";return;}
+            selectWhere(i=>ranges.some(m=>i+1>=Number(m[1])&&i+1<=Number(m[2]||m[1])));
+        };
+        picker.querySelector("[data-cancel]").onclick=()=>{if(!printing)picker.close();};
+        picker.addEventListener("cancel",e=>{if(printing)e.preventDefault();});
+        picker.addEventListener("close",()=>picker.remove(),{once:true});
+        print.onclick=async()=>{
+            if(printing||!selected.size)return;
+            printing=true;update();picker.querySelector("[data-cancel]").disabled=true;
+            let frame;
+            try{
+                // Print a separate copy: never delete or reflow the live proof.
+                frame=document.createElement("iframe");frame.title="Selected pages print copy";
+                Object.assign(frame.style,{position:"fixed",left:"-100000px",top:"0",width:"1200px",height:"1200px",border:"0"});
+                document.body.append(frame);
+                const target=frame.contentDocument;
+                target.title=doc.title+" — selected pages";
+                const style=target.createElement("style");
+                style.textContent=interiorStyles(d)+"\n@media print{.page:last-child{break-after:auto}}";
+                target.head.append(style);
+                if(doc.documentElement.lang)target.documentElement.lang=doc.documentElement.lang;
+                for(const [i,page] of pages.entries()){
+                    if(!selected.has(i))continue;
+                    const clone=target.importNode(page,true);
+                    // Preserve original physical page parity even after skipped pages.
+                    clone.style.paddingLeft=(i%2?d.outside:d.inside)+"in";
+                    clone.style.paddingRight=(i%2?d.inside:d.outside)+"in";
+                    for(const [key,cls] of [["runningAlign","running"],["folioAlign","folio"]]){
+                        const align=d[key],el=clone.querySelector("."+cls);
+                        if(!el||!["left","right","inside","outside"].includes(align))continue;
+                        el.style.left=(i%2?d.outside:d.inside)+"in";el.style.right=(i%2?d.inside:d.outside)+"in";
+                        el.style.textAlign=align==="outside"?(i%2?"left":"right"):align==="inside"?(i%2?"right":"left"):align;
+                    }
+                    target.body.append(clone);
+                }
+                await target.fonts.ready;
+                await Promise.all([...target.images].map(img=>img.decode()));
+                const win=frame.contentWindow;
+                win.addEventListener("afterprint",()=>frame?.remove(),{once:true});
+                win.focus();win.print();
+                picker.close();
+                // Fallback cleanup for browsers that do not dispatch afterprint.
+                setTimeout(()=>frame?.remove(),600000);
+            }catch(err){frame?.remove();summary.textContent=err.message||"Could not print selected pages.";}
+            finally{printing=false;print.disabled=!selected.size;picker.querySelector("[data-cancel]").disabled=false;}
+        };
+        document.body.append(picker);picker.showModal();update();
+    }
     async function close() {
         if (busy) return;
         if (
@@ -1022,6 +1102,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
+        if (a === "print-selected") { try { await choosePrintPages(); } catch(err) { error.textContent=err.message; } return; }
         if (a === "museum-browser") { openMuseumBrowser(); return; }
         if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
