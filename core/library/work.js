@@ -1,10 +1,11 @@
+import { isDesktopLocalHost } from "../desktop/app.js";
 import {readPurchasePassBook} from '../purchase-access/reading.js';
 import { authorAccessRequest } from "../publishing/author-access-client.js";
 import { normalizePurchaseUrl } from "../publishing/publish-meta.js";
 /**
  * Full published work for the book reader (listing + ordered chapter text).
  */
-import { fetchLibraryCatalog, normalizePublishedBookPreview } from "./author-profile.js?v=6";
+import { normalizePublishedBookPreview } from "./author-profile.js?v=6";
 import { readLocalLibraryListings } from "../publishing/post-work.js";
 import { chapterMeetsPublishLength, publishWordCount } from "../publishing/chapter-length.js";
 import { countWordsInHtml } from "../writing-engine/word-count.js";
@@ -39,7 +40,8 @@ export function chaptersFromListingData(data) {
         seen.add(id);
         ordered.push(chapter);
     }
-    const list = ordered.length ? ordered : raw;
+    const explicit = Array.isArray(src.publishedChapterIds) || Array.isArray(src.published_chapter_ids);
+    const list = explicit || ordered.length ? ordered : raw;
     return list
         .filter(ch=>src.editionFormat==='epub' ? (publishWordCount(ch)||countWordsInHtml(ch.content||''))>0 : chapterMeetsPublishLength(ch))
         .map((chapter, index) => normalizeChapter(chapter, index));
@@ -55,55 +57,26 @@ export function normalizePublishedWork(row) {
     };
 }
 
-/**
- * Prefer a listing that still has chapter text (local or public.library).
- * Catalog previews may omit chapter bodies.
- */
-export async function fetchPublishedWork(supabase, id) {
-    const want = String(id || "").trim();
-    if (!want) return null;
-
-    let localWork = null;
-    const local = readLocalLibraryListings().find((row) => String(row.id) === want);
-    if (local) localWork = normalizePublishedWork(local);
-
-    let remoteWork = null;
-    if (supabase) {
-        try {
-            const { data, error } = await supabase.from("library").select("*").eq("id", want).maybeSingle();
-            if (!error && data) remoteWork = normalizePublishedWork(data);
-        } catch {
-            /* RLS or network — try get_published_book */
-        }
-        if (!remoteWork?.chapters?.length) {
-            // Logged-out visitors cannot read public.library, so they get one published book
-            // (with released chapters only) from supabase-library-public-reading.sql.
-            try {
-                const { data, error } = await supabase
-                    .rpc("get_published_book", { p_book_id: want })
-                    .maybeSingle();
-                if (!error && data) remoteWork = normalizePublishedWork(data);
-            } catch {
-                /* function not installed yet — try catalog */
-            }
-        }
-        if (!remoteWork?.chapters?.length) {
-            try {
-                const catalog = await fetchLibraryCatalog(supabase);
-                const preview = (catalog || []).find((book) => book.id === want);
-                if (preview) {
-                    const chapters = Array.isArray(preview.chapters)
-                        ? preview.chapters.map((chapter, index) => normalizeChapter(chapter, index))
-                        : [];
-                    remoteWork = { ...preview, chapters };
-                }
-            } catch {
-                /* catalog optional */
-            }
-        }
+/** Public content must travel through the same-origin, rate-limited gateway. */
+export async function fetchGatewayRow(id,fetcher=fetch){
+    const response=await fetcher('/api/book-content?book='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(25000)});
+    if(response.status===404)return null;
+    if(!response.ok)throw Error(response.status===429?'Too many reading requests. Try again in a minute.':'Reading temporarily unavailable. Please retry.');
+    const result=await response.json();
+    if(String(result?.book?.id||'')!==id)throw Error('Invalid reading response.');
+    return result.book;
+}
+export async function fetchPublishedWork(supabase,id){
+    const want=String(id||'').trim();
+    if(!want)return null;
+    // Device-only mode retains local publication behavior. Cloud readers must not
+    // fall back to stale local copies after a book is withdrawn or restricted.
+    if(!supabase||isDesktopLocalHost()){
+        const local=readLocalLibraryListings().find(row=>String(row.id)===want);
+        return local?normalizePublishedWork(local):null;
     }
-
-    const work = remoteWork?.chapters?.length ? remoteWork : localWork?.chapters?.length ? localWork : remoteWork || localWork;
+    const row=await fetchGatewayRow(want);
+    const work=row?normalizePublishedWork(row):null;
     if (work?.chapters?.some(ch => ch.locked) && supabase) {
         try {
             const access = await authorAccessRequest(supabase,'read',{query:{book:want}});
