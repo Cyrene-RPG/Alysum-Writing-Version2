@@ -1,0 +1,41 @@
+/* Studio shelves only; other app layouts and book-card artwork are unchanged. */
+#studioShell .studio-shelf-wrap,
+#studioShell .studio-shared,
+#studioShell .studio-group { min-width:0; max-width:100%; box-sizing:border-box; }
+#studioShell .studio-list,
+#studioShell .studio-shared-list,
+#studioShell.layout-stack .studio-list,
+#studioShell.layout-stack .studio-shared-list {
+    display:grid !important;
+    grid-auto-flow:column !important;
+    grid-template-rows:minmax(0,auto) !important;
+    grid-template-columns:none !important;
+    grid-auto-columns:190px !important;
+    gap:20px !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    scroll-snap-type:x proximity;
+    padding:10px 12px 20px !important;
+}
+#studioShell .studio-list::-webkit-scrollbar,
+#studioShell .studio-shared-list::-webkit-scrollbar { display:none; }
+#studioShell .studio-list > .studio-book,
+#studioShell .studio-shared-list > .studio-book { width:100% !important; max-width:100% !important; min-width:0 !important; box-sizing:border-box; scroll-snap-align:start !important; }
+#studioShell .studio-dots:not([hidden]) { display:block !important; }
+#studioShell .studio-dots[hidden] { display:none !important; }
+#studioShell .studio-create-actions .studio-new-card { aspect-ratio:auto !important; }
+#studioShell .studio-shelf-empty,
+#studioShell .studio-shared-list > p { grid-column:1 / -1; grid-row:1; min-width:0; }
+@media(max-width:800px){
+    #studioShell .studio-list,
+    #studioShell .studio-shared-list,
+    #studioShell.layout-stack .studio-list,
+    #studioShell.layout-stack .studio-shared-list { grid-auto-columns:clamp(140px,42vw,190px) !important; gap:12px !important; padding:6px 0 12px !important; }
+    #studioShell .studio-shared-list { padding-inline:12px !important; }
+}
