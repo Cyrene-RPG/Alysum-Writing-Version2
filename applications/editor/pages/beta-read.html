@@ -188,11 +188,11 @@ async function renderReader(){
  app.append(header,layout);
  await show();
 }
-async function askAccount(next) {
+async function askAccount(next,requiresAccount=false) {
  const {data:{session}}=await supabase.auth.getSession();
  if(session?.user){await next();return;}
  const panel=document.createElement("section");panel.className="beta-read-gate beta-account-gate";
- panel.append(node("h1","Welcome to Beta Reading"),node("p","Would you like to sign in to your Alysum account? Your comments will show your username instead of Guest. You can also continue without an account."));
+ panel.append(node("h1","Welcome to Beta Reading"),node("p",requiresAccount?"Sign in with the verified email invited by the author.":"Would you like to sign in to your Alysum account? Your comments will show your username instead of Guest. You can also continue without an account."));
  const signIn=node("button","Yes, sign in");signIn.type="button";
  const guest=node("button","No, continue as guest");guest.type="button";
  const form=document.createElement("form");form.hidden=true;form.className="beta-account-form";
@@ -215,7 +215,7 @@ async function askAccount(next) {
   const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});
   if(error)status.textContent=error.message;
  });
- const actions=document.createElement("div");actions.className="beta-account-actions";actions.append(signIn,guest);
+ const actions=document.createElement("div");actions.className="beta-account-actions";actions.append(signIn);if(!requiresAccount)actions.append(guest);
  panel.append(actions,form);app.replaceChildren(panel);
 }
 async function start(){
@@ -223,7 +223,7 @@ async function start(){
  try{
   const meta=await call("preview");
   if(meta.status!=="active"){error("This beta read is closed.");return;}
-  await askAccount(()=>mountBetaReadGate({host:app,betaReadId:meta.id,authorUsername:meta.authorUsername,onAccept:()=>void renderReader().catch(e=>error(e.message))}));
+  await askAccount(()=>mountBetaReadGate({host:app,betaReadId:meta.id,authorUsername:meta.authorUsername,onAccept:()=>void renderReader().catch(e=>error(e.message))}),meta.requiresAccount);
  }catch(e){error(e.message);}
 }
 void start();
