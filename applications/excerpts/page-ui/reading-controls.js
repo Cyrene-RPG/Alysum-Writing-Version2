@@ -22,7 +22,7 @@
     }
     previous?.addEventListener('click', () => showPage(index - 1));
     next?.addEventListener('click', () => showPage(index + 1));
-    document.getElementById('section-notice-continue')?.addEventListener('click', () => {
+    document.addEventListener('alysum:excerpt-ready', () => {
         const notice = document.getElementById('section-copyright-notice');
         const article = content();
         if (!notice || notice.hidden || !article) return;
