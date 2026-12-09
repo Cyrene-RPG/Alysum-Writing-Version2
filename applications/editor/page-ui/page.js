@@ -1,5 +1,5 @@
 import { mountEditorDailyGoal } from "./daily-goal.js";
-import { mountWritingCompanion } from "./writing-companion.js?v=12";
+import { mountWritingCompanion } from "./writing-companion.js?v=13";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
 import { mountEditorSound } from "./sound.js?v=2";
 import { mountWriterBackground } from "./writer-background.js";
@@ -524,7 +524,7 @@ async function boot() {
         const button = event.currentTarget;
         button.disabled = true;
         try {
-            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=maincover31");
+            const { openBookDesigner } = await import("/applications/editor/page-ui/book-designer.js?v=maincover32");
             const sections = selectedKind() === "chapter"
                 ? setChapterContent(book.sections, selectedId, editor.getHtml())
                 : book.sections;
