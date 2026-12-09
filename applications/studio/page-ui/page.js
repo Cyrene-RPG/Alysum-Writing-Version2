@@ -1,6 +1,6 @@
 import { splitStudioBooks, loadSharedCreators } from "/core/collaboration/studio-books.js";
 import { createBookEditorsApi } from "/core/collaboration/book-editors-client.js";
-import { sharedBooksSection, renderSharedBooks } from "./shared-books.js?v=2";
+import { sharedBooksSection, renderSharedBooks } from "./shared-books.js?v=3";
 import { mountStudioBetaReads } from "./beta-reads-section.js?v=2";
 import { mountStudioBookReminders } from "./book-reminders.js";
 import { createNotificationService } from "/core/notifications/service.js";
@@ -566,10 +566,11 @@ async function boot() {
         paintTotals();
     });
     let bookLoadTurn=0;
+    let localBookChanges=0;
     async function refreshBooks(){
-        const turn=++bookLoadTurn;
+        const turn=++bookLoadTurn, changes=localBookChanges;
         const next=await api.listBooks();
-        if(turn!==bookLoadTurn)return;
+        if(turn!==bookLoadTurn||changes!==localBookChanges)return;
         books=next;
         paintShelf();
         if(session.mode!=="cloud"||!isProbablyOnline())return;
@@ -601,7 +602,7 @@ async function boot() {
     const bookMenu = bindBookMenu({
         onReminders: book => reminders?.open(book),
         getBooks: () => books,
-        setBooks(next) { books = next; },
+        setBooks(next) { localBookChanges++; books = next; },
         paintShelf,
         api,
         supabase,
