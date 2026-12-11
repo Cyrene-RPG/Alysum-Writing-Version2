@@ -20,17 +20,24 @@ function makeStrike(context, carriage) {
     return buffer;
 }
 
-export function mountTypewriterSound(editor, dialog) {
+export function mountTypewriterSound(editor) {
     const root = editor.ownerDocument;
     const Audio = root.defaultView.AudioContext || root.defaultView.webkitAudioContext;
-    if (!Audio) return;
+    const companion = root.getElementById('writing-companion');
+    if (!Audio || !companion) return;
 
-    const label = root.createElement('label');
-    const toggle = root.createElement('input');
-    toggle.type = 'checkbox';
-    try { toggle.checked = root.defaultView.localStorage.getItem(preferenceKey) === 'on'; } catch { /* Session only. */ }
-    label.append(toggle, 'Typewriter sounds');
-    dialog.querySelector('[data-pref="enabled"]').closest('label').after(label);
+    const toggle = root.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'quote-button';
+    toggle.setAttribute('aria-label', 'Typewriter sounds');
+    let enabled = false;
+    try { enabled = root.defaultView.localStorage.getItem(preferenceKey) === 'on'; } catch { /* Session only. */ }
+    function paint() {
+        toggle.setAttribute('aria-pressed', String(enabled));
+        toggle.textContent = enabled ? 'Typewriter sounds · On' : 'Typewriter sounds · Off';
+    }
+    paint();
+    companion.after(toggle);
 
     let context;
     let strike;
@@ -56,13 +63,15 @@ export function mountTypewriterSound(editor, dialog) {
             stop();
         }
     }
-    toggle.addEventListener('change', () => {
-        try { root.defaultView.localStorage.setItem(preferenceKey, toggle.checked ? 'on' : 'off'); } catch { /* Session only. */ }
-        if (toggle.checked) play(false, 1);
+    toggle.addEventListener('click', () => {
+        enabled = !enabled;
+        paint();
+        try { root.defaultView.localStorage.setItem(preferenceKey, enabled ? 'on' : 'off'); } catch { /* Session only. */ }
+        if (enabled) play(false, 1);
         else stop();
     });
     function onTyping(event) {
-        if (!toggle.checked || event.isComposing || event.defaultPrevented) return;
+        if (!enabled || event.isComposing || event.defaultPrevented) return;
         switch (event.inputType) {
             case 'insertText':
                 play(false, event.data === ' ' ? 0.68 : 0.95 + Math.random() * 0.1);

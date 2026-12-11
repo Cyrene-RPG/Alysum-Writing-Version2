@@ -1,6 +1,7 @@
 import { mountEditorDailyGoal } from "./daily-goal.js";
 import { mountCustomDictionaries } from "./custom-dictionaries.js?v=1";
-import { mountWritingCompanion } from "./writing-companion.js?v=14";
+import { mountTypewriterSound } from "./typewriter-sound.js?v=3";
+import { mountWritingCompanion } from "./writing-companion.js?v=15";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
 import { mountEditorSound } from "./sound.js?v=4";
 import { mountWriterBackground } from "./writer-background.js";
@@ -484,6 +485,7 @@ async function boot() {
     });
 
     mountCustomDictionaries({pageEl,userId:session.user?.id,bookId});
+    mountTypewriterSound(pageEl);
     mountWritingCompanion({ pageEl, userId: session.user?.id, onRemoval: () => applyChapterContent(editor.getHtml(), { inputType: 'deleteContentBackward', companionEdit: true }) });
     const typewriterExit = document.getElementById("typewriterExit");
     const typewriter = mountTypewriter({ pageEl, editor, typewriterExit, focusMode: document.getElementById("focusMode") });

@@ -32,6 +32,7 @@ html.is-typewriter .writer-editor-actions{display:none!important}
 <div class="writer-page" id="pageEditor" contenteditable="true">Draft</div>
 </div>
 <script type="module">
+import {mountTypewriterSound} from '/js/editor/typewriter-sound.js';
 import {mountWritingCompanion} from '/js/editor/writing-companion.js';
 import {mountEditorSound} from '/js/editor/sound.js';
 import {mountKeyboardViewport} from '/js/editor/page/keyboard-viewport.js';
@@ -40,6 +41,7 @@ window.keyboard = mountKeyboardViewport({
   pageEl: document.getElementById('pageEditor'),
   isPhone: () => matchMedia('(max-width: 720px)').matches,
 });
+mountTypewriterSound(document.getElementById('pageEditor'));
 mountWritingCompanion({pageEl: document.getElementById('pageEditor')});
 window.ready = true;
 </script></body></html>`;
@@ -126,10 +128,11 @@ try {
         assert.equal(await page.locator('#editorSound').isVisible(), true);
         assert.equal(await page.getByRole('button', { name: 'Rain' }).count(), 0);
         const companion = page.locator('#writing-companion');
-        await companion.click();
-        const toggle = page.getByRole('dialog').getByRole('checkbox', { name: 'Typewriter sounds' });
-        assert.equal(await toggle.isChecked(), false);
-        await toggle.check();
+        const toggle = page.getByRole('button', { name: 'Typewriter sounds' });
+        assert.equal(await toggle.evaluate(node => node.previousElementSibling.id), 'writing-companion');
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+        await toggle.click();
+        assert.match(await toggle.innerText(), /On$/);
         await page.reload();
         await page.waitForFunction(() => window.ready);
         const draft = page.locator('#pageEditor');
@@ -142,16 +145,16 @@ try {
         assert.match(await draft.innerText(), /Drafta/);
         await companion.click();
         await page.locator('[data-pref="enabled"]').uncheck();
-        await toggle.uncheck();
+        assert.equal(await page.getByRole('dialog').getByText('Typewriter sounds').count(), 0);
         await page.getByRole('button', { name: 'Done' }).click();
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await toggle.click();
         await draft.focus();
         await page.keyboard.type('b');
         assert.equal(await page.evaluate(() => window.strikes.length), 4);
         await page.reload();
         await page.waitForFunction(() => window.ready);
-        await companion.click();
-        assert.equal(await toggle.isChecked(), false);
-        await page.getByRole('button', { name: 'Done' }).click();
+        assert.match(await toggle.innerText(), /Off$/);
         await page.locator('#editorSound').click();
         assert.equal(await page.locator('#editorSoundPanel input[type=checkbox]').count(), 0);
         await page.locator('#editorSoundSong').fill('javascript:alert(1)');
