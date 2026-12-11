@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en">
 <head>
+    <meta charset="UTF-8">
     <script type="importmap">
     {
       "imports": {
@@ -18,8 +19,31 @@
     }
     </script>
     <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=8" />
-    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/index.css" />
-    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes-dim/index.css" />
+    <link rel="modulepreload" href="/js/studio/page.js?v=14069" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/classic.css" />
+    <link rel="stylesheet" id="studioAccent" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/dark-readable.css" />
+    <link rel="stylesheet" id="studioDimAccent" />
+    <script>
+        // Keep the selected palette in cascade order, including cross-tab changes.
+        (() => {
+            const root = document.documentElement;
+            function applyPalette(theme, flat) {
+                const name = /^[a-z0-9-]+$/.test(theme || "") ? theme : "classic";
+                const accent = document.getElementById("studioAccent");
+                const dim = document.getElementById("studioDimAccent");
+                if (name === "classic") accent.removeAttribute("href");
+                else accent.href = "/site-appearance/css-styles/gradient-themes/" + name + ".css";
+                if (flat) dim.href = "/site-appearance/css-styles/gradient-themes-dim/" + name + ".css";
+                else dim.removeAttribute("href");
+            }
+            try {
+                applyPalette(localStorage.getItem("alysum-gradient-theme"), localStorage.getItem("alysum-gradient-style") === "flat");
+            } catch { /* Default palette */ }
+            new MutationObserver(() => applyPalette(root.dataset.gradientTheme, root.dataset.flatTheme === "1"))
+                .observe(root, { attributes: true, attributeFilter: ["data-gradient-theme", "data-flat-theme"] });
+        })();
+    </script>
     <link rel="stylesheet" href="/site-appearance/css-styles/typography.css?v=10" />
     <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css?v=12" />
     <script src="/site-appearance/js-runtime/body-background-presets-data.js?v=3"></script>
@@ -27,7 +51,6 @@
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow">
     <title>Studio — Alysum</title>
@@ -227,7 +250,7 @@
         </div>
     </div>
     <script src="/js/pwa-register.js?v=6" defer></script>
-    <script type="module" src="/js/studio/page.js?v=14068"></script>
+    <script type="module" src="/js/studio/page.js?v=14069"></script>
     <script type="module">
         import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
         mountCommunityBanner();

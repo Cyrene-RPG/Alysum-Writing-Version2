@@ -28,6 +28,10 @@ try{
  for(const width of [320,390,1280]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  let downloads = 0;
+  page.on('request', request => {
+    if (request.url() === 'https://covers.example.test/first.png') downloads++;
+  });
   await page.route('https://covers.example.test/first.png', route => route.fulfill({
     contentType:'image/svg+xml', headers:{'Access-Control-Allow-Origin':'*'},
     body:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180"></svg>'
@@ -36,7 +40,18 @@ try{
   const firstCover=page.locator('#bookList .studio-book-art');
   assert.equal(await firstCover.getAttribute('loading'),'eager');
   assert.equal(await firstCover.getAttribute('fetchpriority'),'high');
-  await firstCover.evaluate(image=>image.decode());
+  await page.waitForFunction(() => document.querySelector('#bookList img')?.naturalWidth > 0);
+  await page.waitForFunction(async () => Boolean(await caches.match('https://covers.example.test/first.png')));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#bookList img')?.naturalWidth > 0);
+  assert.equal(downloads, 1, 'a returning writer sees the saved cover without another download');
+  await page.evaluate(() => {
+    document.documentElement.dataset.gradientTheme = 'rose';
+    document.documentElement.dataset.flatTheme = '1';
+  });
+  await page.waitForFunction(() => document.querySelector('#studioDimAccent').sheet?.href.endsWith('/rose.css'));
+  assert.equal(await page.locator('#studioAccent').getAttribute('href'), '/site-appearance/css-styles/gradient-themes/rose.css');
+  await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
   const shared=page.getByRole('region',{name:'Shared with you'});
   assert.equal(await page.locator('#bookList .studio-book').count(),1,'owned shelf excludes invited manuscripts');
   assert.match(await page.locator('#bookList').textContent(),/My own manuscript/);assert.equal(await page.locator('#shelfCount').textContent(),'1 book');

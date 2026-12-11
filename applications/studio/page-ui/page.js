@@ -27,7 +27,7 @@ import {
     loadDraftCover,
     safeCoverUrl,
     rememberCover,
-} from "@alysum/publishing/cover-upload.js?v=4";
+} from "@alysum/publishing/cover-upload.js?v=5";
 import { markBooksWithLiveListings } from "@alysum/publishing/post-work.js?v=8";
 
 function escapeHtml(str) {
@@ -97,9 +97,8 @@ function watchStatPeriods(onPeriodChange) {
     });
 }
 
-function renderStats(mount, books, profile, userId) {
+function renderStats(mount, books, s) {
     const totalWords = books.reduce((total, book) => total + bookWordCount(book), 0);
-    const s = getWritingStats(profile || {}, { userId });
     const stats = [
         { value: totalWords, label: "Total words", period: "day" },
         { value: s.wordsThisMonth, label: "This month", period: "month" },
@@ -113,8 +112,7 @@ function renderStats(mount, books, profile, userId) {
         </a>`).join("");
 }
 
-function renderGoal(goalMount, labelMount, fillMount, profile, userId) {
-    const s = getWritingStats(profile || {}, { userId });
+function renderGoal(goalMount, labelMount, fillMount, s) {
     const titleEl = document.getElementById("studioGoalTitle");
     const streakEl = document.getElementById("studioGoalStreak");
     const notchesEl = document.getElementById("studioGoalNotches");
@@ -212,7 +210,8 @@ function bookCoverHtml(book, priority = false) {
     const style = cropFrameStyle(meta.coverCrop || meta.cover_crop);
     const attr = style ? ` style="${style}"` : "";
     const loading = priority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-    return `<img class="studio-book-art" src="${escapeHtml(src)}" alt="" ${loading} decoding="async"${attr} />`;
+    const source = src.startsWith("blob:") ? "src" : "data-cover";
+    return `<img class="studio-book-art" ${source}="${escapeHtml(src)}" alt="" ${loading} decoding="async"${attr} />`;
 }
 
 function setShelfHtml(mount, html) {
@@ -221,7 +220,18 @@ function setShelfHtml(mount, html) {
     mount.__studioRenderedHtml=html;
 }
 
-function renderBooks(mount, books, audioBooks = [], scripts = []) {
+function renderOtherProjects(audioBooks, scripts) {
+    const other=document.getElementById("studioOtherProjects");
+    other.hidden=!audioBooks.length&&!scripts.length;
+    setShelfHtml(other.querySelector(".studio-list"),audioBooks.map((book,index) => `
+            <a class="studio-book studio-book-${index % 5}" href="/audiobook-studio?id=${encodeURIComponent(book.id)}" data-audiobook="${escapeHtml(book.id)}">
+                <h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
+                <p class="studio-book-meta">Audiobook · Private draft</p>
+            </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join(""));
+    other.querySelector("[data-group-count]").textContent=(audioBooks.length+scripts.length)+" projects";
+}
+
+function renderBooks(mount, books) {
     const newCard = `<button type="button" class="studio-new-card" id="newBookCard"><span class="studio-plus" aria-hidden="true">+</span><span>New book</span></button>`;
     const importCard = `<button type="button" class="studio-new-card studio-import-card" id="importBookCard"><span class="studio-plus" aria-hidden="true">↥</span><span>Upload book</span></button>`;
     const groups=splitStudioGroups(groupRevisionBooks(sortBooksByLastWorked(books)));
@@ -242,14 +252,6 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
     const actions=document.getElementById("studioCreateActions");
     if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard;
     setShelfHtml(mount,renderGroup(groups.ongoing, true)||'<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>');
-    const other=document.getElementById("studioOtherProjects");
-    other.hidden=!audioBooks.length&&!scripts.length;
-    setShelfHtml(other.querySelector(".studio-list"),audioBooks.map((book,index) => `
-            <a class="studio-book studio-book-${index % 5}" href="/audiobook-studio?id=${encodeURIComponent(book.id)}" data-audiobook="${escapeHtml(book.id)}">
-                <h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
-                <p class="studio-book-meta">Audiobook · Private draft</p>
-            </a>`).join("") + scripts.map((script,index)=>`<a class="studio-book studio-book-${index % 5}" href="/screenplay-studio?id=${encodeURIComponent(script.id)}" data-screenplay="${escapeHtml(script.id)}"><h2 class="studio-book-title">${escapeHtml(script.title||script.document?.title||"Untitled screenplay")}</h2><p class="studio-book-meta">Screenplay · Private draft</p></a>`).join(""));
-    other.querySelector("[data-group-count]").textContent=(audioBooks.length+scripts.length)+" projects";
     for(const [id,items] of [["studioBackBurner",groups.backBurner],["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
         const section=document.getElementById(id);
         section.hidden=id==="studioRecoveryBooks"&&!items.length;
@@ -433,8 +435,9 @@ async function boot() {
     const splitBooks = () => splitStudioBooks(books, session.mode === 'cloud' ? session.user?.id : null);
     function paintBookSections() {
         const { owned, shared } = splitBooks();
-        renderBooks(list, owned, audioBooks, scripts);
+        renderBooks(list, owned);
         renderSharedBooks(sharedSection, sortBooksByLastWorked(shared), { creators, coverHtml: bookCoverHtml, words: bookWordCount });
+        observeCovers();
     }
     async function hydrateCreators() {
         if (session.mode !== 'cloud') return;
@@ -460,53 +463,59 @@ async function boot() {
         status.textContent = audioLoadError;
     }
 
-    // Keep shelf markup stable while populating the offline cache. Only a
-    // failed remote image needs to switch to the cached object URL.
-    shell.addEventListener("error", async (event) => {
-        const image = event.target;
-        if (!(image instanceof HTMLImageElement) || !image.matches(".studio-book-art")) return;
-        const url = image.getAttribute("src");
-        if (!url || !url.startsWith("https://")) return;
-        const cached = await rememberCover(url);
-        if (cached.startsWith("blob:") && image.isConnected && image.getAttribute("src") === url) {
-            image.src = cached;
+    // Resolve visible artwork from the offline cache before starting a download.
+    async function showCover(image) {
+        const url = image.dataset.cover;
+        if (!url || !image.isConnected) return;
+        image.removeAttribute("data-cover");
+        const src = await rememberCover(url);
+        if (!image.isConnected) return;
+        if (src !== url) image.addEventListener("error", () => { image.src = url; }, { once: true });
+        image.src = src || url;
+    }
+    const coverObserver = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            coverObserver.unobserve(entry.target);
+            void showCover(entry.target);
         }
-    }, true);
+    }, { rootMargin: "180px" });
 
-    const coverRequests = new Set();
-    let cacheQueue = Promise.resolve();
-    const draftChecks=new Map();
-    let coverPaintFrame=null;
-    function scheduleCoverPaint(){
-        if(coverPaintFrame!==null)return;
-        coverPaintFrame=requestAnimationFrame(()=>{
-            coverPaintFrame=null;
+    function observeCovers() {
+        coverObserver?.disconnect();
+        for (const image of shell.querySelectorAll("img[data-cover]")) {
+            if (!coverObserver || image.loading === "eager") void showCover(image);
+            else coverObserver.observe(image);
+        }
+    }
+
+    const draftChecks = new Map();
+    let coverPaintFrame = null;
+    function scheduleCoverPaint() {
+        if (coverPaintFrame !== null) return;
+        coverPaintFrame = requestAnimationFrame(() => {
+            coverPaintFrame = null;
             paintBookSections();
             window.__alysumTextInk?.scheduleChromeInk?.();
         });
     }
-    // Let the browser finish visible artwork before warming offline copies.
-    // Keep the serialized fallback for collapsed shelves and hidden revisions.
-    function queueCover(url) {
-        if (!url || coverRequests.has(url)) return;
-        coverRequests.add(url);
-        cacheQueue = cacheQueue.then(() => rememberCover(url)).catch(() => coverRequests.delete(url));
-    }
-    shell.addEventListener("load", event => {
-        const image = event.target;
-        if (image instanceof HTMLImageElement && image.matches(".studio-book-art")) {
-            queueCover(safeCoverUrl(image.getAttribute("src")));
-        }
-    }, true);
     let warmTimer;
+    let cacheQueue = Promise.resolve();
+    const queued = new Set();
     function hydrateCovers() {
+        // Keep offline coverage for unopened shelves after the initial display.
         clearTimeout(warmTimer);
         warmTimer = setTimeout(() => {
-            for (const book of books) queueCover(safeCoverUrl(bookCoverUrl(book)));
+            for (const book of books) {
+                const url = safeCoverUrl(bookCoverUrl(book));
+                if (!url || queued.has(url)) continue;
+                queued.add(url);
+                cacheQueue = cacheQueue.then(() => rememberCover(url)).catch(() => queued.delete(url));
+            }
         }, 5000);
-        for(const book of books){
-            const id=String(book.id||""),url=bookCoverUrl(book);
-            if (url) continue;
+        for (const book of books) {
+            const id = String(book.id || "");
+            if (bookCoverUrl(book)) continue;
             if(!id||draftCoverSrc.has(id)||draftChecks.has(id))continue;
             const task=loadDraftCover(id).then(src=>{
                 if(src){draftCoverSrc.set(id,src);if(books.some(row=>String(row.id)===id&&!bookCoverUrl(row)))scheduleCoverPaint();}
@@ -515,12 +524,17 @@ async function boot() {
         }
     }
 
-    function paintShelf() {
-        paintBookSections();
+    function paintProjects() {
+        renderOtherProjects(audioBooks, scripts);
         const total = splitBooks().owned.length + audioBooks.length + scripts.length;
         document.getElementById("shelfCount").textContent = `${total} book${total === 1 ? "" : "s"}`;
-        paintTotals();
         paintStudioStatus();
+    }
+
+    function paintShelf() {
+        paintBookSections();
+        paintProjects();
+        paintTotals();
         window.__alysumTextInk?.scheduleChromeInk?.();
         void hydrateCovers();
         void hydrateCreators();
@@ -529,8 +543,9 @@ async function boot() {
     loading?.classList.add("hidden");
     shell?.classList.remove("hidden");
     const paintTotals = () => {
-        renderStats(stats, splitBooks().owned, profile, session.user?.id);
-        renderGoal(goal, goalLabel, goalFill, profile, session.user?.id);
+        const writingStats = getWritingStats(profile || {}, { userId: session.user?.id });
+        renderStats(stats, splitBooks().owned, writingStats);
+        renderGoal(goal, goalLabel, goalFill, writingStats);
     };
     paintShelf();
     const refreshShelf = initShelf(list, document.getElementById("studioDots"), document.getElementById("prevBtn"), document.getElementById("nextBtn"));
@@ -656,7 +671,7 @@ async function boot() {
         try {
         try { audioBooks = await audioApi.list(); audioLoadError = ""; }
         catch (error) { audioLoadError = error.message || "Could not load audiobooks."; }
-        paintShelf();
+        paintProjects();
         } finally { audioRefresh=null; }
     }
     async function refreshScripts() {
@@ -664,7 +679,7 @@ async function boot() {
         scriptRefresh=true;
         try {
             try { scripts = await scriptApi.list(); } catch { scripts = scriptApi.cached(); }
-            paintShelf();
+            paintProjects();
         } finally { scriptRefresh=null; }
     }
     void refreshScripts();

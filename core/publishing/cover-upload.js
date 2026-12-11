@@ -133,7 +133,8 @@ async function loadCover(safe) {
                 memory.set(safe, safe);
                 return safe;
             }
-            await cache.put(safe, res.clone());
+            // Let the image decode while the offline copy is written.
+            void cache.put(safe, res.clone()).catch(() => {});
         }
         const blob = await res.blob();
         if (!String(blob.type || "").startsWith("image/")) {
