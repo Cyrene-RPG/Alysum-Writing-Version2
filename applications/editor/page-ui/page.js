@@ -2,7 +2,7 @@ import { mountEditorDailyGoal } from "./daily-goal.js";
 import { mountCustomDictionaries } from "./custom-dictionaries.js?v=1";
 import { mountWritingCompanion } from "./writing-companion.js?v=13";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
-import { mountEditorSound } from "./sound.js?v=2";
+import { mountEditorSound } from "./sound.js?v=3";
 import { mountWriterBackground } from "./writer-background.js";
 import { mountForceSyncButton } from "./force-sync.js";
 import { mountSaveConflict } from "./save-conflict.js";

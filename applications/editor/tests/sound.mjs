@@ -90,6 +90,12 @@ try {
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('request', (request) => requests.push(request.url()));
         await page.addInitScript(() => {
+            window.strikes = [];
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function (...args) {
+                window.strikes.push(this.buffer.duration);
+                return start.apply(this, args);
+            };
             function FakePlayer(el) {
                 this.playVideo = function playVideo() {};
                 this.pauseVideo = function pauseVideo() {};
@@ -116,6 +122,28 @@ try {
         assert.equal(await page.locator('#editorSound').isVisible(), true);
         assert.equal(await page.getByRole('button', { name: 'Rain' }).count(), 0);
         await page.getByRole('button', { name: 'Sound', exact: true }).click();
+        const toggle = page.getByRole('checkbox', { name: 'Typewriter sounds' });
+        assert.equal(await toggle.isChecked(), false);
+        await toggle.check();
+        await page.reload();
+        await page.waitForFunction(() => window.ready);
+        const draft = page.locator('#pageEditor');
+        await draft.focus();
+        await page.keyboard.press('End');
+        await page.keyboard.type('a ');
+        await page.keyboard.press('Backspace');
+        await page.keyboard.press('Enter');
+        assert.deepEqual(await page.evaluate(() => window.strikes.map(duration => duration > 0.2)), [false, false, false, true]);
+        assert.match(await draft.innerText(), /Drafta/);
+        await page.locator('#editorSound').click();
+        await toggle.uncheck();
+        await draft.focus();
+        await page.keyboard.type('b');
+        assert.equal(await page.evaluate(() => window.strikes.length), 4);
+        await page.reload();
+        await page.waitForFunction(() => window.ready);
+        await page.locator('#editorSound').click();
+        assert.equal(await toggle.isChecked(), false);
         await page.locator('#editorSoundSong').fill('javascript:alert(1)');
         await page.locator('#editorSoundSong').evaluate((input) => input.dispatchEvent(new Event('change', { bubbles: true })));
         assert.match(await page.locator('[data-sound-error]').innerText(), /YouTube, Spotify, or Apple Music/);
