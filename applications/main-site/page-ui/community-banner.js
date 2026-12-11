@@ -23,7 +23,7 @@ export function mountCommunityBanner(){
  @media(max-width:600px){.community-banner{grid-template-columns:32px minmax(0,1fr) 32px;gap:8px;padding:12px}.community-banner img{width:30px;height:30px}.community-banner a{grid-column:1/-1;grid-row:2;white-space:normal}.community-banner button{grid-column:3;grid-row:1;align-self:start}}
  `;document.head.append(style);
  banner=document.createElement("aside");banner.className="community-banner";banner.hidden=true;banner.setAttribute("aria-label","Alysum community");
- const img=document.createElement("img");img.src="/discord-logo.png";img.alt="";
+ const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.src="/applications/main-site/assets/discord-banner.png";img.alt="";
  const copy=document.createElement("div");copy.innerHTML="<strong>Join the Alysum community</strong><p>Connect with writers, readers and artists. Stay updated, share your work and join the conversation.</p>";
  const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Dismiss Discord banner for this month");close.title="Dismiss for this month";
  close.addEventListener("click",async()=>{const value=month();try{localStorage.setItem(key(),value);}catch{}banner.hidden=true;if(user){const id=user.id;try{const {data,error}=await supabase.auth.updateUser({data:{[field]:value}});if(!error&&user?.id===id)user=data.user;}catch{}}});

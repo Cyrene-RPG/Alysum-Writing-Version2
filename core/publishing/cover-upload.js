@@ -107,10 +107,19 @@ export function peekCoverSrc(url) {
     return memory.get(safe) || safe;
 }
 
+const pendingCovers = new Map();
+
 export async function rememberCover(url) {
     const safe = safeCoverUrl(url);
     if (!safe) return "";
     if (memory.has(safe)) return memory.get(safe);
+    if (!pendingCovers.has(safe)) {
+        pendingCovers.set(safe, loadCover(safe).finally(() => pendingCovers.delete(safe)));
+    }
+    return pendingCovers.get(safe);
+}
+
+async function loadCover(safe) {
     try {
         if (typeof caches === "undefined") {
             memory.set(safe, safe);

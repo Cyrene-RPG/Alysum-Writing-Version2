@@ -25,8 +25,8 @@ import { isProbablyOnline, onReconnect } from "@alysum/synchronization-engine/ne
 import {
     cropFrameStyle,
     loadDraftCover,
-    peekCoverSrc,
-    rememberCovers,
+    safeCoverUrl,
+    rememberCover,
 } from "@alysum/publishing/cover-upload.js?v=4";
 import { markBooksWithLiveListings } from "@alysum/publishing/post-work.js?v=8";
 
@@ -202,7 +202,7 @@ function bookCoverUrl(book) {
 }
 
 function bookCoverSrc(book) {
-    return peekCoverSrc(bookCoverUrl(book)) || draftCoverSrc.get(String(book?.id || "")) || "";
+    return safeCoverUrl(bookCoverUrl(book)) || draftCoverSrc.get(String(book?.id || "")) || "";
 }
 
 function bookCoverHtml(book) {
@@ -459,7 +459,21 @@ async function boot() {
         status.textContent = audioLoadError;
     }
 
-    const coverRequests=new Map();
+    // Keep shelf markup stable while populating the offline cache. Only a
+    // failed remote image needs to switch to the cached object URL.
+    shell.addEventListener("error", async (event) => {
+        const image = event.target;
+        if (!(image instanceof HTMLImageElement) || !image.matches(".studio-book-art")) return;
+        const url = image.getAttribute("src");
+        if (!url || !url.startsWith("https://")) return;
+        const cached = await rememberCover(url);
+        if (cached.startsWith("blob:") && image.isConnected && image.getAttribute("src") === url) {
+            image.src = cached;
+        }
+    }, true);
+
+    const coverRequests = new Set();
+    let cacheQueue = Promise.resolve();
     const draftChecks=new Map();
     let coverPaintFrame=null;
     function scheduleCoverPaint(){
@@ -475,10 +489,8 @@ async function boot() {
             const id=String(book.id||""),url=bookCoverUrl(book);
             if(url){
                 if(coverRequests.has(url))continue;
-                const task=rememberCovers([url]).then(()=>{
-                    if(books.some(row=>bookCoverUrl(row)===url)&&peekCoverSrc(url)!==url)scheduleCoverPaint();
-                }).catch(()=>{coverRequests.delete(url);});
-                coverRequests.set(url,task);
+                coverRequests.add(url);
+                cacheQueue = cacheQueue.then(() => rememberCover(url)).catch(() => coverRequests.delete(url));
                 continue;
             }
             if(!id||draftCoverSrc.has(id)||draftChecks.has(id))continue;

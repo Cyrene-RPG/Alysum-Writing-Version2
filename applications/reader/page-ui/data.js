@@ -92,7 +92,7 @@ export function coverStyle(book) {
 export function bookCardHtml(book, { href, meta = "", index = 0 } = {}) {
     const url = coverUrl(book);
     const cover = url
-        ? `<img class="studio-book-art" src="${escapeHtml(url)}" alt="" decoding="async" />`
+        ? `<img class="studio-book-art" src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async" />`
         : "";
     const title = escapeHtml(book?.title || "Untitled");
     const line = escapeHtml(meta || book?.author || "");
