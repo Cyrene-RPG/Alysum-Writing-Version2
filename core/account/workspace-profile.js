@@ -72,7 +72,7 @@ export async function loadWorkspaceProfile(supabase, session) {
     const fallback = peekWorkspaceProfile(session);
     try {
         const { data } = await supabase
-            .from("users")
+            .rpc("my_profile")
             .select("display_name, username, profile_image_url, streak, daily_word_goal, writing_day_totals")
             .eq("id", session.user.id)
             .maybeSingle();
@@ -80,7 +80,7 @@ export async function loadWorkspaceProfile(supabase, session) {
         let stats = null;
         try {
             const { data: s, error: e } = await supabase
-                .from("users")
+                .rpc("my_profile")
                 .select("xp, reputation, xp_level, writing_durable_words, worn_border, border_unlock_max, rep_color_unlock, word_goal_mode, writing_day_removed")
                 .eq("id", session.user.id)
                 .maybeSingle();
@@ -93,7 +93,7 @@ export async function loadWorkspaceProfile(supabase, session) {
         let dailyWriting = null;
         try {
             const { data: d, error: e } = await supabase
-                .from("users")
+                .rpc("my_profile")
                 .select("daily_writing_enabled, writing_goal, writing_checkpoints, writing_goal_hidden, writing_weekday_goals")
                 .eq("id", session.user.id)
                 .maybeSingle();

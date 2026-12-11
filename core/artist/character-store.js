@@ -99,7 +99,7 @@ export async function fetchArtistHubProfile(supabase, userId) {
     const id = String(userId || "").trim();
     if (!supabase || !id) return { artistFocus: null, artistHubReady: false };
     const { data, error } = await supabase
-        .from("users")
+        .rpc("my_profile")
         .select("artist_focus, artist_hub_ready, account_type, username, display_name, profile_image_url, artist_bio, artist_showcase")
         .eq("id", id)
         .maybeSingle();

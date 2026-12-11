@@ -190,7 +190,8 @@ async function fetchTableRows(supabase, table, eqField, userId) {
 
   while (true) {
     const to = from + PAGE_SIZE - 1;
-    const { data, error } = await supabase.from(table).select("*").eq(eqField, userId).range(from, to);
+    const query = table === "users" ? supabase.rpc("my_profile") : supabase.from(table);
+    const { data, error } = await query.select("*").eq(eqField, userId).range(from, to);
     if (error) {
       if (isTableMissing(error)) return { rows: null, skipped: true };
       throw new Error(`${table}: ${error.message}`);

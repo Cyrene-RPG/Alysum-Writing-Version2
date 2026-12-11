@@ -124,7 +124,7 @@ async function startOverview() {
         /* use session user */
     }
     try {
-        const { data: row, error } = await supabase.from("users").select("*").eq("id", authUser.id).maybeSingle();
+        const { data: row, error } = await supabase.rpc("my_profile").select("*").eq("id", authUser.id).maybeSingle();
         if (error) throw error;
         fillOverview(mergeUserRow(row || {}), authUser.email, authUser);
     } catch {

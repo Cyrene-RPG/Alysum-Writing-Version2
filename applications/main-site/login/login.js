@@ -103,7 +103,7 @@ async function redirectAfterLogin() {
 
     try {
         const { data, error } = await supabase
-            .from("users")
+            .rpc("my_profile")
             .select("*")
             .eq("id", user.id)
             .single();

@@ -100,7 +100,7 @@ export async function resumeSignupOnboarding(user) {
     const accountType = accountTypeForSignupUser(user);
 
     const { data: row, error: rowError } = await supabase
-        .from("users")
+        .rpc("my_profile")
         .select("*")
         .eq("id", user.id)
         .maybeSingle();

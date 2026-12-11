@@ -10,6 +10,8 @@
 --   6. supabase-publish-cooldown.sql (after library reports)
 --   7. supabase-feature-usage.sql (after library reports)
 
+BEGIN;
+
 -- ---------------------------------------------------------------------------
 -- public.users — profile row keyed to auth.users
 -- ---------------------------------------------------------------------------
@@ -51,7 +53,9 @@ CREATE POLICY "users_update_own" ON public.users
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
 
-GRANT SELECT ON public.users TO anon, authenticated;
+-- Public profile columns. The profile privacy migration grants optional directory fields.
+GRANT SELECT (id, username, display_name, profile_image_url, account_type)
+  ON public.users TO anon, authenticated;
 GRANT INSERT, UPDATE ON public.users TO authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -77,7 +81,8 @@ CREATE INDEX IF NOT EXISTS books_user_id_idx ON public.books (user_id);
 CREATE INDEX IF NOT EXISTS books_user_updated_idx ON public.books (user_id, updated DESC);
 CREATE INDEX IF NOT EXISTS books_firebase_uid_idx ON public.books (firebase_uid) WHERE firebase_uid IS NOT NULL;
 
--- RLS for books is applied in supabase-library-rls.sql
+-- Deny client access until supabase-library-rls.sql installs the access policies.
+ALTER TABLE public.books ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- public.library — published catalog (JSON payload mirrors legacy Firestore)
@@ -92,7 +97,8 @@ CREATE TABLE IF NOT EXISTS public.library (
 
 CREATE INDEX IF NOT EXISTS library_user_id_idx ON public.library (user_id);
 
--- RLS for library is applied in supabase-library-rls.sql
+-- Deny client access until supabase-library-rls.sql installs the access policies.
+ALTER TABLE public.library ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- public.notifications — author inbox
@@ -169,3 +175,5 @@ CREATE POLICY "profile_pictures_delete_own" ON storage.objects
     bucket_id = 'profile-pictures'
     AND (storage.foldername(name))[1] = (auth.uid())::text
   );
+
+COMMIT;

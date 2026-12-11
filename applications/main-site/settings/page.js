@@ -132,7 +132,7 @@ async function startSettingsPage() {
 
     try {
         const { data: row, error } = await withTimeout(
-            supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
+            supabase.rpc("my_profile").select("*").eq("id", user.id).maybeSingle(),
             8000,
             "Profile request timed out."
         );

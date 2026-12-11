@@ -148,7 +148,7 @@ export async function deleteOwnAccountWithEmailCode(code, expectedUserId) {
     const { error: rpcError } = await supabase.rpc("delete_own_account");
     if (rpcError) {
         throw new Error(
-            missingRpcMessage(rpcError, "supabase-delete-account.sql") || rpcError.message || "Could not delete account."
+            missingRpcMessage(rpcError, "supabase-delete-account-code.sql") || rpcError.message || "Could not delete account."
         );
     }
 
