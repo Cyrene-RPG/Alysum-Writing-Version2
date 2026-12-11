@@ -9,6 +9,7 @@ const fixture = `<!doctype html><html><head><meta charset="utf-8"><meta name="vi
 <link rel="stylesheet" href="/css/editor/snippets.css">
 <link rel="stylesheet" href="/css/editor/page/actions.css">
 <link rel="stylesheet" href="/css/editor/sound.css">
+<link rel="stylesheet" href="/css/editor/writing-companion.css">
 <style>
 :root{--text:#eee;--muted:#aaa;--accent:#8047c8;--border:#444;--alysum-ui-panel:#191919;--alysum-ui-raised:#292929}
 body{margin:0;background:#111;color:#eee;font-family:Arial,sans-serif}
@@ -23,6 +24,7 @@ html.is-typewriter .writer-editor-actions{display:none!important}
     <button type="button" id="forceEditorSync" class="quote-button quote-primary">Force sync</button>
   </div>
   <div class="snippet-editor-action" id="editorActions">
+    <button type="button" id="writing-companion">Writing Companion</button>
     <button type="button" id="break-reminders" class="quote-button">Break reminders</button>
   </div>
   <button type="button" id="editorSound" class="quote-button" aria-expanded="false" aria-controls="editorSoundPanel">Sound</button>
@@ -30,6 +32,7 @@ html.is-typewriter .writer-editor-actions{display:none!important}
 <div class="writer-page" id="pageEditor" contenteditable="true">Draft</div>
 </div>
 <script type="module">
+import {mountWritingCompanion} from '/js/editor/writing-companion.js';
 import {mountEditorSound} from '/js/editor/sound.js';
 import {mountKeyboardViewport} from '/js/editor/page/keyboard-viewport.js';
 window.sound = mountEditorSound({actions: document.getElementById('editorActions')});
@@ -37,6 +40,7 @@ window.keyboard = mountKeyboardViewport({
   pageEl: document.getElementById('pageEditor'),
   isPhone: () => matchMedia('(max-width: 720px)').matches,
 });
+mountWritingCompanion({pageEl: document.getElementById('pageEditor')});
 window.ready = true;
 </script></body></html>`;
 
@@ -121,8 +125,9 @@ try {
         }), 'Focus sits left of Sound');
         assert.equal(await page.locator('#editorSound').isVisible(), true);
         assert.equal(await page.getByRole('button', { name: 'Rain' }).count(), 0);
-        await page.getByRole('button', { name: 'Sound', exact: true }).click();
-        const toggle = page.getByRole('checkbox', { name: 'Typewriter sounds' });
+        const companion = page.locator('#writing-companion');
+        await companion.click();
+        const toggle = page.getByRole('dialog').getByRole('checkbox', { name: 'Typewriter sounds' });
         assert.equal(await toggle.isChecked(), false);
         await toggle.check();
         await page.reload();
@@ -135,15 +140,20 @@ try {
         await page.keyboard.press('Enter');
         assert.deepEqual(await page.evaluate(() => window.strikes.map(duration => duration > 0.2)), [false, false, false, true]);
         assert.match(await draft.innerText(), /Drafta/);
-        await page.locator('#editorSound').click();
+        await companion.click();
+        await page.locator('[data-pref="enabled"]').uncheck();
         await toggle.uncheck();
+        await page.getByRole('button', { name: 'Done' }).click();
         await draft.focus();
         await page.keyboard.type('b');
         assert.equal(await page.evaluate(() => window.strikes.length), 4);
         await page.reload();
         await page.waitForFunction(() => window.ready);
-        await page.locator('#editorSound').click();
+        await companion.click();
         assert.equal(await toggle.isChecked(), false);
+        await page.getByRole('button', { name: 'Done' }).click();
+        await page.locator('#editorSound').click();
+        assert.equal(await page.locator('#editorSoundPanel input[type=checkbox]').count(), 0);
         await page.locator('#editorSoundSong').fill('javascript:alert(1)');
         await page.locator('#editorSoundSong').evaluate((input) => input.dispatchEvent(new Event('change', { bubbles: true })));
         assert.match(await page.locator('[data-sound-error]').innerText(), /YouTube, Spotify, or Apple Music/);

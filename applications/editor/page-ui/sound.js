@@ -1,4 +1,3 @@
-import { mountTypewriterSound } from './typewriter-sound.js';
 import {
     SOUND_STORAGE_KEY,
     SOUND_LINKS_MAX,
@@ -21,7 +20,6 @@ export function mountEditorSound({
     const sidebar = root.getElementById('writerMobileActions');
     const button = ensureButton();
     const panel = ensurePanel();
-    const removeTypewriterSound = mountTypewriterSound(root, panel, store);
     const controls = ensureControls();
     const playBtn = controls.querySelector('#editorSoundPlay');
     const embedHost = controls.querySelector('#editorSoundEmbed');
@@ -364,7 +362,6 @@ export function mountEditorSound({
     return {
         getPrefs: () => ({ ...prefs }),
         destroy() {
-            removeTypewriterSound();
             phone.removeEventListener('change', syncSoundLayout);
             classWatch.disconnect();
             root.removeEventListener('pointerdown', onPointerDown);

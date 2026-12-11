@@ -20,18 +20,17 @@ function makeStrike(context, carriage) {
     return buffer;
 }
 
-export function mountTypewriterSound(root, panel, store) {
-    const editor = root.getElementById('pageEditor');
+export function mountTypewriterSound(editor, dialog) {
+    const root = editor.ownerDocument;
     const Audio = root.defaultView.AudioContext || root.defaultView.webkitAudioContext;
-    if (!editor || !Audio) return () => {};
+    if (!Audio) return;
 
     const label = root.createElement('label');
-    label.className = 'writer-typewriter-sound';
     const toggle = root.createElement('input');
     toggle.type = 'checkbox';
-    try { toggle.checked = store?.getItem(preferenceKey) === 'on'; } catch { /* Session only. */ }
+    try { toggle.checked = root.defaultView.localStorage.getItem(preferenceKey) === 'on'; } catch { /* Session only. */ }
     label.append(toggle, 'Typewriter sounds');
-    panel.prepend(label);
+    dialog.querySelector('[data-pref="enabled"]').closest('label').after(label);
 
     let context;
     let strike;
@@ -58,7 +57,7 @@ export function mountTypewriterSound(root, panel, store) {
         }
     }
     toggle.addEventListener('change', () => {
-        try { store?.setItem(preferenceKey, toggle.checked ? 'on' : 'off'); } catch { /* Session only. */ }
+        try { root.defaultView.localStorage.setItem(preferenceKey, toggle.checked ? 'on' : 'off'); } catch { /* Session only. */ }
         if (toggle.checked) play(false, 1);
         else stop();
     });
@@ -79,9 +78,4 @@ export function mountTypewriterSound(root, panel, store) {
         }
     }
     editor.addEventListener('beforeinput', onTyping);
-    return () => {
-        editor.removeEventListener('beforeinput', onTyping);
-        label.remove();
-        stop();
-    };
 }
