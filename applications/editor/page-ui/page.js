@@ -1,6 +1,6 @@
 import { mountEditorDailyGoal } from "./daily-goal.js";
 import { mountCustomDictionaries } from "./custom-dictionaries.js?v=1";
-import { mountTypewriterSound } from "./typewriter-sound.js?v=4";
+import { mountTypewriterSound } from "./typewriter-sound.js?v=5";
 import { mountWritingCompanion } from "./writing-companion.js?v=15";
 import { mountBreakReminders } from "./break-reminders.js?v=3";
 import { mountEditorSound } from "./sound.js?v=4";

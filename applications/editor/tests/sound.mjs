@@ -100,6 +100,10 @@ try {
             const start = AudioBufferSourceNode.prototype.start;
             AudioBufferSourceNode.prototype.start = function (...args) {
                 window.strikes.push(this.buffer.duration);
+                if (this.buffer.duration > 0.2) {
+                    const startSample = Math.floor(this.buffer.sampleRate * 0.2);
+                    window.bellTail = this.buffer.getChannelData(0).slice(startSample).some(x => Math.abs(x) > 0.06);
+                }
                 const meter = this.context.createAnalyser();
                 meter.fftSize = 8192;
                 this.connect(meter);
@@ -157,6 +161,18 @@ try {
         await keyboard.send('Input.imeSetComposition', { text: 'hi', selectionStart: 2, selectionEnd: 2 });
         assert.equal(await page.evaluate(() => window.strikes.length), 6);
         await keyboard.send('Input.insertText', { text: 'hi' });
+        assert.equal(await page.evaluate(() => window.bellTail), true);
+        const beforeReturns = await page.evaluate(() => window.strikes.length);
+        await page.keyboard.press('Shift+Enter');
+        await draft.evaluate(editor => {
+            const newline = {inputType: 'insertText', data: '\n'};
+            editor.dispatchEvent(new InputEvent('beforeinput', newline));
+            editor.dispatchEvent(new InputEvent('input', newline));
+            editor.dispatchEvent(new InputEvent('input', {inputType: 'insertParagraph'}));
+            editor.dispatchEvent(new InputEvent('beforeinput', {inputType: 'insertLineBreak'}));
+        });
+        assert.deepEqual(await page.evaluate(n => window.strikes.slice(n).map(t => t > 0.6), beforeReturns),
+            [true, true, true, true]);
         const beforeMute = await page.evaluate(() => window.strikes.length);
         await companion.click();
         await page.locator('[data-pref="enabled"]').uncheck();
@@ -166,6 +182,7 @@ try {
         await toggle.click();
         await draft.focus();
         await page.keyboard.type('b');
+        await page.keyboard.press('Enter');
         assert.equal(await page.evaluate(() => window.strikes.length), beforeMute);
         await page.reload();
         await page.waitForFunction(() => window.ready);

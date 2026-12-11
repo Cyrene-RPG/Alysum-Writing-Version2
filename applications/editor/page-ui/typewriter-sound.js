@@ -3,7 +3,7 @@ const preferenceKey = 'alysum-typewriter-sounds';
 // A short hammer strike followed by the softer rebound of the key.
 function makeStrike(context, carriage) {
     const rate = context.sampleRate;
-    const buffer = context.createBuffer(1, Math.ceil(rate * (carriage ? 0.36 : 0.09)), rate);
+    const buffer = context.createBuffer(1, Math.ceil(rate * (carriage ? 0.72 : 0.09)), rate);
     const samples = buffer.getChannelData(0);
     const turn = 2 * Math.PI;
     for (let i = 0; i < samples.length; i++) {
@@ -12,9 +12,11 @@ function makeStrike(context, carriage) {
         const impact = noise * 0.28 + Math.sin(turn * 340 * t) * 0.13 + Math.sin(turn * 1350 * t) * 0.08;
         samples[i] = 1.8 * impact * Math.exp(-t * 105);
         if (t > 0.022) samples[i] += noise * 0.22 * Math.exp(-(t - 0.022) * 130);
-        if (carriage) {
-            const bell = Math.sin(turn * 1480 * t) + 0.3 * Math.sin(turn * 3220 * t);
-            samples[i] += bell * 0.095 * Math.exp(-t * 16);
+        // Let the mechanical click land before the bell rings.
+        const ring = t - 0.035;
+        if (carriage && ring > 0) {
+            const tone = Math.sin(turn * 1260 * ring) + 0.35 * Math.sin(turn * 2670 * ring);
+            samples[i] += tone * 0.27 * Math.exp(-ring * 7) * Math.min(1, ring * 500);
         }
     }
     return buffer;
@@ -81,7 +83,38 @@ export function mountTypewriterSound(editor) {
         if (enabled) play(true, 1);
         else stop();
     });
+    // A physical Return may be handled by the editor itself. Virtual keyboards
+    // can send only beforeinput or input, sometimes as a literal newline.
+    let returnPhase = null;
+    function isReturn(event) {
+        return event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak'
+            || (['insertText', 'insertCompositionText', 'insertReplacementText'].includes(event.inputType)
+                && ['\n', '\r', '\r\n'].includes(event.data));
+    }
+    editor.addEventListener('keydown', event => {
+        returnPhase = null;
+        if (!enabled || !editor.isContentEditable || event.key !== 'Enter' || event.isComposing
+            || event.ctrlKey || event.metaKey || event.altKey) return;
+        play(true, 1);
+        returnPhase = 'keydown';
+    });
+    editor.addEventListener('keyup', () => { returnPhase = null; });
+    editor.addEventListener('blur', () => { returnPhase = null; });
+    editor.addEventListener('beforeinput', event => {
+        if (!enabled || !isReturn(event)) {
+            returnPhase = null;
+            return;
+        }
+        if (returnPhase !== 'keydown') play(true, 1);
+        returnPhase = 'beforeinput';
+    });
     function onTyping(event) {
+        const alreadyRang = returnPhase !== null;
+        returnPhase = null;
+        if (enabled && isReturn(event)) {
+            if (!alreadyRang) play(true, 1);
+            return;
+        }
         if (!enabled) return;
         switch (event.inputType) {
             case 'insertCompositionText':
@@ -92,10 +125,6 @@ export function mountTypewriterSound(editor) {
             case 'deleteContentBackward':
             case 'deleteContentForward':
                 play(false, 0.8);
-                break;
-            case 'insertParagraph':
-            case 'insertLineBreak':
-                play(true, 1);
                 break;
         }
     }
