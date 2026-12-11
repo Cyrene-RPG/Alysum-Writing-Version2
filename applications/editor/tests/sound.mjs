@@ -100,6 +100,10 @@ try {
             const start = AudioBufferSourceNode.prototype.start;
             AudioBufferSourceNode.prototype.start = function (...args) {
                 window.strikes.push(this.buffer.duration);
+                const meter = this.context.createAnalyser();
+                meter.fftSize = 8192;
+                this.connect(meter);
+                window.meter = meter;
                 return start.apply(this, args);
             };
             function FakePlayer(el) {
@@ -133,6 +137,11 @@ try {
         assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
         await toggle.click();
         assert.match(await toggle.innerText(), /On$/);
+        await page.waitForFunction(() => {
+            const samples = new Float32Array(window.meter.fftSize);
+            window.meter.getFloatTimeDomainData(samples);
+            return samples.some(sample => Math.abs(sample) > 0.1);
+        }, null, { timeout: 3000 });
         await page.reload();
         await page.waitForFunction(() => window.ready);
         const draft = page.locator('#pageEditor');
@@ -143,6 +152,12 @@ try {
         await page.keyboard.press('Enter');
         assert.deepEqual(await page.evaluate(() => window.strikes.map(duration => duration > 0.2)), [false, false, false, true]);
         assert.match(await draft.innerText(), /Drafta/);
+        const keyboard = await page.context().newCDPSession(page);
+        await keyboard.send('Input.imeSetComposition', { text: 'h', selectionStart: 1, selectionEnd: 1 });
+        await keyboard.send('Input.imeSetComposition', { text: 'hi', selectionStart: 2, selectionEnd: 2 });
+        assert.equal(await page.evaluate(() => window.strikes.length), 6);
+        await keyboard.send('Input.insertText', { text: 'hi' });
+        const beforeMute = await page.evaluate(() => window.strikes.length);
         await companion.click();
         await page.locator('[data-pref="enabled"]').uncheck();
         assert.equal(await page.getByRole('dialog').getByText('Typewriter sounds').count(), 0);
@@ -151,7 +166,7 @@ try {
         await toggle.click();
         await draft.focus();
         await page.keyboard.type('b');
-        assert.equal(await page.evaluate(() => window.strikes.length), 4);
+        assert.equal(await page.evaluate(() => window.strikes.length), beforeMute);
         await page.reload();
         await page.waitForFunction(() => window.ready);
         assert.match(await toggle.innerText(), /Off$/);

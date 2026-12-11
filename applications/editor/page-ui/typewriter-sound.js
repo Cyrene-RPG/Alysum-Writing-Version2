@@ -10,11 +10,11 @@ function makeStrike(context, carriage) {
         const t = i / rate;
         const noise = Math.random() * 2 - 1;
         const impact = noise * 0.28 + Math.sin(turn * 340 * t) * 0.13 + Math.sin(turn * 1350 * t) * 0.08;
-        samples[i] = impact * Math.exp(-t * 170);
-        if (t > 0.022) samples[i] += noise * 0.12 * Math.exp(-(t - 0.022) * 130);
+        samples[i] = 1.8 * impact * Math.exp(-t * 105);
+        if (t > 0.022) samples[i] += noise * 0.22 * Math.exp(-(t - 0.022) * 130);
         if (carriage) {
             const bell = Math.sin(turn * 1480 * t) + 0.3 * Math.sin(turn * 3220 * t);
-            samples[i] += bell * 0.055 * Math.exp(-t * 16);
+            samples[i] += bell * 0.095 * Math.exp(-t * 16);
         }
     }
     return buffer;
@@ -46,14 +46,25 @@ export function mountTypewriterSound(editor) {
         context?.close().catch(() => {});
         context = strike = bell = null;
     }
-    function play(carriage, speed) {
+    function prepareAudio() {
+        if (!enabled) return;
         try {
-            if (!context) {
+            if (!context || context.state === 'closed') {
                 context = new Audio({ latencyHint: 'interactive' });
                 strike = makeStrike(context, false);
                 bell = makeStrike(context, true);
             }
-            if (context.state === 'suspended') context.resume().catch(() => {});
+            if (context.state !== 'running') context.resume().catch(() => {});
+        } catch {
+            stop();
+        }
+    }
+    // A restored preference may need a fresh tap before mobile browsers allow audio.
+    editor.addEventListener('click', prepareAudio);
+    function play(carriage, speed) {
+        prepareAudio();
+        if (!context) return;
+        try {
             const source = context.createBufferSource();
             source.buffer = carriage ? bell : strike;
             source.playbackRate.value = speed;
@@ -67,12 +78,14 @@ export function mountTypewriterSound(editor) {
         enabled = !enabled;
         paint();
         try { root.defaultView.localStorage.setItem(preferenceKey, enabled ? 'on' : 'off'); } catch { /* Session only. */ }
-        if (enabled) play(false, 1);
+        if (enabled) play(true, 1);
         else stop();
     });
     function onTyping(event) {
-        if (!enabled || event.isComposing || event.defaultPrevented) return;
+        if (!enabled) return;
         switch (event.inputType) {
+            case 'insertCompositionText':
+            case 'insertReplacementText':
             case 'insertText':
                 play(false, event.data === ' ' ? 0.68 : 0.95 + Math.random() * 0.1);
                 break;
@@ -86,5 +99,5 @@ export function mountTypewriterSound(editor) {
                 break;
         }
     }
-    editor.addEventListener('beforeinput', onTyping);
+    editor.addEventListener('input', onTyping);
 }
