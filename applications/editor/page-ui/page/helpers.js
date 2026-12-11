@@ -5,7 +5,7 @@ import {
     listBodyChapters,
     listSectionChapters,
 } from "@alysum/writing-engine/manuscript.js?v=4";
-import { countWordsInHtml, countWordsInSections } from "@alysum/writing-engine/word-count.js";
+import { countWordsInChapter, countWordsInHtml, countWordsInSections } from "@alysum/writing-engine/word-count.js";
 
 export function bookIdFromUrl() {
     return new URLSearchParams(window.location.search).get("book") || "";
@@ -38,10 +38,10 @@ export function countItemWords(item) {
 export function paintWordCount(chapterEl, totalEl, book, chapterId) {
     const chapter = currentChapter(book, chapterId);
     const kind = itemKind(chapter);
-    const chapterWords = kind === "folder" ? countItemWords(chapter) : countWordsInHtml(chapter?.content || "");
+    const chapterWords = kind === "folder" ? countItemWords(chapter) : countWordsInChapter(chapter);
     const total = Number(book?.words) || countWordsInSections(book?.sections);
-    if (chapterEl) chapterEl.textContent = String(chapterWords);
-    if (totalEl) totalEl.textContent = String(total);
+    if (chapterEl && chapterEl.textContent !== String(chapterWords)) chapterEl.textContent = String(chapterWords);
+    if (totalEl && totalEl.textContent !== String(total)) totalEl.textContent = String(total);
 }
 
 export function cleanSections(sections) {

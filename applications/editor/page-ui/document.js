@@ -56,6 +56,12 @@ export function mountDocument({ pageEl, onInput }) {
 
     function htmlForSave() {
         if (!pageEl.isConnected) return "";
+        // Plain chapters can be serialized directly. Preserve cleanup on a detached
+        // copy whenever highlights, inline formatting or missing indents need work.
+        const needsIndent = autoIndentOn() && pageEl.querySelector(
+            ":scope > p:not(.alysum-indent, .alysum-flush, .scene-break, .scene-spacer)"
+        );
+        if (!needsIndent && !pageEl.querySelector("mark, [style], [bgcolor]")) return pageEl.innerHTML;
         const copy = pageEl.cloneNode(true);
         unwrapFindMarks(copy);
         stripPastedFormatting(copy);

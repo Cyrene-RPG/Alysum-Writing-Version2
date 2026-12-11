@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {createServer} from 'node:http';import {readFile,mkdir} from 'node:fs/promises';import {resolve,extname} from 'node:path';
 const root=resolve(new URL('../../../',import.meta.url).pathname),rules=JSON.parse(await readFile(resolve(root,'vercel.json'),'utf8')).rewrites;
-const fixtureBooks=[{id:'mine',user_id:'me',title:'My own manuscript',words:50,sections:{front:[],body:[],back:[]},updated:4},{id:'invited',user_id:'creator',title:'The Creator’s Story',words:200,sections:{front:[],body:[],back:[]},updated:3},{id:'revision',user_id:'creator',title:'The Creator’s Story',draft_parent_id:'invited',draft_label:'Revision',sections:{body:[]},updated:2},{id:'other',user_id:'other-creator',title:'A long shared story title that wraps on phones',words:90,sections:{body:[]},updated:1}];
+const fixtureBooks=[{id:'mine',user_id:'me',title:'My own manuscript',words:50,sections:{front:[],body:[],back:[]},updated:Date.now(),publish_meta:{cover_url:'https://covers.example.test/first.png'}},{id:'invited',user_id:'creator',title:'The Creator’s Story',words:200,sections:{front:[],body:[],back:[]},updated:3},{id:'revision',user_id:'creator',title:'The Creator’s Story',draft_parent_id:'invited',draft_label:'Revision',sections:{body:[]},updated:2},{id:'other',user_id:'other-creator',title:'A long shared story title that wraps on phones',words:90,sections:{body:[]},updated:1}];
 const stubs={
  '/core/authentication/client.js':`export const supabase={rpc:async(name,args)=>{if(name==='list_book_collaborators')return {data:{owner:{user_id:args.p_book_id==='other'?'other-creator':'creator',display_name:args.p_book_id==='other'?'Another Creator':'Creator <name> & friends',role:'owner'},editors:[],is_owner:false}};return {data:{}};},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};`,
  '/core/desktop/studio-session.js':`export async function requireStudioSession(){return {mode:'cloud',user:{id:'me'}};}`,
@@ -28,7 +28,15 @@ try{
  for(const width of [320,390,1280]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  await page.route('https://covers.example.test/first.png', route => route.fulfill({
+    contentType:'image/svg+xml', headers:{'Access-Control-Allow-Origin':'*'},
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180"></svg>'
+  }));
   await page.goto(base+'/studio');await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
+  const firstCover=page.locator('#bookList .studio-book-art');
+  assert.equal(await firstCover.getAttribute('loading'),'eager');
+  assert.equal(await firstCover.getAttribute('fetchpriority'),'high');
+  await firstCover.evaluate(image=>image.decode());
   const shared=page.getByRole('region',{name:'Shared with you'});
   assert.equal(await page.locator('#bookList .studio-book').count(),1,'owned shelf excludes invited manuscripts');
   assert.match(await page.locator('#bookList').textContent(),/My own manuscript/);assert.equal(await page.locator('#shelfCount').textContent(),'1 book');
@@ -39,7 +47,7 @@ try{
   assert.ok(await shared.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1),'shared section fits '+width);
   for(const card of await shared.locator('.studio-book').all())assert.ok(await card.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'card text fits '+width);
   await shared.screenshot({path:`test-results/studio-shared/shared-${width}-${name}.png`});
-  await page.locator('#layoutToggle').click();assert.equal(await shared.locator('.studio-book').count(),2,'layout switching keeps shared section');
+  await page.setViewportSize({width:width<720?1280:390,height:900});assert.equal(await shared.locator('.studio-book').count(),2,'layout switching keeps shared section');
   await shared.getByRole('link').filter({hasText:'The Creator’s Story'}).click();await page.waitForURL('**/editor?book=invited');
   await page.goto(base+'/studio');await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
   await page.evaluate(()=>{window.studioFixture.books=window.studioFixture.books.filter(b=>b.user_id==='me');window.dispatchEvent(new Event('online'));});

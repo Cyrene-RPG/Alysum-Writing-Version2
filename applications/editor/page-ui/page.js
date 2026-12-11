@@ -17,7 +17,7 @@ import { createExcerptApi } from "/core/publishing/excerpts.js";
 import { mountSnippetSharing } from "./snippets.js?v=5";
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
-import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=14";
+import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=15";
 import {
     countBookChapters,
     countBookFolders,
@@ -30,7 +30,7 @@ import {
 } from "@alysum/writing-engine/manuscript.js?v=5";
 import { countWordsInHtml, countWordsInSections } from "@alysum/writing-engine/word-count.js";
 import { createAutosave } from "./autosave.js";
-import { mountDocument } from "./document.js?v=12";
+import { mountDocument } from "./document.js?v=13";
 import { initWorkspaceShell, setWelcomeCopy } from "./shell.js?v=13";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
 import { recordTypedWords, getWritingStats } from "@alysum/account/writing-stats.js";
@@ -53,7 +53,7 @@ import {
     fallbackChapterId,
     paintWordCount,
     cleanSections,
-} from "./page/helpers.js?v=41";
+} from "./page/helpers.js?v=42";
 import { createFolderView } from "./page/folder-view.js?v=41";
 import { mountWriterChrome } from "./page/chrome.js?v=48";
 import { mountTypewriter } from "./page/typewriter.js?v=45";
@@ -391,11 +391,12 @@ async function boot() {
         if (!options.allowFewerChapters && (nextCount < prevCount || nextFolders < prevFolders)) {
             next = { ...next, sections: book.sections };
         }
+        const previousTitle = book.title;
         const prevWords = countWordsInSections(book.sections);
         book = withUpdatedWords(next);
         // Credit any real edit toward the day counter: typing + paste add, deletes
         // pull down week/month. XP still only flows from typed sentences elsewhere.
-        const wordChange = countedWordDelta(prevWords, countWordsInSections(book.sections), options.event);
+        const wordChange = countedWordDelta(prevWords, book.words, options.event);
         recordTypedWords({
             userId: session.user?.id,
             supabase,
@@ -410,7 +411,7 @@ async function boot() {
         if (itemKind(currentChapter(book, selectedId)) === "folder") {
             paintFolderView(currentChapter(book, selectedId));
         }
-        setWelcomeCopy({ lead: "Working On ", accent: book.title || "Untitled Book" });
+        if (book.title !== previousTitle) setWelcomeCopy({ lead: "Working On ", accent: book.title || "Untitled Book" });
         api.stashBook(book.id, {
             title: book.title,
             sections: book.sections,
@@ -437,10 +438,8 @@ async function boot() {
         if (closing || selectedKind() === "folder") return;
         const stored = currentChapter(book, selectedId);
         if (!chapterContentChanged(stored, html)) return;
-        if (isBlankHtml(html) && countWordsInHtml(stored?.content) > 0) {
-            const typed = event?.companionEdit === true || (event?.isTrusted && String(event.inputType || "") !== "");
-            if (!typed) return;
-        }
+        const typed = event?.companionEdit === true || (event?.isTrusted && String(event.inputType || "") !== "");
+        if (!typed && isBlankHtml(html) && countWordsInHtml(stored?.content) > 0) return;
         if (event?.inputType === "insertFromPaste" && event.prevHtml != null) {
             // Pasted sentences never earn XP.
             recordPastedRegion(session.user?.id, event.prevHtml, html);

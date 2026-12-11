@@ -30,9 +30,10 @@ function cacheKey(userId) {
     return CACHE_PREFIX + String(userId || "");
 }
 
-function readCache(userId) {
+function readCache(userId, snapshot) {
     try {
         const raw = localStorage.getItem(cacheKey(userId));
+        if (snapshot) snapshot.raw = raw;
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
@@ -79,20 +80,26 @@ function withPending(book, pending) {
     return next;
 }
 
-function upsertCache(userId, book) {
+function upsertCache(userId, book, snapshot = {}) {
     if (!book?.id) return;
     const stored = stripRuntime(book);
+    const rows = snapshot.rows || readCache(userId, snapshot);
     // Journal first, under a tab-specific key. Preserve legacy pending copies too.
     let journaled = false;
     try {
-        for (const prior of readCache(userId)) {
+        for (const prior of rows) {
             if (stored._pending && prior.id === stored.id && prior._pending && prior._writerSession !== stored._writerSession) {
                 if (!keepPendingCopy(localStorage, userId, prior)) return false;
             }
         }
         journaled = keepPendingCopy(localStorage, userId, stored);
     } catch { /* The cache write below may still succeed. */ }
-    const books = readCache(userId).filter((row) => row.id !== stored.id);
+    // Reuse the parsed shelf unless another tab wrote during the journal update.
+    let latest = rows;
+    try {
+        if (localStorage.getItem(cacheKey(userId)) !== snapshot.raw) latest = readCache(userId);
+    } catch { return journaled; }
+    const books = latest.filter((row) => row.id !== stored.id);
     books.unshift(stored);
     return writeCache(userId, books) || journaled;
 }
@@ -607,9 +614,11 @@ export function createBooksApi(session, supabase, { writeTimeoutMs = 15000 } = {
             });
         },
         stashBook(id, patch, { expectedUpdated } = {}) {
-            const previous = readCache(userId).find((row) => row.id === id);
+            const snapshot = {};
+            snapshot.rows = readCache(userId, snapshot);
+            const previous = snapshot.rows.find((row) => row.id === id);
             const optimistic = withPending({ ...stashPatch(previous, id, userId, { ...patch, updated: Date.now() }), _writerSession: writerSession, _baseUpdated: expectedVersion(id, expectedUpdated ?? readVersions.get(id) ?? previous?._baseUpdated ?? previous?._cloudUpdated ?? (!previous?._pending ? previous?.updated : null)) }, true);
-            upsertCache(userId, optimistic);
+            upsertCache(userId, optimistic, snapshot);
             return normalizeBook(optimistic);
         },
         async deleteBook(id) {

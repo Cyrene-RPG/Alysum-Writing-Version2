@@ -205,13 +205,14 @@ function bookCoverSrc(book) {
     return safeCoverUrl(bookCoverUrl(book)) || draftCoverSrc.get(String(book?.id || "")) || "";
 }
 
-function bookCoverHtml(book) {
+function bookCoverHtml(book, priority = false) {
     const src = bookCoverSrc(book);
     if (!src) return "";
     const meta = book?.publish_meta && typeof book.publish_meta === "object" ? book.publish_meta : {};
     const style = cropFrameStyle(meta.coverCrop || meta.cover_crop);
     const attr = style ? ` style="${style}"` : "";
-    return `<img class="studio-book-art" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async"${attr} />`;
+    const loading = priority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+    return `<img class="studio-book-art" src="${escapeHtml(src)}" alt="" ${loading} decoding="async"${attr} />`;
 }
 
 function setShelfHtml(mount, html) {
@@ -224,10 +225,10 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
     const newCard = `<button type="button" class="studio-new-card" id="newBookCard"><span class="studio-plus" aria-hidden="true">+</span><span>New book</span></button>`;
     const importCard = `<button type="button" class="studio-new-card studio-import-card" id="importBookCard"><span class="studio-plus" aria-hidden="true">↥</span><span>Upload book</span></button>`;
     const groups=splitStudioGroups(groupRevisionBooks(sortBooksByLastWorked(books)));
-    const renderGroup=items=>items.map(({ book, drafts }, index) => {
+    const renderGroup=(items, primary = false)=>items.map(({ book, drafts }, index) => {
             const words = bookWordCount(book);
             const chapters = chapterCount(book);
-            const cover = bookCoverHtml(book);
+            const cover = bookCoverHtml(book, primary && index < 2);
             return `
                 <a class="studio-book${cover ? " has-cover" : ""} studio-book-${index % 5}" href="${book.publish_meta?.epubEdition ? "/applications/studio/pages/epub-publish.html" : "/editor"}?book=${encodeURIComponent(book.id)}">
                     ${cover}
@@ -240,7 +241,7 @@ function renderBooks(mount, books, audioBooks = [], scripts = []) {
         .join("");
     const actions=document.getElementById("studioCreateActions");
     if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard;
-    setShelfHtml(mount,renderGroup(groups.ongoing)||'<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>');
+    setShelfHtml(mount,renderGroup(groups.ongoing, true)||'<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>');
     const other=document.getElementById("studioOtherProjects");
     other.hidden=!audioBooks.length&&!scripts.length;
     setShelfHtml(other.querySelector(".studio-list"),audioBooks.map((book,index) => `
@@ -484,15 +485,28 @@ async function boot() {
             window.__alysumTextInk?.scheduleChromeInk?.();
         });
     }
+    // Let the browser finish visible artwork before warming offline copies.
+    // Keep the serialized fallback for collapsed shelves and hidden revisions.
+    function queueCover(url) {
+        if (!url || coverRequests.has(url)) return;
+        coverRequests.add(url);
+        cacheQueue = cacheQueue.then(() => rememberCover(url)).catch(() => coverRequests.delete(url));
+    }
+    shell.addEventListener("load", event => {
+        const image = event.target;
+        if (image instanceof HTMLImageElement && image.matches(".studio-book-art")) {
+            queueCover(safeCoverUrl(image.getAttribute("src")));
+        }
+    }, true);
+    let warmTimer;
     function hydrateCovers() {
+        clearTimeout(warmTimer);
+        warmTimer = setTimeout(() => {
+            for (const book of books) queueCover(safeCoverUrl(bookCoverUrl(book)));
+        }, 5000);
         for(const book of books){
             const id=String(book.id||""),url=bookCoverUrl(book);
-            if(url){
-                if(coverRequests.has(url))continue;
-                coverRequests.add(url);
-                cacheQueue = cacheQueue.then(() => rememberCover(url)).catch(() => coverRequests.delete(url));
-                continue;
-            }
+            if (url) continue;
             if(!id||draftCoverSrc.has(id)||draftChecks.has(id))continue;
             const task=loadDraftCover(id).then(src=>{
                 if(src){draftCoverSrc.set(id,src);if(books.some(row=>String(row.id)===id&&!bookCoverUrl(row)))scheduleCoverPaint();}
