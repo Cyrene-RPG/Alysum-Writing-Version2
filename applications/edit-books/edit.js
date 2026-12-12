@@ -10,11 +10,21 @@ import { createParagraphArrows, arrowLabel } from './paragraph-arrows.js?v=1';
 const $ = id => document.getElementById(id);
 const paper = $('paper');
 const composer = $('composer');
-let store, book, draft, revision, active, selection, pending, saving = false;
+let store, book, draft, revision, active, selection, pending, headerReady, saving = false;
 const arrows = createParagraphArrows({
     paper, host: $('manuscriptBody'), button: $('arrowTool'), prompt: $('arrowPrompt'),
     onCreate: compose, onSelect: id => { arrows.stop(); highlight(id, false); }, onMessage: message
 });
+const workspaceNav = document.querySelector('.wd-nav-wrap');
+const editTools = document.querySelector('.tools');
+const updateStickySpace = () => {
+    document.documentElement.style.setProperty('--edit-nav-height', workspaceNav.getBoundingClientRect().height + 'px');
+    document.documentElement.style.setProperty('--edit-tools-height', editTools.getBoundingClientRect().height + 'px');
+};
+const stickySizes = new ResizeObserver(updateStickySpace);
+stickySizes.observe(workspaceNav);
+stickySizes.observe(editTools);
+updateStickySpace();
 
 function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -34,6 +44,20 @@ function chapters(source) {
             section, title: item.title, html: item.content || '', entries: []
         }))
     );
+}
+
+async function mountStudioHeader(session) {
+    const [shell, profiles] = await Promise.all([
+        import('/applications/studio/page-ui/shell.js?v=13'),
+        import('/core/account/workspace-profile.js')
+    ]);
+    const paint = profile => shell.initWorkspaceShell({
+        lead: 'Writing ', accent: 'Studio', name: profile.name, imageUrl: profile.imageUrl
+    });
+    paint(profiles.peekWorkspaceProfile(session));
+    void profiles.loadWorkspaceProfile(supabase, session).then(paint).catch(error => {
+        console.warn('Could not refresh the workspace profile', error);
+    });
 }
 
 function showBooks(books, ids) {
@@ -69,6 +93,8 @@ async function boot() {
     message('Loading your books…');
     const session = await requireStudioSession(supabase, location.pathname + location.search);
     if (!session) return;
+    // Account controls load independently of manuscript and draft requests.
+    headerReady ||= mountStudioHeader(session).catch(error => console.warn('Could not load workspace controls', error));
     const api = createBooksApi(session, supabase);
     const id = new URLSearchParams(location.search).get('book');
     const [storage, source] = await Promise.all([

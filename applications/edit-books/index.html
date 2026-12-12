@@ -53,29 +53,47 @@
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
     <link rel="stylesheet" href="/applications/main-site/pages-css/workspace-nav.css?v=40">
-    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=4">
+    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=5">
 </head>
 <body class="edit-page">
-<header class="wd-welcome-bar ui-bar edit-header">
-    <div class="wd-welcome-inner">
-        <a href="/studio" id="studio" class="edit-home" aria-label="Back to Studio" title="Back to Studio">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3c-7 0-12 5-12 12l-4 5m4-5 5-5m-5 5c7 0 12-5 12-12Z"/><path d="M5 21h14"/></svg>
-        </a>
-        <div class="wd-welcome-copy">
-            <p class="edit-brand">Alysum Writing</p>
-            <h1 class="wd-welcome-title">Edit books</h1>
+    <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+        <div class="wd-welcome-inner">
+            <div class="wd-pfp-menu" id="welcomePfpMenu">
+                <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
+                    <span class="wd-pfp" id="welcomePfp">
+                        <img id="welcomePfpImg" alt="" hidden />
+                        <span class="wd-pfp-initial" id="welcomePfpInitial" aria-hidden="true">A</span>
+                    </span>
+                </button>
+                <div class="wd-pfp-dropdown" id="welcomePfpDropdown" role="menu" hidden>
+                    <a role="menuitem" href="/library" data-close-pfp-menu>Home</a>
+                    <a role="menuitem" href="/overview" data-close-pfp-menu>Profile</a>
+                    <a role="menuitem" href="/settings" data-close-pfp-menu>Settings</a>
+                    <button type="button" role="menuitem" class="settings-nav-logout" data-logout-btn data-close-pfp-menu>Log out</button>
+                </div>
+            </div>
+            <div class="wd-welcome-copy">
+                <h1 class="wd-welcome-title" id="welcomeTitle">Writing <span class="wd-name">Studio</span></h1>
+                <p class="wd-welcome-sub" id="welcomeSubtitle"></p>
+            </div>
         </div>
-        <span id="saved" role="status">Opening…</span>
-    </div>
-</header>
-<nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
-    <div class="wd-nav">
-        <a href="/studio">Studio</a>
-        <a href="/edit-books" class="is-active" aria-current="page">Edit books</a>
-        <a href="/library">Library</a>
-    </div>
-</nav>
+    </header>
+    <nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
+        <div class="wd-nav">
+            <a href="/studio">Studio</a>
+            <a href="/edit-books" class="is-active" aria-current="page">Edit books</a>
+            <a href="/studio?view=book-designer">Book Designer</a>
+            <a href="/word-wars-lobby">Word Wars</a>
+            <a href="/leaderboard">Leaderboards</a>
+            <a href="/library">Library</a>
+            <a href="/art-marketplace">Art Gallery</a>
+            <a href="/updates">What’s New</a>
+            <a href="/write-update">Write an update</a>
+        <a href="/resources">Resources</a>
+</div>
+    </nav>
 <main>
+    <div class="edit-page-status"><span>Edit books</span><span id="saved" role="status">Opening…</span></div>
     <div id="loadState" class="panel" aria-busy="true">
         <div class="loading-books" aria-hidden="true"><i></i><i></i><i></i></div>
         <h1 id="loadingTitle">Your editing desk</h1>
@@ -164,5 +182,5 @@
         </footer>
     </form>
 </dialog>
-<script type="module" src="/applications/edit-books/edit.js?v=4"></script>
+<script type="module" src="/applications/edit-books/edit.js?v=5"></script>
 </body></html>

@@ -9,9 +9,12 @@ const book = { id: 'mine', user_id: 'me', title: 'The Silver Moon', sections: {
         { id: 'two', title: 'Chapter Two', content: '<p>Morning arrived.</p><p>The harbor was quiet.</p>' }]
 } };
 const stubs = {
-    '/core/desktop/studio-session.js': `export async function requireStudioSession(){return {mode:'cloud',user:{id:'me'}};}`,
+    '/core/desktop/studio-session.js': `export async function requireStudioSession(){return {mode:'cloud',user:{id:'me'}};} export const resolveStudioSession=requireStudioSession;`,
+    '/core/account/workspace-profile.js': `const profile={name:'Sample Writer',imageUrl:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNzA1NTg4Ii8+PC9zdmc+'};export const peekWorkspaceProfile=()=>profile;export async function loadWorkspaceProfile(){return profile;}`,
+    '/core/notifications/service.js': `export function createNotificationService(){return {subscribe(fn){fn({userId:'me',recent:[],unreadCount:0,loading:false,error:''});return ()=>{}},async refresh(){}};}`,
     '/core/synchronization-engine/books.js': `export function createBooksApi(){return {listBooks:async()=>window.fixture.empty?[]:[${JSON.stringify(book)}],getBook:async()=>(${JSON.stringify(book)})};}`,
-    '/core/authentication/client.js': `export const supabase={from(){
+    '/core/authentication/client.js': `export const supabase={from(table){
+        if(table==='users'){const q={select(){return q},eq(){return q},async maybeSingle(){return {data:{account_type:'both'}}}};return q;}
         let operation='list', patch, signal, filters={};
         const q={select(){return q},eq(key,value){filters[key]=value;return q},order(){return q},
             maybeSingle(){operation=operation==='list'?'read':operation;return q},
@@ -74,6 +77,24 @@ try {
             await page.goto(base + '/edit-books' + query);
         }
         await scenario({holdread:true});
+        await page.locator('#welcomePfpImg:not([hidden])').waitFor();
+        assert.match(await page.locator('#welcomeTitle').innerText(), /Writing Studio/);
+        await page.getByRole('button', {name:'Account menu',exact:true}).click();
+        await page.getByRole('menuitem', {name:'Themes',exact:true}).waitFor();
+        await page.getByRole('menuitem', {name:'Profile',exact:true}).waitFor();
+        await page.click('#welcomeTitle');
+        await page.locator('[data-mode-trigger]').click();
+        await page.getByRole('menuitem', {name:'Reader',exact:true}).waitFor();
+        await page.click('#welcomeTitle');
+        await page.getByRole('button', {name:'Notifications',exact:true}).click();
+        await page.locator('#notification-bell-panel').waitFor();
+        assert.match(await page.locator('#notification-bell-panel').innerText(), /caught up/);
+        await page.keyboard.press('Escape');
+        const studioHtml = await readFile(resolve(root, 'applications/studio/pages/studio.html'), 'utf8');
+        const studioNav = studioHtml.slice(studioHtml.indexOf('<nav class="wd-nav-wrap'), studioHtml.indexOf('</nav>'));
+        const studioLinks = [...studioNav.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+        assert.deepEqual(await page.locator('.wd-nav > a').evaluateAll(links => links.map(link => link.getAttribute('href'))), studioLinks, 'editing uses all Studio navigation destinations in the same order');
+        assert.equal(await page.locator('.wd-nav .is-active').getAttribute('href'), '/edit-books');
         await page.waitForFunction(() => typeof window.release === 'function');
         assert.equal(await page.locator('#message').isVisible(), true, 'loading remains visible while a cloud draft opens');
         assert.match(await page.locator('#message').innerText(), /opening|loading/i);
