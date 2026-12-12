@@ -5,11 +5,16 @@ import { walkBookChapters } from '/core/writing-engine/outline.js?v=4';
 import { safeCoverUrl } from '/core/publishing/cover-upload.js?v=5';
 import { sanitizeBackupHtml } from '/applications/studio/page-ui/manuscript-reader.js';
 import { editStore } from './store.js?v=2';
+import { createParagraphArrows, arrowLabel } from './paragraph-arrows.js?v=1';
 
 const $ = id => document.getElementById(id);
 const paper = $('paper');
 const composer = $('composer');
 let store, book, draft, revision, active, selection, pending, saving = false;
+const arrows = createParagraphArrows({
+    paper, host: $('manuscriptBody'), button: $('arrowTool'), prompt: $('arrowPrompt'),
+    onCreate: compose, onSelect: id => { arrows.stop(); highlight(id, false); }, onMessage: message
+});
 
 function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -135,6 +140,7 @@ function showChapter(index) {
 function render() {
     selection = null;
     paper.innerHTML = sanitizeBackupHtml(active.html);
+    arrows.prepare();
     for (const link of paper.querySelectorAll('a')) link.removeAttribute('href');
     const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
     const nodes = [];
@@ -145,7 +151,8 @@ function render() {
         length += node.length;
     }
     const entries = active.entries;
-    const inserts = entries.filter(entry => entry.replacement);
+    const textEntries = entries.filter(entry => entry.change !== 'Arrow');
+    const inserts = textEntries.filter(entry => entry.replacement);
     function addInsert(parent, offset) {
         for (const entry of inserts) {
             if (entry.end !== offset) continue;
@@ -155,7 +162,7 @@ function render() {
         }
     }
     for (const {node, start, end} of nodes) {
-        const touched = entries.filter(entry => entry.start < end && entry.end > start ||
+        const touched = textEntries.filter(entry => entry.start < end && entry.end > start ||
             entry.replacement && entry.end >= start && entry.end <= end);
         if (!touched.length) continue;
         const cuts = new Set([start, end]);
@@ -183,6 +190,7 @@ function render() {
         node.replaceWith(fragment);
     }
     if (!length) addInsert(paper, 0);
+    arrows.render(entries);
     $('cards').replaceChildren();
     $('reviewCount').textContent = entries.length;
     $('entries').setAttribute('aria-label', 'Review ' + entries.length + ' changes, notes and comments');
@@ -192,12 +200,17 @@ function render() {
         $('cards').append(empty);
     }
     for (const entry of entries) {
+        const arrow = entry.change === 'Arrow';
         const card = element('div', null, 'card');
         card.dataset.id = entry.id;
         card.dataset.kind = entry.change ? 'revision' : entry.kind.toLowerCase();
-        const label = entry.change ? entry.replacement ? 'Revision' : 'Strike' : entry.kind;
+        const label = arrow ? entry.arrow.action === 'swap' ? 'Paragraph switch' : 'Paragraph move'
+            : entry.change ? entry.replacement ? 'Revision' : 'Strike' : entry.kind;
         card.append(element('strong', label + (entry.change && entry.body ? ' · ' + entry.kind : ''), 'entry-label'));
-        if (entry.quote) card.append(element(entry.change ? 's' : 'small', entry.quote));
+        if (arrow) {
+            card.append(element('small', arrowLabel(entry)), element('p', entry.quote.slice(0, 160) + (entry.quote.length > 160 ? '…' : ''), 'arrow-excerpt'));
+            card.append(element('p', entry.arrow.to.quote.slice(0, 160) + (entry.arrow.to.quote.length > 160 ? '…' : ''), 'arrow-excerpt'));
+        } else if (entry.quote) card.append(element(entry.change ? 's' : 'small', entry.quote));
         if (entry.replacement) card.append(' ', element('ins', entry.replacement));
         if (entry.body) card.append(element('p', entry.body));
         const actions = element('div');
@@ -216,11 +229,12 @@ function render() {
 
 function highlight(id, toText) {
     let target;
-    for (const node of document.querySelectorAll('#paper [data-link], .card[data-id]')) {
+    for (const node of document.querySelectorAll('#paper [data-link], .paragraph-connector[data-link], .card[data-id]')) {
         const matches = (node.dataset.link || node.dataset.id) === id;
         node.classList.toggle('selected', matches);
         if (matches && toText === node.hasAttribute('data-link')) target ||= node;
     }
+    if (arrows.highlight(id, toText) && toText) return;
     target?.scrollIntoView({block:'center'});
 }
 
@@ -254,6 +268,7 @@ document.addEventListener('selectionchange', () => {
     if (selected.rangeCount && !selected.isCollapsed) rememberRange(selected.getRangeAt(0));
 });
 paper.addEventListener('click', event => {
+    if (arrows.pick(event)) return;
     const selected = window.getSelection();
     if (selected.rangeCount && !selected.isCollapsed) return rememberRange(selected.getRangeAt(0));
     const link = event.target.closest('[data-link]');
@@ -272,9 +287,18 @@ paper.addEventListener('click', event => {
 });
 
 function compose(entry) {
+    arrows.stop();
     pending = entry;
     const revise = entry.change === 'Revise';
-    $('dialogTitle').textContent = entry.change || entry.kind;
+    const arrow = entry.change === 'Arrow';
+    $('dialogTitle').textContent = arrow ? 'Paragraph arrow' : entry.change || entry.kind;
+    $('arrowOptions').hidden = !arrow;
+    $('targetQuote').hidden = !arrow;
+    if (arrow) {
+        $('arrowAction').value = entry.arrow.action;
+        $('arrowSummary').textContent = arrowLabel(entry);
+        $('targetQuote').textContent = entry.arrow.to.quote;
+    }
     $('quote').hidden = !entry.quote;
     $('quote').textContent = entry.quote;
     $('replacement').hidden = !revise;
@@ -301,7 +325,7 @@ for (const button of document.querySelectorAll('[data-tool]')) {
             message('Select the words in the manuscript first.');
             return;
         }
-        if (change && active.entries.some(row => row.change && row.start < anchor.end && row.end > anchor.start)) {
+        if (change && active.entries.some(row => row.change && row.change !== 'Arrow' && row.start < anchor.end && row.end > anchor.start)) {
             message('Open the existing red change in Review to edit or remove it.');
             return;
         }
@@ -318,6 +342,7 @@ async function commit(remove) {
     if (saving) return;
     const entry = {...pending, body:$('body').value.trim(), kind:$('kind').value,
         replacement:pending.change === 'Revise' ? $('writing').value : ''};
+    if (entry.arrow) entry.arrow = {...entry.arrow, action: $('arrowAction').value};
     if (!remove && ((!entry.change && !entry.body) || (entry.change === 'Revise' && !entry.replacement.trim()))) {
         $('error').textContent = 'Enter text before saving.';
         return;
@@ -354,5 +379,9 @@ $('cancel').onclick = () => composer.close();
 composer.oncancel = event => { if (saving) event.preventDefault(); };
 $('entries').onclick = () => $('review').scrollIntoView({block:'start'});
 $('chapter').onchange = () => showChapter(Number($('chapter').value));
+$('arrowTool').onclick = () => arrows.start();
+$('arrowAction').onchange = () => {
+    $('arrowSummary').textContent = arrowLabel({...pending, arrow: {...pending.arrow, action: $('arrowAction').value}});
+};
 $('retry').onclick = () => void openDesk();
 void openDesk();

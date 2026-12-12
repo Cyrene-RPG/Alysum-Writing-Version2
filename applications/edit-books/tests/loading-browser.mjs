@@ -5,7 +5,8 @@ import { resolve, extname } from 'node:path';
 
 const root = resolve(new URL('../../../', import.meta.url).pathname);
 const book = { id: 'mine', user_id: 'me', title: 'The Silver Moon', sections: {
-    body: [{ id: 'one', title: 'Chapter One', content: '<p>The <em>silver</em> moon rose.</p>' }]
+    body: [{ id: 'one', title: 'Chapter One', content: '<p>The <em>silver</em> moon rose.</p><p>The harbor lights flickered on beneath the clouds.</p><p>She folded the letter and stepped outside.</p>' },
+        { id: 'two', title: 'Chapter Two', content: '<p>Morning arrived.</p><p>The harbor was quiet.</p>' }]
 } };
 const stubs = {
     '/core/desktop/studio-session.js': `export async function requireStudioSession(){return {mode:'cloud',user:{id:'me'}};}`,
@@ -93,6 +94,78 @@ try {
         assert.equal(await page.locator('#paper ins').textContent(), 'golden sun');
         assert.match(await page.locator('#cards').innerText(), /Change the time of day/);
         await page.screenshot({path:`test-results/edit-books/cloud-${width}.png`});
+        async function markArrow(from, to, action, comment) {
+            await page.click('#arrowTool');
+            await page.locator('#paper p').nth(from).click();
+            await page.locator('#paper p').nth(to).click();
+            await page.selectOption('#arrowAction', action);
+            await page.fill('#body', comment);
+            await page.click('#apply');
+            await page.waitForSelector('#composer', {state:'hidden'});
+            await page.locator('.paragraph-connector').first().waitFor();
+        }
+        await page.click('#arrowTool');
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#arrowPrompt').isVisible(), false, 'Escape cancels paragraph picking');
+        await page.click('#arrowTool');
+        await page.locator('#paper p').first().click();
+        await page.locator('#paper p').first().click();
+        assert.equal(await page.locator('#composer').isVisible(), false, 'an arrow needs two different paragraphs');
+        assert.match(await page.locator('#arrowPrompt').innerText(), /different paragraph/);
+        await page.locator('#paper p').nth(2).click();
+        await page.selectOption('#arrowAction', 'before');
+        await page.fill('#body', 'Move this opening before she leaves.');
+        await page.click('#apply');
+        await page.waitForSelector('#composer', {state:'hidden'});
+        await page.locator('.paragraph-connector').waitFor();
+        const move = page.locator('.paragraph-connector').first();
+        assert.equal(await move.locator('.arrow-line').getAttribute('marker-start'), null, 'a move has a single arrow head');
+        assert.ok(await move.locator('.arrow-line').getAttribute('marker-end'));
+        await move.locator('.arrow-hit').click();
+        const moveCard = page.locator('#cards .card').filter({hasText:'Move this opening'});
+        assert.match(await page.locator('#cards .selected').innerText(), /Move this opening/);
+        await moveCard.getByRole('button', {name:'Edit',exact:true}).click();
+        await page.selectOption('#arrowAction', 'after');
+        await page.click('#apply');
+        await page.waitForSelector('#composer', {state:'hidden'});
+        await markArrow(2, 1, 'swap', 'Switch these two to build suspense.');
+        await page.reload();
+        await page.locator('.paragraph-connector').nth(1).waitFor();
+        assert.equal(await page.locator('.paragraph-connector').count(), 2, 'both arrow types survive reload');
+        assert.equal(await page.locator('.arrow-line[marker-start]').count(), 1, 'a switch has two arrow heads');
+        assert.match(await page.locator('#cards').innerText(), /Move paragraph 1 after paragraph 3/);
+        assert.match(await page.locator('#cards').innerText(), /Switch these two to build suspense/);
+        assert.equal((await page.locator('#paper s').allTextContents()).join(''), 'silver moon', 'arrows do not strike entire paragraphs');
+        assert.equal(await page.locator('#paper ins').innerText(), 'golden sun', 'arrows preserve other red edits');
+        await page.selectOption('#chapter', '1');
+        await page.waitForFunction(() => document.querySelectorAll('.paragraph-connector').length === 0);
+        await page.selectOption('#chapter', '0');
+        await page.locator('.paragraph-connector').nth(1).waitFor();
+        await page.setViewportSize({width:width === 390 ? 1280 : 390,height:900});
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        assert.ok(await page.evaluate(() => {
+            const path = document.querySelector('.paragraph-connector .arrow-line');
+            const endpoint = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
+            return Math.abs(endpoint.y - document.querySelectorAll('#paper p')[2].getBoundingClientRect().bottom - 6) < 1.5;
+        }), 'the destination follows paragraph reflow after resizing');
+        await page.setViewportSize({width,height:900});
+        await page.locator('#paper').scrollIntoViewIfNeeded();
+        await page.screenshot({path:`test-results/edit-books/arrows-${width}.png`});
+        await moveCard.getByRole('button', {name:'Edit',exact:true}).click();
+        await page.fill('#body', 'Updated move comment');
+        await page.evaluate(() => window.fixture.writeError = {message:'Save unavailable. Please retry.'});
+        await page.click('#apply');
+        await page.getByText('Save unavailable. Please retry.', {exact:true}).waitFor();
+        assert.equal(await page.locator('#composer').isVisible(), true, 'failed saves preserve the comment for retry');
+        await page.evaluate(() => delete window.fixture.writeError);
+        await page.click('#apply');
+        await page.waitForSelector('#composer', {state:'hidden'});
+        await page.locator('#cards .card').filter({hasText:'Updated move comment'}).getByRole('button', {name:'Edit',exact:true}).click();
+        await page.click('#remove');
+        await page.waitForSelector('#composer', {state:'hidden'});
+        await page.reload();
+        await page.locator('.paragraph-connector').waitFor();
+        assert.equal(await page.locator('.paragraph-connector').count(), 1, 'arrow removal persists');
         await scenario({readError:{message:'Cloud is temporarily unavailable.'}});
         await page.getByRole('button', {name:'Try again'}).waitFor();
         assert.match(await page.locator('#message').innerText(), /unavailable/);
@@ -123,8 +196,23 @@ try {
             assert.match(await page.locator('#message').innerText(), /could not be confirmed/);
             await page.clock.resume();
         }
+        await scenario({listError:{code:'PGRST205'}});
+        await page.locator('#paper').waitFor();
+        await page.click('#arrowTool');
+        await page.locator('#paper p').nth(0).focus();
+        await page.keyboard.press('Enter');
+        await page.locator('#paper p').nth(1).focus();
+        await page.keyboard.press('Enter');
+        await page.fill('#body', 'Keep this move on this device.');
+        await page.click('#apply');
+        await page.waitForSelector('#composer', {state:'hidden'});
+        await page.reload();
+        await page.locator('.paragraph-connector').waitFor();
+        assert.match(await page.locator('#saved').innerText(), /This browser/);
+        assert.match(await page.locator('#cards').innerText(), /Keep this move on this device/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.deepEqual(errors, []);
         await page.close();
     }
-    console.log('Cloud loading, copy creation, red edits, reload, recovery and empty shelves passed on phone and desktop.');
+    console.log('Cloud and browser saves, move/switch arrows, comments, reflow, keyboard controls, red edits and loading recovery passed on phone and desktop.');
 } finally { await browser.close(); server.close(); }

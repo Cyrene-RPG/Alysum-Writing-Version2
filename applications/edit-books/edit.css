@@ -165,3 +165,27 @@ footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
     #paper { padding: 24px 22px 40px; font-size: 16.5px; }
     dialog { padding: 22px 18px; }
 }
+/* Paragraph arrows occupy a separate margin so text selection keeps its anchors. */
+.manuscript-body { position: relative; }
+.manuscript-body.has-paragraph-arrows #paper { padding-left: max(42px, min(4vw, 48px)); }
+svg.paragraph-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--edit-red); pointer-events: none; }
+.paragraph-connector { cursor: pointer; pointer-events: none; outline: none; }
+.paragraph-connector .arrow-line, .paragraph-connector .arrow-destination { stroke-width: 2; pointer-events: none; }
+.paragraph-connector .arrow-hit { stroke: transparent; stroke-width: 22; pointer-events: stroke; }
+.paragraph-connector.selected, .paragraph-connector:focus-visible { color: var(--accent-soft, #a78bfa); }
+.paragraph-connector:hover .arrow-line, .paragraph-connector.selected .arrow-line, .paragraph-connector:focus-visible .arrow-line { stroke-width: 3; }
+.arrow-head { stroke: var(--edit-red); stroke-width: 1.5; fill: none; }
+#paper.choosing-paragraphs [role="button"] { cursor: pointer; outline: 1px dashed color-mix(in srgb, var(--accent-soft, #a78bfa) 50%, transparent); outline-offset: 5px; border-radius: 3px; }
+#paper .arrow-source, #paper .arrow-linked { outline: 2px solid var(--accent-soft, #a78bfa); outline-offset: 5px; border-radius: 3px; }
+#arrowTool[aria-pressed="true"] { background: color-mix(in srgb, var(--edit-accent) 35%, transparent); border-color: var(--accent-soft, #a78bfa); }
+#arrowPrompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-basis: 100%; padding: 8px 10px; border-top: 1px solid var(--edit-line); font-size: 12px; }
+.tools #arrowPrompt button { min-height: 36px; padding: 6px 10px; flex: none; }
+#arrowSummary { font-size: 13px; font-weight: 700; }
+.arrow-help, .arrow-excerpt { font-size: 12px; color: var(--ui-muted, #c8c8c8); }
+.card .arrow-excerpt { padding-left: 10px; border-left: 2px solid var(--edit-line); font-size: 12px; }
+@media (max-width: 600px) {
+    #entries { position: relative; }
+    #reviewCount { position: absolute; top: 3px; right: 3px; margin: 0; background: var(--edit-panel); }
+    .tools > button { font-size: 10px; padding-inline: 0; }
+    #arrowPrompt { font-size: 11px; }
+}

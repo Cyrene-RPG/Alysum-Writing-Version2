@@ -53,7 +53,7 @@
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
     <link rel="stylesheet" href="/applications/main-site/pages-css/workspace-nav.css?v=40">
-    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=3">
+    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=4">
 </head>
 <body class="edit-page">
 <header class="wd-welcome-bar ui-bar edit-header">
@@ -114,9 +114,13 @@
             <button data-tool="Note" title="Add a passage or chapter note">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M14 3v7h7L14 3Z"/><path d="M7 14h8M7 17h5"/></svg><span>Note</span>
             </button>
+            <button id="arrowTool" aria-pressed="false" title="Mark a paragraph move or switch with a curved arrow">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9a5 5 0 0 1 5-5h9m-4-3 4 3-4 4M9 20h10m-3-3 3 3-3 3"/></svg><span>Arrows</span>
+            </button>
             <button id="entries" title="Jump to changes, notes and comments">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4m-6 9 2 2 4-4m-6 9 2 2 4-4M13 6h8M13 13h8M13 20h8"/></svg><span>Review <span id="reviewCount">0</span></span>
             </button>
+            <div id="arrowPrompt" role="status" hidden><span></span><button type="button">Cancel</button></div>
         </div>
         <div class="layout">
             <article class="manuscript panel">
@@ -125,10 +129,10 @@
                     <h2 id="chapterName"></h2>
                     <details class="guide">
                         <summary>Editing tips</summary>
-                        <p>Select text to revise, strike or comment. Tap a spot to insert text, or add a chapter note. Tap a marked passage to find its review card.</p>
+                        <p>Select text to revise, strike or comment. Tap a spot to insert text, or add a chapter note. Use Arrows to connect two paragraphs for a proposed move or switch. Tap a marked passage or arrow to find its review card.</p>
                     </details>
                 </div>
-                <div id="paper" class="writer-page" tabindex="0" aria-label="Manuscript"></div>
+                <div id="manuscriptBody" class="manuscript-body"><div id="paper" class="writer-page" tabindex="0" aria-label="Manuscript"></div></div>
             </article>
             <aside id="review" class="panel" aria-label="Changes and notes">
                 <p class="eyebrow">Your next draft</p>
@@ -142,7 +146,13 @@
 <dialog id="composer" class="panel" aria-labelledby="dialogTitle">
     <form id="form">
         <h2 id="dialogTitle"></h2>
+        <div id="arrowOptions" hidden>
+            <label>Arrow action<select id="arrowAction"><option value="before">Move before the destination paragraph</option><option value="after">Move after the destination paragraph</option><option value="swap">Switch the two paragraphs</option></select></label>
+            <p id="arrowSummary"></p>
+            <p class="arrow-help">The arrow marks a suggested change in this edit draft.</p>
+        </div>
         <blockquote id="quote"></blockquote>
+        <blockquote id="targetQuote" hidden></blockquote>
         <label id="replacement">New text<textarea id="writing" rows="5"></textarea></label>
         <label id="kindLabel">Link to<select id="kind"><option>Comment</option><option>Note</option></select></label>
         <label id="bodyLabel"><span id="bodyTitle">Comment</span><textarea id="body" rows="4"></textarea></label>
@@ -154,5 +164,5 @@
         </footer>
     </form>
 </dialog>
-<script type="module" src="/applications/edit-books/edit.js?v=3"></script>
+<script type="module" src="/applications/edit-books/edit.js?v=4"></script>
 </body></html>
