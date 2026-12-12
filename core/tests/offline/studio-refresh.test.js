@@ -6,8 +6,8 @@ const source=await readFile(new URL('../../../applications/main-site/public/sw.j
 const studio=await readFile(new URL('../../../applications/studio/pages/studio.html',import.meta.url),'utf8');
 function fixture({fetchResponse=async()=>new Response(studio),cached=true}={}){
  const listeners={},entries=new Map();if(cached)entries.set('/studio',new Response('<p>Old Studio menu</p>'));
- const key=request=>typeof request==='string'?request:new URL(request.url).pathname;
- const cache={async match(request){return entries.get(key(request))?.clone();},async put(request,response){entries.set(key(request),response);}};
+ const key=request=>typeof request==='string'?request:new URL(request.url).pathname+new URL(request.url).search;
+ const cache={async match(request,options){return (entries.get(key(request)) || (options?.ignoreSearch?entries.get(key(request).split('?')[0]):null))?.clone();},async put(request,response){entries.set(key(request),response);}};
  const context=vm.createContext({URL,Response,Request,clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,Math.min(ms,25)),fetch:fetchResponse,
    caches:{async open(){return cache;}},self:{location:{origin:'https://alysumwriting.com'},addEventListener:(name,fn)=>listeners[name]=fn}});
  vm.runInContext(source,context);
@@ -67,4 +67,19 @@ test('studio css falls back to the saved sheet only when the network fails',asyn
  f.entries.set('/css/studio/page.css',new Response('saved sheet'));
  const {response}=await f.asset('/css/studio/page.css?v=18');
  assert.equal(await response.text(),'saved sheet');
+});
+test('a stalled Studio module uses the cached matching release without waiting for its network response',async()=>{
+ let finish;const f=fixture({fetchResponse:()=>new Promise(resolve=>finish=resolve)});
+ f.entries.set('/js/studio/page.js?v=14071',new Response('matching Studio release'));
+ const {response,pending}=await f.asset('/js/studio/page.js?v=14071');
+ assert.equal(await response.text(),'matching Studio release');
+ finish(new Response('fresh matching release'));await Promise.all(pending);
+});
+test('a slow Studio module cannot borrow an older release from the cache',async()=>{
+ let finish,returned=false;const f=fixture({fetchResponse:()=>new Promise(resolve=>finish=resolve)});
+ f.entries.set('/js/studio/page.js?v=old',new Response('old code'));
+ const result=f.asset('/js/studio/page.js?v=new').then(value=>{returned=true;return value;});
+ await new Promise(resolve=>setTimeout(resolve,40));
+ assert.equal(returned,false);
+ finish(new Response('new code'));assert.equal(await (await result).response.text(),'new code');
 });

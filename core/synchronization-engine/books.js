@@ -11,7 +11,7 @@ import {
     updateBook as updateLocalBook,
 } from "./local-adapter.js";
 import * as cloud from "./cloud-adapter.js?v=6";
-import { removeLocalListing } from "../publishing/post-work.js";
+import { removeLocalListing } from "../publishing/local-listings.js";
 import {
     createEmptyBook,
     ensureChapterIds,

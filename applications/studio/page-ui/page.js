@@ -14,10 +14,7 @@ import { requireStudioSession } from "@alysum/desktop/studio-session.js";
 import { createBooksApi } from "@alysum/synchronization-engine/books.js?v=designer27";
 import { countBookChapters, createEmptyBook } from "@alysum/writing-engine/manuscript.js";
 import { countWordsInSections } from "@alysum/writing-engine/word-count.js";
-import { initWorkspaceShell } from "./shell.js?v=13";
-import { bindBookMenu } from "./book-menu.js?v=8";
 import { splitStudioGroups, lastWorkedAt } from "./book-groups.js?v=3";
-import { bindManuscriptImport } from "./manuscript-import.js";
 import { loadWorkspaceProfile, peekWorkspaceProfile } from "@alysum/account/workspace-profile.js";
 import { getWritingStats } from "@alysum/account/writing-stats.js";
 import { localDayKey, localMonthStartKey, localWeekStartKey } from "@alysum/writing-engine/day-stats.js";
@@ -28,7 +25,17 @@ import {
     safeCoverUrl,
     rememberCover,
 } from "@alysum/publishing/cover-upload.js?v=5";
-import { markBooksWithLiveListings } from "@alysum/publishing/post-work.js?v=8";
+
+// Account chrome is independent of the bookshelf's initial render.
+let workspaceShell, shellLoading, welcomeOptions = {};
+function initWorkspaceShell(options) {
+    Object.assign(welcomeOptions, options);
+    if (workspaceShell) { workspaceShell.initWorkspaceShell(welcomeOptions); return; }
+    shellLoading ||= import('./shell.js?v=13').then(module => {
+        workspaceShell = module;
+        workspaceShell.initWorkspaceShell(welcomeOptions);
+    }).catch(error => { shellLoading = null; console.warn('Workspace controls could not load', error); });
+}
 
 function escapeHtml(str) {
     return String(str ?? "")
@@ -638,6 +645,7 @@ async function boot() {
         books=next;
         paintShelf();
         if(session.mode!=="cloud"||!isProbablyOnline())return;
+        const { markBooksWithLiveListings } = await import("/core/publishing/post-work.js?v=8");
         const marked=await markBooksWithLiveListings(supabase,next);
         if(turn!==bookLoadTurn)return;
         const flags=new Set(marked.filter(row=>row._hasLibraryRow).map(row=>String(row.id)));
@@ -666,7 +674,8 @@ async function boot() {
 
     const reminders = mountStudioBookReminders({client:supabase,session});
     if(reminders) mountBookReminderPopup({service:createNotificationService(supabase)});
-    const bookMenu = bindBookMenu({
+    let menuLoading;
+    const getBookMenu = () => menuLoading ||= import("./book-menu.js?v=8").then(({bindBookMenu}) => bindBookMenu({
         onReminders: book => reminders?.open(book),
         getBooks: () => books,
         setBooks(next) { localBookChanges++; books = next; },
@@ -675,22 +684,42 @@ async function boot() {
         supabase,
         session,
         status,
-    });
+    })).catch(error => { menuLoading = null; throw error; });
 
-    const importer = bindManuscriptImport({
+    let importerLoading;
+    const getImporter = () => importerLoading ||= import("./manuscript-import.js").then(({bindManuscriptImport}) => bindManuscriptImport({
         api,
         onCreated(created) {
             window.location.href = `/editor?book=${encodeURIComponent(created.id)}`;
         },
         returnFocus: () => document.getElementById("importBookCard"),
+    })).catch(error => { importerLoading = null; throw error; });
+    const openImport = async file => {
+        if (status) status.textContent = "Opening import tools…";
+        try {
+            const importer = await getImporter();
+            paintStudioStatus();
+            importer.open(file);
+        } catch (error) {
+            if (status) status.textContent = error.message || "Could not open the importer. Try Upload book again.";
+        }
+    };
+    let dragDepth = 0;
+    const hasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files");
+    document.body.addEventListener("dragenter", event => { if (hasFiles(event)) { event.preventDefault(); dragDepth++; document.body.classList.add("is-file-drag"); } });
+    document.body.addEventListener("dragover", event => { if (hasFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } });
+    document.body.addEventListener("dragleave", () => { if (!(dragDepth = Math.max(0, dragDepth - 1))) document.body.classList.remove("is-file-drag"); });
+    document.body.addEventListener("drop", event => {
+        if (!hasFiles(event)) return;
+        event.preventDefault(); dragDepth = 0; document.body.classList.remove("is-file-drag");
+        const file = event.dataTransfer.files?.[0]; if (file) void openImport(file);
     });
-    importer.bindDrop(document.body);
     const audioApi = createAudiobooksApi(session.mode === "cloud" ? supabase : null, session.mode === "cloud" ? session.user.id : "");
     const scriptApi = createScreenplaysApi(session.mode === "cloud" ? supabase : null, session.user.id);
     const formatChoice = mountBookFormatChoice({
         session, getBooks: () => books,
         createWritten: () => api.insertBook(createEmptyBook()),
-        importWritten: () => importer.open(),
+        importWritten: () => openImport(),
         createAudio: details => audioApi.save(null, details),
         createScript: details => scriptApi.create(details),
     });
@@ -722,7 +751,9 @@ async function boot() {
         if (gear) {
             event.preventDefault();
             event.stopPropagation();
-            bookMenu.openFromGear(gear);
+            if (status) status.textContent = "Opening book options…";
+            try { (await getBookMenu()).openFromGear(gear); paintStudioStatus(); }
+            catch (error) { if (status) status.textContent = error.message || "Could not open book options. Try again."; }
             return;
         }
         if (event.target.closest("#importBookCard")) {

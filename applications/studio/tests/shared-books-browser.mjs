@@ -27,7 +27,14 @@ const pw=await import(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),name=pro
 try{
  for(const width of [320,390,1280]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  let releaseStartup;
+  const optionalTools=new Promise(resolve=>releaseStartup=resolve);
+  page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>{
+    const url=new URL(r.request().url());
+    if(url.origin!==base)return r.abort();
+    if(['/applications/studio/page-ui/shell.js','/applications/studio/page-ui/book-menu.js','/applications/studio/page-ui/manuscript-import.js'].includes(url.pathname))return optionalTools.then(()=>r.continue());
+    return r.continue();
+  });
   let downloads = 0;
   page.on('request', request => {
     if (request.url() === 'https://covers.example.test/first.png') downloads++;
@@ -36,7 +43,22 @@ try{
     contentType:'image/svg+xml', headers:{'Access-Control-Allow-Origin':'*'},
     body:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180"></svg>'
   }));
-  await page.goto(base+'/studio');await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
+  const started=Date.now();
+  await page.goto(base+'/studio',{waitUntil:'commit'});
+  await page.locator('#bookList .studio-book').first().waitFor({timeout:2000});
+  console.log('Cached shelf visible while optional tools are stalled at '+width+'px in '+(Date.now()-started)+'ms');
+  releaseStartup();
+  await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
+  await page.click('#newBookCard');
+  await page.locator('.audio-dialog:visible').getByRole('button',{name:'Close',exact:true}).click();
+  await page.click('#importBookCard');
+  await page.locator('.audio-dialog:visible [data-format="written"]').click();
+  await page.locator('#importOverlay:not([hidden])').waitFor();
+  await page.click('#importClose');
+  await page.locator('#bookList [data-book-gear]').first().click();
+  await page.locator('#gearPopover:not([hidden])').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#gearPopover').waitFor({state:'hidden'});
   const firstCover=page.locator('#bookList .studio-book-art');
   assert.equal(await firstCover.getAttribute('loading'),'eager');
   assert.equal(await firstCover.getAttribute('fetchpriority'),'high');

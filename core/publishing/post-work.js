@@ -1,3 +1,5 @@
+import { readLocalListings, writeLocalListings } from './local-listings.js';
+export { removeLocalListing } from './local-listings.js';
 import { publicWorkTags, readWorkTags, freeFanfictionForm } from "./work-tags.js";
 import { stripStoryBibleMetadata } from "../encyclopedia/model.js";
 import { normalizeWarningState } from "./content-warnings.js";
@@ -19,25 +21,6 @@ import {
     normalizePageLookSaved,
     normalizeTextColor,
 } from "./publish-meta.js?v=7";
-
-const LOCAL_KEY = "alysum:library:local-listings";
-
-function readLocalListings() {
-    try {
-        const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
-        return Array.isArray(raw) ? raw : [];
-    } catch {
-        return [];
-    }
-}
-
-function writeLocalListings(rows) {
-    try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(rows));
-    } catch {
-        /* ignore */
-    }
-}
 
 export function readLocalLibraryListings() {
     return readLocalListings();
@@ -176,12 +159,6 @@ function upsertLocal(row) {
     const rows = readLocalListings().filter((item) => item.id !== row.id);
     rows.unshift(row);
     writeLocalListings(rows);
-}
-
-export function removeLocalListing(id) {
-    const bookId = String(id || "");
-    if (!bookId) return;
-    writeLocalListings(readLocalListings().filter((row) => String(row.id) !== bookId));
 }
 
 function listingOwnerId(book, sessionUserId) {

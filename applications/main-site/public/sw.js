@@ -2,7 +2,7 @@
  * Strategy:
  *   - Studio/Editor HTML: network-first, ignore navigation preload, offline cache fallback
  *   - Other HTML documents: network-first (fall back to cache, then offline page)
- *   - Studio CSS/JS: wait for the network. A saved copy is only for when the network fails.
+ *   - Studio CSS/JS: network-first, then an exact-version cached copy after 1.5s.
  *   - Other same-origin assets: network-first, 4s timeout -> cache
  *   - Cross-origin (Firebase, gstatic, googleapis, etc.): bypass entirely
  *   - Install activates immediately. Precache must not delay a phone onto the new worker.
@@ -10,7 +10,7 @@
  * Bump SW_VERSION when shipping breaking shell changes to force a refresh.
  */
 
-const SW_VERSION = 'v2.65.3';
+const SW_VERSION = 'v2.65.4';
 // This worker update is compatible with the previous offline cache format.
 const CACHE_VERSION = 'v2.65.2';
 const SHELL_CACHE = `alysum-shell-${CACHE_VERSION}`;
@@ -122,7 +122,7 @@ async function networkFirstWorkspaceHtml(event) {
   let timer;
   const first = await Promise.race([
     network,
-    new Promise(resolve => { timer = setTimeout(() => resolve(null), 12000); }),
+    new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); }),
   ]);
   clearTimeout(timer);
   if (first && first.ok) return first;
@@ -171,8 +171,8 @@ function isStudioPaintAsset(url) {
 }
 
 // Network-first: online users see a deploy on the *first* reload, not the second.
-// Studio paint files wait for the network so a saved stylesheet cannot keep the
-// sliced shelf on screen. Other assets still fall back after 4s.
+// Studio can reuse the exact requested release on a slow connection. Other
+// assets retain their existing update and offline behavior.
 async function networkFirstAsset(event) {
   const request = event.request;
   const url = new URL(request.url);
@@ -202,7 +202,27 @@ async function networkFirstAsset(event) {
     return await cache.match(request) || fresh || new Response('', { status: 504 });
   }
 
-  if (isStudioPaintAsset(url) || /\/writing-companion\.(?:js|css)$/.test(url.pathname) || url.pathname.startsWith('/js/editor/')) {
+  if (isStudioPaintAsset(url)) {
+    let timer;
+    const first = await Promise.race([
+      network,
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); }),
+    ]);
+    clearTimeout(timer);
+    if (first && first.ok) return first;
+    event.waitUntil(network);
+    // Only an exact version may bypass a slow request. Another release could
+    // expect different controls in the page that is already on screen.
+    const exact = await cache.match(request) || await shell.match(request);
+    if (exact) return exact;
+    const fresh = await network;
+    if (fresh && fresh.ok) return fresh;
+    return await cache.match(request, { ignoreSearch: true })
+      || await shell.match(request, { ignoreSearch: true })
+      || fresh || new Response('', { status: 504 });
+  }
+
+  if (/\/writing-companion\.(?:js|css)$/.test(url.pathname) || url.pathname.startsWith('/js/editor/')) {
     const fresh = await network;
     if (fresh && fresh.ok) return fresh;
     const saved = await cache.match(request)
