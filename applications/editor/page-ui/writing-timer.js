@@ -59,6 +59,7 @@ export function mountWritingTimer(userId, bookId) {
         <div data-session hidden>
             <p data-state></p>
             <div class="wt-clock" role="timer"></div>
+            <p data-summary hidden></p>
             <p data-words></p>
             <progress hidden aria-label="Word target progress"></progress>
         </div>
@@ -78,6 +79,12 @@ export function mountWritingTimer(userId, bookId) {
     try { session = JSON.parse(sessionStorage.getItem(key)); } catch { /* Use this page only. */ }
 
     if (session) {
+        // Earlier timers only retained the net total.
+        if (session.written == null) {
+            session.partial = true;
+            session.written = 0;
+            session.deleted = 0;
+        }
         mode = session.limit ? "countdown" : "stopwatch";
         if (session.limit) duration = session.limit / 1000;
         goal = session.goal;
@@ -175,6 +182,12 @@ export function mountWritingTimer(userId, bookId) {
         return session.elapsed + (session.started === null ? 0 : Math.max(0, Date.now() - session.started));
     }
 
+    function summary() {
+        const count = n => n.toLocaleString() + (n === 1 ? " word" : " words");
+        const totals = count(session.written) + " written · " + count(session.deleted) + " deleted";
+        return session.partial ? totals + " since update" : totals;
+    }
+
     function render() {
         clearTimeout(tick);
         find("[data-setup]").hidden = !!session;
@@ -190,9 +203,9 @@ export function mountWritingTimer(userId, bookId) {
         if (done && !session.announced && !document.hidden) {
             session.announced = true;
             save();
-            notice.textContent = "Time’s up · " + Math.max(0, session.words).toLocaleString() + " words";
+            notice.textContent = "Time’s up\n" + summary();
             notice.hidden = false;
-            noticeTimeout = setTimeout(() => { notice.hidden = true; }, 6000);
+            noticeTimeout = setTimeout(() => { notice.hidden = true; }, 10000);
         }
         const running = session.started !== null && !done;
         const seconds = session.limit ? Math.max(0, Math.ceil((session.limit - ms) / 1000)) : Math.floor(ms / 1000);
@@ -207,6 +220,9 @@ export function mountWritingTimer(userId, bookId) {
         if (!dialog.open) return;
         find("[data-state]").textContent = state;
         find("[role=timer]").textContent = time;
+        find("[data-summary]").hidden = !done;
+        if (done) find("[data-summary]").textContent = summary();
+        find("[data-words]").hidden = done && !session.goal;
         find("[data-words]").textContent = words.toLocaleString() +
             (session.goal ? " / " + session.goal.toLocaleString() : "") + " words" + (reached ? " · Target reached" : "");
         progress.hidden = !session.goal;
@@ -231,7 +247,7 @@ export function mountWritingTimer(userId, bookId) {
     action.onclick = () => {
         if (!session) {
             session = { limit: mode === "countdown" ? duration * 1000 : 0, started: Date.now(),
-                elapsed: 0, words: 0, goal: custom.hidden ? goal : Number(custom.value) };
+                elapsed: 0, words: 0, written: 0, deleted: 0, goal: custom.hidden ? goal : Number(custom.value) };
             dialog.close();
         } else if (session.limit && elapsed() >= session.limit) {
             reset.click();
@@ -253,6 +269,8 @@ export function mountWritingTimer(userId, bookId) {
     return {
         record(delta) {
             if (!session || session.started === null || (session.limit && elapsed() >= session.limit)) return;
+            session.written += Math.max(0, delta);
+            session.deleted += Math.max(0, -delta);
             session.words += delta;
             save();
         }

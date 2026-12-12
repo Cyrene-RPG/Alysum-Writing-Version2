@@ -1,4 +1,4 @@
-import { mountWritingTimer } from "./writing-timer.js";
+import { mountWritingTimer } from "./writing-timer.js?v=2";
 import { mountEditorDailyGoal } from "./daily-goal.js";
 import { mountCustomDictionaries } from "./custom-dictionaries.js?v=1";
 import { mountTypewriterSound } from "./typewriter-sound.js?v=5";

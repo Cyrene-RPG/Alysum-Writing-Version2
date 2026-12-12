@@ -108,7 +108,12 @@
     left: 50%;
     transform: translateX(-50%);
     pointer-events: none;
-    white-space: nowrap;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    white-space: pre-line;
+    line-height: 1.5;
     border: 1px solid var(--accent, #8b5cf6);
     background: var(--alysum-ui-panel, #1d1b2b);
     color: var(--text, white);
@@ -116,3 +121,5 @@
     padding: 12px 20px;
     border-radius: 24px;
 }
+
+.wt-notice::first-line { font-weight: 700; }
