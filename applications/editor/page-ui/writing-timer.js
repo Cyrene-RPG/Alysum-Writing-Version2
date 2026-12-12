@@ -27,7 +27,19 @@ export function mountWritingTimer(userId, bookId) {
 
     const notice = document.createElement("div");
     notice.className = "wt-notice";
-    notice.setAttribute("role", "status");
+    notice.setAttribute("popover", "manual");
+    notice.innerHTML = `
+        <button type="button" aria-label="Dismiss results">×</button>
+        <div role="status" aria-atomic="true"></div>
+        <div class="wt-confetti" aria-hidden="true"></div>`;
+    const confetti = notice.querySelector(".wt-confetti");
+    for (let i = 0; i < 24; i++) {
+        const piece = document.createElement("i");
+        piece.style.setProperty("--x", (i * 37 % 100) + "%");
+        piece.style.setProperty("--delay", (i % 7) * 95 + "ms");
+        piece.style.setProperty("--angle", i * 53 + "deg");
+        confetti.append(piece);
+    }
     notice.hidden = true;
     document.body.append(notice);
     let noticeTimeout;
@@ -59,7 +71,7 @@ export function mountWritingTimer(userId, bookId) {
         <div data-session hidden>
             <p data-state></p>
             <div class="wt-clock" role="timer"></div>
-            <p data-summary hidden></p>
+            <div data-summary hidden></div>
             <p data-words></p>
             <progress hidden aria-label="Word target progress"></progress>
         </div>
@@ -182,10 +194,27 @@ export function mountWritingTimer(userId, bookId) {
         return session.elapsed + (session.started === null ? 0 : Math.max(0, Date.now() - session.started));
     }
 
-    function summary() {
-        const count = n => n.toLocaleString() + (n === 1 ? " word" : " words");
-        const totals = count(session.written) + " written · " + count(session.deleted) + " deleted";
-        return session.partial ? totals + " since update" : totals;
+    function dismiss() {
+        clearTimeout(noticeTimeout);
+        if (notice.hidePopover && notice.matches(":popover-open")) notice.hidePopover();
+        notice.hidden = true;
+    }
+    notice.querySelector("button").onclick = dismiss;
+
+    function results() {
+        const card = document.createElement("div");
+        card.className = "wt-results";
+        const reached = session.goal > 0 && session.words >= session.goal;
+        card.innerHTML = `
+            <div class="wt-medal" aria-hidden="true"><span>★</span></div>
+            <div class="wt-kicker">Time’s up</div>
+            <strong class="wt-headline">${reached ? "Goal smashed!" : "Sprint complete!"}</strong>
+            <div class="wt-scores">
+                <div><b>${session.written.toLocaleString()}</b> ${session.written === 1 ? "word" : "words"} written</div>
+                <div><b>${session.deleted.toLocaleString()}</b> ${session.deleted === 1 ? "word" : "words"} deleted</div>
+            </div>
+            ${session.partial ? "<small>Counts since the update</small>" : ""}`;
+        return card;
     }
 
     function render() {
@@ -203,9 +232,14 @@ export function mountWritingTimer(userId, bookId) {
         if (done && !session.announced && !document.hidden) {
             session.announced = true;
             save();
-            notice.textContent = "Time’s up\n" + summary();
+            notice.querySelector("[role=status]").replaceChildren(results());
             notice.hidden = false;
-            noticeTimeout = setTimeout(() => { notice.hidden = true; }, 10000);
+            if (dialog.open) {
+                notice.hidden = true;
+            } else {
+                notice.showPopover?.();
+                noticeTimeout = setTimeout(dismiss, 10000);
+            }
         }
         const running = session.started !== null && !done;
         const seconds = session.limit ? Math.max(0, Math.ceil((session.limit - ms) / 1000)) : Math.floor(ms / 1000);
@@ -221,7 +255,8 @@ export function mountWritingTimer(userId, bookId) {
         find("[data-state]").textContent = state;
         find("[role=timer]").textContent = time;
         find("[data-summary]").hidden = !done;
-        if (done) find("[data-summary]").textContent = summary();
+        find("[data-state]").hidden = find("[role=timer]").hidden = done;
+        if (done) find("[data-summary]").replaceChildren(results());
         find("[data-words]").hidden = done && !session.goal;
         find("[data-words]").textContent = words.toLocaleString() +
             (session.goal ? " / " + session.goal.toLocaleString() : "") + " words" + (reached ? " · Target reached" : "");
@@ -233,13 +268,13 @@ export function mountWritingTimer(userId, bookId) {
     }
 
     function open() {
+        dismiss();
         dialog.showModal();
         render();
     }
     button.onclick = status.onclick = open;
     reset.onclick = () => {
-        clearTimeout(noticeTimeout);
-        notice.hidden = true;
+        dismiss();
         session = null;
         save();
         render();

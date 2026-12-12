@@ -99,7 +99,8 @@ try {
   await action.click();
   const status = page.locator('.wt-status');
   await page.waitForFunction(()=>document.querySelector('.wt-status').textContent==='Time’s up');
-  assert.match(await page.locator('.wt-notice').textContent(), /0 words written · 0 words deleted/);
+  assert.deepEqual(await page.locator('.wt-notice .wt-scores b').allTextContents(), ['0', '0']);
+  await page.getByRole('button', {name:'Dismiss results'}).click();
   await status.click();
   await panel.locator('[data-reset]').click();
   await panel.getByText('10m',{exact:true}).click();
@@ -124,9 +125,14 @@ try {
     Date.now = () => now + 601000;
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  assert.match(await page.locator('.wt-notice').innerText(), /3 words written · 1 word deleted/);
+  const result = page.locator('.wt-notice');
+  assert.deepEqual(await result.locator('.wt-scores b').allTextContents(), ['3', '1']);
+  assert.ok(await result.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  await page.waitForTimeout(600);
+  await page.screenshot({path:out+'/celebration-'+width+'.png'});
+  await result.locator('button').click();
   await status.click();
-  assert.equal(await panel.locator('[data-summary]').innerText(), '3 words written · 1 word deleted');
+  assert.deepEqual(await panel.locator('[data-summary] b').allTextContents(), ['3','1']);
   await panel.locator('[data-close]').click();
   await status.click();
   await panel.locator('[data-reset]').click();
