@@ -1,3 +1,4 @@
+import { mountWritingTimer } from "./writing-timer.js";
 import { mountEditorDailyGoal } from "./daily-goal.js";
 import { mountCustomDictionaries } from "./custom-dictionaries.js?v=1";
 import { mountTypewriterSound } from "./typewriter-sound.js?v=5";
@@ -55,7 +56,7 @@ import {
     cleanSections,
 } from "./page/helpers.js?v=42";
 import { createFolderView } from "./page/folder-view.js?v=41";
-import { mountWriterChrome } from "./page/chrome.js?v=48";
+import { mountWriterChrome } from "./page/chrome.js?v=49";
 import { mountTypewriter } from "./page/typewriter.js?v=45";
 import { maybeCreateAutoVersion } from "@alysum/writing-engine/version-api.js";
 import { mountPreviewSession } from "./page/preview-session.js?v=23";
@@ -377,6 +378,7 @@ async function boot() {
         document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
+    const writingTimer = mountWritingTimer(session.user?.id, bookId);
     let closing = false;
 
     function persist(next, immediate = false, options = {}) {
@@ -404,7 +406,10 @@ async function boot() {
             added: Math.max(0, wordChange),
             removed: Math.max(0, -wordChange),
         });
-        if (wordChange !== 0) dailyGoal.refresh();
+        if (wordChange !== 0) {
+            writingTimer.record(wordChange);
+            dailyGoal.refresh();
+        }
         if (wordChange > 0) checkGoalMilestones();
         book._rev = ++bookRev;
         paintWordCount(chapterWordsEl, totalWordsEl, book, selectedId);

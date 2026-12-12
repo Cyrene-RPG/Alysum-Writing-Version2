@@ -12,6 +12,7 @@ assert.equal(keyboardIsOpen({innerHeight:480,visualHeight:480,restingHeight:844,
 const root=resolve(new URL('../../../',import.meta.url).pathname);
 const setup=`
 import {mountWriterChrome} from '/applications/editor/page-ui/page/chrome.js';
+import {mountWritingTimer} from '/applications/editor/page-ui/writing-timer.js';
 import {mountEditorSound} from '/applications/editor/page-ui/sound.js';
 import {mountTypewriter} from '/applications/editor/page-ui/page/typewriter.js';
 import {mountPendingRecovery} from '/applications/editor/page-ui/pending-recovery.js';
@@ -30,6 +31,7 @@ const ids=['treeToggle','settingsCollapse','railToggle','tabChapters','tabBook',
 const args=Object.fromEntries(ids.map(id=>[id,$(id)]));
 window.writerChrome=mountWriterChrome({...args,shell:$('writerShell'),tree:$('chapterTree'),backdrop:$('writerShellBackdrop')});
 mountEditorSound();
+const timer=mountWritingTimer('reader','book');
 mountTypewriter({pageEl:$('pageEditor'),editor:{focus:()=>$('pageEditor').focus()},typewriterExit:$('typewriterExit')});
 if(new URL(location.href).searchParams.has('recovery'))mountPendingRecovery({api:{listRecoveryCopies:()=>[{key:'test:book:tab',book:{id:'test',updated:1,_localRevision:'one',sections:{}}}]},bookId:'test',anchor:$('saveFeedback')});
 window.goalProfile={wordGoalMode:'track',writingGoal:200};
@@ -37,7 +39,7 @@ const userId='daily-goal-test';
 if(!localStorage.getItem('alysum:typed-words:'+userId))recordTypedWords({userId,added:20});
 window.dailyGoal=mountEditorDailyGoal({anchor:$('editorActionRow'),getStats:()=>getWritingStats(window.goalProfile,{userId})});
 let previousWords=countWordsInHtml($('pageEditor').innerHTML);
-$('pageEditor').addEventListener('input',event=>{const words=countWordsInHtml($('pageEditor').innerHTML),change=countedWordDelta(previousWords,words,event);previousWords=words;recordTypedWords({userId,added:Math.max(0,change),removed:Math.max(0,-change)});window.dailyGoal.refresh();});
+$('pageEditor').addEventListener('input',event=>{const words=countWordsInHtml($('pageEditor').innerHTML),change=countedWordDelta(previousWords,words,event);previousWords=words;timer.record(change);recordTypedWords({userId,added:Math.max(0,change),removed:Math.max(0,-change)});window.dailyGoal.refresh();});
 const breaks=new URL(location.href).searchParams.get('breaks');
 if(breaks){
   const key='alysum:editor:break-reminder:test';
@@ -76,6 +78,51 @@ const pw=await import(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 const name=process.env.EDITOR_TOOLS_BROWSER||'chromium',browser=await pw[name].launch();
 const out='test-results/editor-mobile-tools';await mkdir(out,{recursive:true});
 try {
+ for (const width of [320, 390, 1280]) {
+  const page = await browser.newPage({viewport:{width,height:800},isMobile:width<=720,hasTouch:width<=720});
+  page.setDefaultTimeout(4500);
+  await page.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+  await page.goto(base+'/fixture');
+  await page.waitForFunction(()=>window.toolsReady);
+  if (width<=720) await page.locator('#mobileRailOpen').tap();
+  await page.locator('#writing-timer').click();
+  const panel = page.locator('.writing-timer');
+  const action = panel.locator('[data-action]');
+  assert.equal(await panel.locator('[aria-label="Minutes"]').getAttribute('aria-valuenow'),'20');
+  assert.ok(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+  await page.screenshot({path:out+'/timer-'+width+'.png'});
+  await panel.getByText('10m',{exact:true}).click();
+  await panel.locator('[aria-label="Minutes"]').press('Home');
+  assert.equal(await action.isDisabled(),true);
+  await panel.locator('[aria-label="Seconds"]').press('ArrowUp');
+  await panel.locator('[data-goal="250"]').click();
+  await action.click();
+  const status = page.locator('.wt-status');
+  await page.waitForFunction(()=>document.querySelector('.wt-status').textContent==='Time’s up');
+  await status.click();
+  await panel.locator('[data-reset]').click();
+  await panel.getByText('Stopwatch',{exact:true}).click();
+  await panel.locator('[data-custom]').click();
+  await panel.locator('input').fill('2');
+  await action.click();
+  await page.locator('#pageEditor').focus();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' two words');
+  await status.click();
+  assert.match(await panel.locator('[data-words]').innerText(),/2 \/ 2 words · Target reached/);
+  await action.click();
+  await page.reload();
+  await page.waitForFunction(()=>window.toolsReady);
+  await status.click();
+  assert.equal(await action.innerText(),'Resume');
+  await action.click();
+  assert.equal(await panel.isVisible(),false);
+  await status.click();
+  await panel.locator('[data-reset]').click();
+  assert.equal(await status.isVisible(),false);
+  await page.close();
+  console.log('Timer passed at '+width);
+ }
  for(const legacy of [false,true])for(const width of [320,390,720,721,1280]){
   const page=await browser.newPage({viewport:{width,height:844},isMobile:width<=720,hasTouch:width<=720}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
