@@ -52,16 +52,31 @@
     <script src="/site-appearance/js-runtime/text-ink-data.js?v=7"></script>
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
-    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=2">
+    <link rel="stylesheet" href="/applications/main-site/pages-css/workspace-nav.css?v=40">
+    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=3">
 </head>
-<body>
-<header>
-    <a href="/studio" id="studio">‹ Studio</a>
-    <strong>Edit books</strong>
-    <span id="saved" role="status">Opening…</span>
+<body class="edit-page">
+<header class="wd-welcome-bar ui-bar edit-header">
+    <div class="wd-welcome-inner">
+        <a href="/studio" id="studio" class="edit-home" aria-label="Back to Studio" title="Back to Studio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3c-7 0-12 5-12 12l-4 5m4-5 5-5m-5 5c7 0 12-5 12-12Z"/><path d="M5 21h14"/></svg>
+        </a>
+        <div class="wd-welcome-copy">
+            <p class="edit-brand">Alysum Writing</p>
+            <h1 class="wd-welcome-title">Edit books</h1>
+        </div>
+        <span id="saved" role="status">Opening…</span>
+    </div>
 </header>
+<nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
+    <div class="wd-nav">
+        <a href="/studio">Studio</a>
+        <a href="/edit-books" class="is-active" aria-current="page">Edit books</a>
+        <a href="/library">Library</a>
+    </div>
+</nav>
 <main>
-    <div id="loadState" aria-busy="true">
+    <div id="loadState" class="panel" aria-busy="true">
         <div class="loading-books" aria-hidden="true"><i></i><i></i><i></i></div>
         <h1 id="loadingTitle">Your editing desk</h1>
         <p id="message" role="status">Loading your books…</p>
@@ -72,37 +87,59 @@
         </div>
     </div>
     <section id="picker" hidden>
-        <h1>Choose a book to edit</h1>
-        <p>Work on a separate copy. Your original manuscript stays intact.</p>
+        <p class="eyebrow">Your manuscripts</p>
+        <h1 class="studio-book-title">Choose a book to edit</h1>
+        <p class="picker-intro">A fresh look at your story. Revise a passage, leave a note, and bring the next draft to life.</p>
         <div id="books"></div>
     </section>
     <section id="workspace" hidden>
         <div class="heading">
-            <a href="/edit-books" id="switch">‹ All books</a>
-            <h1 id="title"></h1>
-            <select id="chapter" aria-label="Chapter"></select>
+            <div class="book-context">
+                <a href="/edit-books" id="switch">‹ All books</a>
+                <p class="eyebrow">Edit draft</p>
+                <h1 id="title" class="studio-book-title"></h1>
+            </div>
+            <label class="chapter-picker">Chapter<select id="chapter" aria-label="Chapter"></select></label>
         </div>
-        <div class="tools" role="group" aria-label="Editing tools">
-            <button data-tool="Revise" class="primary">Revise</button>
-            <button data-tool="Strike"><s>Strike</s></button>
-            <button data-tool="Comment">Comment</button>
-            <button data-tool="Note">Note</button>
-            <button id="entries">Review (0)</button>
+        <div class="tools panel" role="group" aria-label="Editing tools">
+            <button data-tool="Revise" class="revise-tool" title="Revise selected text or insert new text">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"/></svg><span>Revise</span>
+            </button>
+            <button data-tool="Strike" title="Strike through selected text">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5c-1-2-9-2-10 1-1 2 1 4 5 5m-7 7c2 4 13 3 13-2 0-1-1-2-3-3M3 12h18"/></svg><span>Strike</span>
+            </button>
+            <button data-tool="Comment" title="Comment on selected text">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-6 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M7 8h9M7 12h6"/></svg><span>Comment</span>
+            </button>
+            <button data-tool="Note" title="Add a passage or chapter note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M14 3v7h7L14 3Z"/><path d="M7 14h8M7 17h5"/></svg><span>Note</span>
+            </button>
+            <button id="entries" title="Jump to changes, notes and comments">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4m-6 9 2 2 4-4m-6 9 2 2 4-4M13 6h8M13 13h8M13 20h8"/></svg><span>Review <span id="reviewCount">0</span></span>
+            </button>
         </div>
         <div class="layout">
-            <article>
-                <h2 id="chapterName"></h2>
-                <p class="guide">Select text to revise, strike or comment. Tap a spot to insert text, or add a chapter note.</p>
-                <div id="paper" tabindex="0" aria-label="Manuscript"></div>
+            <article class="manuscript panel">
+                <div class="document-head">
+                    <p class="eyebrow">Manuscript</p>
+                    <h2 id="chapterName"></h2>
+                    <details class="guide">
+                        <summary>Editing tips</summary>
+                        <p>Select text to revise, strike or comment. Tap a spot to insert text, or add a chapter note. Tap a marked passage to find its review card.</p>
+                    </details>
+                </div>
+                <div id="paper" class="writer-page" tabindex="0" aria-label="Manuscript"></div>
             </article>
-            <aside id="review">
-                <h2>Review</h2>
+            <aside id="review" class="panel" aria-label="Changes and notes">
+                <p class="eyebrow">Your next draft</p>
+                <h2>Changes &amp; notes</h2>
+                <div class="review-legend" aria-label="Markup colors"><span>Revision</span><span>Comment</span><span>Note</span></div>
                 <div id="cards"></div>
             </aside>
         </div>
     </section>
 </main>
-<dialog id="composer" aria-labelledby="dialogTitle">
+<dialog id="composer" class="panel" aria-labelledby="dialogTitle">
     <form id="form">
         <h2 id="dialogTitle"></h2>
         <blockquote id="quote"></blockquote>
@@ -117,5 +154,5 @@
         </footer>
     </form>
 </dialog>
-<script type="module" src="/applications/edit-books/edit.js?v=2"></script>
+<script type="module" src="/applications/edit-books/edit.js?v=3"></script>
 </body></html>

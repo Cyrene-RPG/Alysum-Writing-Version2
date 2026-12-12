@@ -45,8 +45,9 @@ function showBooks(books, ids) {
             cover.src = url;
         } else cover.textContent = source.title.slice(0, 1);
         const info = element('span');
-        info.append(element('b', source.title), source.draft_label ? source.draft_label + ' · ' : '',
-            ids.has(source.id) ? 'Continue editing →' : 'Start edit draft →');
+        info.append(element('b', source.title, 'studio-book-title'),
+            element('span', (source.draft_label ? source.draft_label + ' · ' : '') +
+                (ids.has(source.id) ? 'Continue editing →' : 'Start edit draft →'), 'edit-book-status'));
         card.append(cover, info);
         card.onclick = () => location.assign('/edit-books?book=' + encodeURIComponent(source.id));
         $('books').append(card);
@@ -183,13 +184,19 @@ function render() {
     }
     if (!length) addInsert(paper, 0);
     $('cards').replaceChildren();
-    $('entries').textContent = 'Review (' + entries.length + ')';
-    if (!entries.length) $('cards').append(element('p', 'Changes, notes and comments for this chapter will appear here.'));
+    $('reviewCount').textContent = entries.length;
+    $('entries').setAttribute('aria-label', 'Review ' + entries.length + ' changes, notes and comments');
+    if (!entries.length) {
+        const empty = element('div', null, 'review-empty');
+        empty.append(element('strong', 'A fresh pair of eyes'), element('p', 'Select a passage to make your first revision or leave a thought for later.'));
+        $('cards').append(empty);
+    }
     for (const entry of entries) {
         const card = element('div', null, 'card');
         card.dataset.id = entry.id;
+        card.dataset.kind = entry.change ? 'revision' : entry.kind.toLowerCase();
         const label = entry.change ? entry.replacement ? 'Revision' : 'Strike' : entry.kind;
-        card.append(element('strong', label + (entry.change && entry.body ? ' · ' + entry.kind : '')));
+        card.append(element('strong', label + (entry.change && entry.body ? ' · ' + entry.kind : ''), 'entry-label'));
         if (entry.quote) card.append(element(entry.change ? 's' : 'small', entry.quote));
         if (entry.replacement) card.append(' ', element('ins', entry.replacement));
         if (entry.body) card.append(element('p', entry.body));
