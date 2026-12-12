@@ -15,6 +15,7 @@ export function draftSwitchUrl(location, bookId) {
     url.searchParams.set('book', String(bookId));
     url.searchParams.delete('referenceBook');
     url.searchParams.delete('referenceVersion');
+    url.searchParams.delete('startRewrite');
     return url.href;
 }
 export function groupRevisionBooks(books) {

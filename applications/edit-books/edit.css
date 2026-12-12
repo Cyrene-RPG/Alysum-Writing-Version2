@@ -175,3 +175,17 @@ svg.paragraph-arrows { position: absolute; inset: 0; width: 100%; height: 100%; 
     .tools > button { font-size: 10px; padding-inline: 0; }
     #arrowPrompt { font-size: 11px; }
 }
+.rewrite-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--edit-line); border-radius: 12px; background: var(--edit-panel); color: var(--ui-text, #fff); }
+.rewrite-action p { margin: 0; font-size: 13px; }
+.rewrite-action a { display: inline-flex; align-items: center; min-height: 42px; padding: 9px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+html[data-edit-reference="1"] { background: var(--alysum-ui-panel, #111827); }
+html[data-edit-reference="1"] body { min-height: 100dvh; background: transparent; }
+html[data-edit-reference="1"] :is(.wd-welcome-bar, .wd-nav-wrap, .edit-page-status, .rewrite-action, .book-context, .tools, #composer) { display: none !important; }
+html[data-edit-reference="1"] main { width: calc(100% - 20px); margin: 12px auto 30px; }
+html[data-edit-reference="1"] .heading { margin-bottom: 12px; }
+html[data-edit-reference="1"] .chapter-picker { width: 100%; }
+html[data-edit-reference="1"] .layout { display: block; }
+html[data-edit-reference="1"] .manuscript { min-height: 0; }
+html[data-edit-reference="1"] #paper { min-height: 0; }
+html[data-edit-reference="1"] #review { position: static; max-height: none; margin-top: 14px; scroll-margin-top: 12px; }
+html[data-edit-reference="1"] #paper * { scroll-margin-top: 24px; }

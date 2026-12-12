@@ -53,7 +53,8 @@
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
     <link rel="stylesheet" href="/applications/main-site/pages-css/workspace-nav.css?v=40">
-    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=5">
+    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=6">
+    <script>if(new URLSearchParams(location.search).get('reference')==='1')document.documentElement.dataset.editReference='1';</script>
 </head>
 <body class="edit-page">
     <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
@@ -111,6 +112,7 @@
         <div id="books"></div>
     </section>
     <section id="workspace" hidden>
+        <div class="rewrite-action"><p>Ready for the next draft?</p><a id="rewrite" class="primary" href="/editor">Rewrite beside edits ↗</a></div>
         <div class="heading">
             <div class="book-context">
                 <a href="/edit-books" id="switch">‹ All books</a>
@@ -182,5 +184,5 @@
         </footer>
     </form>
 </dialog>
-<script type="module" src="/applications/edit-books/edit.js?v=5"></script>
+<script type="module" src="/applications/edit-books/edit.js?v=6"></script>
 </body></html>

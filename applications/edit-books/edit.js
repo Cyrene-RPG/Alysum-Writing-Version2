@@ -6,10 +6,16 @@ import { safeCoverUrl } from '/core/publishing/cover-upload.js?v=5';
 import { sanitizeBackupHtml } from '/applications/studio/page-ui/manuscript-reader.js';
 import { editStore } from './store.js?v=2';
 import { createParagraphArrows, arrowLabel } from './paragraph-arrows.js?v=1';
+import { rewriteBesideEditsUrl } from '/core/writing-engine/edit-draft-reference.js';
 
 const $ = id => document.getElementById(id);
 const paper = $('paper');
 const composer = $('composer');
+const readOnlyReference = new URLSearchParams(location.search).get('reference') === '1';
+if (readOnlyReference) {
+    for (const link of document.querySelectorAll('#recovery a')) { link.target = '_blank'; link.rel = 'noopener'; }
+    document.querySelector('.guide p').textContent = 'This is your marked-up reference. Tap marked text or an arrow to read its linked comments. Your rewrite is saved in the writing pane.';
+}
 let store, book, draft, revision, active, selection, pending, headerReady, saving = false;
 const arrows = createParagraphArrows({
     paper, host: $('manuscriptBody'), button: $('arrowTool'), prompt: $('arrowPrompt'),
@@ -94,11 +100,12 @@ async function boot() {
     const session = await requireStudioSession(supabase, location.pathname + location.search);
     if (!session) return;
     // Account controls load independently of manuscript and draft requests.
-    headerReady ||= mountStudioHeader(session).catch(error => console.warn('Could not load workspace controls', error));
+    if (!readOnlyReference) headerReady ||= mountStudioHeader(session).catch(error => console.warn('Could not load workspace controls', error));
     const api = createBooksApi(session, supabase);
     const id = new URLSearchParams(location.search).get('book');
+    if (readOnlyReference && !id) throw new Error('Choose a marked-up book in Drafts / Reference.');
     const [storage, source] = await Promise.all([
-        editStore(session, supabase), id ? api.getBook(id, {refresh:true}) : api.listBooks()
+        editStore(session, supabase), id ? (readOnlyReference && api.peekBook?.(id)) || api.getBook(id, {refresh:true}) : api.listBooks()
     ]);
     store = storage;
     $('saved').textContent = 'Opening · ' + store.label;
@@ -117,16 +124,18 @@ async function boot() {
     $('loadingTitle').textContent = source.title;
     message('Opening your saved edits…');
     const saved = await store.read(id);
+    if (readOnlyReference && !saved?.document) throw new Error('No saved edit draft is available for this book. Open Edit books to prepare one first.');
     draft = saved?.document || { chapters: chapters(source) };
     if (!draft.chapters.length) throw new Error('Add a chapter in the writing editor first.');
     revision = saved?.revision;
-    if (!revision) {
+    if (!revision && !readOnlyReference) {
         message('Preparing your edit copy…');
         revision = await store.write(book.id, draft, undefined);
     }
-    $('saved').textContent = 'Saved · ' + store.label;
+    $('saved').textContent = (readOnlyReference ? 'Read-only · ' : 'Saved · ') + store.label;
     $('title').textContent = source.title;
     $('workspace').hidden = false;
+    $('rewrite').href = rewriteBesideEditsUrl(book.id, location.origin);
     $('chapter').replaceChildren();
     draft.chapters.forEach((chapter, i) => {
         const prefix = chapter.section === 'body' ? '' : chapter.section === 'front' ? 'Front · ' : 'Back · ';
@@ -245,9 +254,11 @@ function render() {
             jump.onclick = () => highlight(entry.id, true);
             actions.append(jump);
         }
-        const edit = element('button', 'Edit');
-        edit.onclick = () => compose(entry);
-        actions.append(edit);
+        if (!readOnlyReference) {
+            const edit = element('button', 'Edit');
+            edit.onclick = () => compose(entry);
+            actions.append(edit);
+        }
         card.append(actions);
         $('cards').append(card);
     }
@@ -313,6 +324,7 @@ paper.addEventListener('click', event => {
 });
 
 function compose(entry) {
+    if (readOnlyReference) return;
     arrows.stop();
     pending = entry;
     const revise = entry.change === 'Revise';
@@ -365,7 +377,7 @@ for (const button of document.querySelectorAll('[data-tool]')) {
 }
 
 async function commit(remove) {
-    if (saving) return;
+    if (saving || readOnlyReference) return;
     const entry = {...pending, body:$('body').value.trim(), kind:$('kind').value,
         replacement:pending.change === 'Revise' ? $('writing').value : ''};
     if (entry.arrow) entry.arrow = {...entry.arrow, action: $('arrowAction').value};
@@ -405,7 +417,7 @@ $('cancel').onclick = () => composer.close();
 composer.oncancel = event => { if (saving) event.preventDefault(); };
 $('entries').onclick = () => $('review').scrollIntoView({block:'start'});
 $('chapter').onchange = () => showChapter(Number($('chapter').value));
-$('arrowTool').onclick = () => arrows.start();
+$('arrowTool').onclick = () => { if (!readOnlyReference) arrows.start(); };
 $('arrowAction').onchange = () => {
     $('arrowSummary').textContent = arrowLabel({...pending, arrow: {...pending.arrow, action: $('arrowAction').value}});
 };
