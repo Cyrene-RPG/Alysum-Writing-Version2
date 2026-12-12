@@ -64,6 +64,7 @@
 /js/login.js  /applications/main-site/login/login.js  200
 /js/login-ui.js  /applications/main-site/login/login-ui.js  200
 /js/login-reset.js  /applications/main-site/login/login-reset.js  200
+/edit-books  /applications/edit-books/index.html  200
 /studio  /applications/studio/pages/studio  200
 /artist  /applications/artist/pages/hub  200
 /artist-gallery  /applications/artist/pages/gallery  200

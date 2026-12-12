@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Edit books · Alysum</title>
+    <script type="importmap">
+    {
+      "imports": {
+        "@alysum/site-appearance/": "/site-appearance/",
+        "@alysum/writing-engine/": "/core/writing-engine/",
+        "@alysum/synchronization-engine/": "/core/synchronization-engine/",
+        "@alysum/authentication/": "/core/authentication/",
+        "@alysum/account/": "/core/account/",
+        "@alysum/desktop/": "/core/desktop/",
+        "@alysum/library/": "/core/library/",
+        "@alysum/publishing/": "/core/publishing/",
+        "@alysum/encyclopedia/": "/core/encyclopedia/",
+        "@alysum/collaboration/": "/core/collaboration/",
+        "@alysum/statistics/": "/core/statistics/"
+      }
+    }
+    </script>
+    <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=9" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/classic.css" />
+    <link rel="stylesheet" id="studioAccent" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/dark-readable.css" />
+    <link rel="stylesheet" id="studioDimAccent" />
+    <script>
+        // Keep the selected palette in cascade order, including cross-tab changes.
+        (() => {
+            const root = document.documentElement;
+            function applyPalette(theme, flat) {
+                const name = /^[a-z0-9-]+$/.test(theme || "") ? theme : "classic";
+                const accent = document.getElementById("studioAccent");
+                const dim = document.getElementById("studioDimAccent");
+                if (name === "classic") accent.removeAttribute("href");
+                else accent.href = "/site-appearance/css-styles/gradient-themes/" + name + ".css";
+                if (flat) dim.href = "/site-appearance/css-styles/gradient-themes-dim/" + name + ".css";
+                else dim.removeAttribute("href");
+            }
+            try {
+                applyPalette(localStorage.getItem("alysum-gradient-theme"), localStorage.getItem("alysum-gradient-style") === "flat");
+            } catch { /* Default palette */ }
+            new MutationObserver(() => applyPalette(root.dataset.gradientTheme, root.dataset.flatTheme === "1"))
+                .observe(root, { attributes: true, attributeFilter: ["data-gradient-theme", "data-flat-theme"] });
+        })();
+    </script>
+    <link rel="stylesheet" href="/site-appearance/css-styles/typography.css?v=10" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/surface-styles/index.css?v=12" />
+    <script src="/site-appearance/js-runtime/body-background-presets-data.js?v=3"></script>
+    <script src="/site-appearance/js-runtime/text-ink-data.js?v=7"></script>
+    <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
+    <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
+    <link rel="stylesheet" href="/applications/edit-books/edit.css">
+</head>
+<body>
+<header>
+    <a href="/studio" id="studio">‹ Studio</a>
+    <strong>Edit books</strong>
+    <span id="saved" role="status"></span>
+</header>
+<main>
+    <p id="message" role="status">Loading your books…</p>
+    <section id="picker" hidden>
+        <h1>Choose a book to edit</h1>
+        <p>Work on a separate copy. Your original manuscript stays intact.</p>
+        <div id="books"></div>
+    </section>
+    <section id="workspace" hidden>
+        <div class="heading">
+            <a href="/edit-books" id="switch">‹ All books</a>
+            <h1 id="title"></h1>
+            <select id="chapter" aria-label="Chapter"></select>
+        </div>
+        <div class="tools" role="group" aria-label="Editing tools">
+            <button data-tool="Revise" class="primary">Revise</button>
+            <button data-tool="Strike"><s>Strike</s></button>
+            <button data-tool="Comment">Comment</button>
+            <button data-tool="Note">Note</button>
+            <button id="entries">Review (0)</button>
+        </div>
+        <div class="layout">
+            <article>
+                <h2 id="chapterName"></h2>
+                <p class="guide">Select text to revise, strike or comment. Tap a spot to insert text, or add a chapter note.</p>
+                <div id="paper" tabindex="0" aria-label="Manuscript"></div>
+            </article>
+            <aside id="review">
+                <h2>Review</h2>
+                <div id="cards"></div>
+            </aside>
+        </div>
+    </section>
+</main>
+<dialog id="composer" aria-labelledby="dialogTitle">
+    <form id="form">
+        <h2 id="dialogTitle"></h2>
+        <blockquote id="quote"></blockquote>
+        <label id="replacement">New text<textarea id="writing" rows="5"></textarea></label>
+        <label id="kindLabel">Link to<select id="kind"><option>Comment</option><option>Note</option></select></label>
+        <label id="bodyLabel"><span id="bodyTitle">Comment</span><textarea id="body" rows="4"></textarea></label>
+        <p id="error" role="alert"></p>
+        <footer>
+            <button type="button" id="remove">Remove</button>
+            <button type="button" id="cancel">Cancel</button>
+            <button class="primary" id="apply">Save</button>
+        </footer>
+    </form>
+</dialog>
+<script type="module" src="/applications/edit-books/edit.js"></script>
+</body></html>

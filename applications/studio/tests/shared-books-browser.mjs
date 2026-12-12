@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';import {createServer} from 'node:http';import {readFile,mkdir} from 'node:fs/promises';import {resolve,extname} from 'node:path';
 const root=resolve(new URL('../../../',import.meta.url).pathname),rules=JSON.parse(await readFile(resolve(root,'vercel.json'),'utf8')).rewrites;
-const fixtureBooks=[{id:'mine',user_id:'me',title:'My own manuscript',words:50,sections:{front:[],body:[],back:[]},updated:Date.now(),publish_meta:{cover_url:'https://covers.example.test/first.png'}},{id:'invited',user_id:'creator',title:'The Creator’s Story',words:200,sections:{front:[],body:[],back:[]},updated:3},{id:'revision',user_id:'creator',title:'The Creator’s Story',draft_parent_id:'invited',draft_label:'Revision',sections:{body:[]},updated:2},{id:'other',user_id:'other-creator',title:'A long shared story title that wraps on phones',words:90,sections:{body:[]},updated:1}];
+const fixtureBooks=[{id:'mine',user_id:'me',title:'My own manuscript',words:50,sections:{front:[],body:[{id:'one',title:'One',content:'<p>The <em>silver</em> moon rose.</p>'}],back:[]},updated:Date.now(),publish_meta:{cover_url:'https://covers.example.test/first.png'}},{id:'invited',user_id:'creator',title:'The Creator’s Story',words:200,sections:{front:[],body:[],back:[]},updated:3},{id:'revision',user_id:'creator',title:'The Creator’s Story',draft_parent_id:'invited',draft_label:'Revision',sections:{body:[]},updated:2},{id:'other',user_id:'other-creator',title:'A long shared story title that wraps on phones',words:90,sections:{body:[]},updated:1}];
 const stubs={
- '/core/authentication/client.js':`export const supabase={rpc:async(name,args)=>{if(name==='list_book_collaborators')return {data:{owner:{user_id:args.p_book_id==='other'?'other-creator':'creator',display_name:args.p_book_id==='other'?'Another Creator':'Creator <name> & friends',role:'owner'},editors:[],is_owner:false}};return {data:{}};},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};`,
+ '/core/authentication/client.js':`export const supabase={from(){return {select(){return this},eq(){return this},order:async()=>({error:{code:"PGRST205"}})}},rpc:async(name,args)=>{if(name==='list_book_collaborators')return {data:{owner:{user_id:args.p_book_id==='other'?'other-creator':'creator',display_name:args.p_book_id==='other'?'Another Creator':'Creator <name> & friends',role:'owner'},editors:[],is_owner:false}};return {data:{}};},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};`,
  '/core/desktop/studio-session.js':`export async function requireStudioSession(){return {mode:'cloud',user:{id:'me'}};}`,
- '/core/synchronization-engine/books.js':`window.studioFixture={books:${JSON.stringify(fixtureBooks)}};export function createBooksApi(){return {peekBooks:()=>window.studioFixture.books,listBooks:async()=>window.studioFixture.books,hasPending:()=>false,syncPending:async()=>({synced:0,failed:0})};}`,
+ '/core/synchronization-engine/books.js':`window.studioFixture={books:${JSON.stringify(fixtureBooks)}};export function createBooksApi(){return {getBook:async id=>window.studioFixture.books.find(b=>b.id===id),peekBooks:()=>window.studioFixture.books,listBooks:async()=>window.studioFixture.books,hasPending:()=>false,syncPending:async()=>({synced:0,failed:0})};}`,
  '/core/account/workspace-profile.js':`export const peekWorkspaceProfile=()=>({name:'Sample Writer',wordGoalMode:'track',writingGoal:200});export async function loadWorkspaceProfile(){return peekWorkspaceProfile();}`,
  '/core/audiobooks/client.js':`export function createAudiobooksApi(){return {list:async()=>[]};}`,
  '/core/screenplays/client.js':`export function createScreenplaysApi(){return {list:async()=>[]};}`,
@@ -67,6 +67,36 @@ try{
   await page.goto(base+'/studio');await page.getByText('By Creator <name> & friends',{exact:true}).waitFor();
   await page.evaluate(()=>{window.studioFixture.books=window.studioFixture.books.filter(b=>b.user_id==='me');window.dispatchEvent(new Event('online'));});
   await page.waitForFunction(()=>document.getElementById('studioSharedBooks').hidden);assert.equal(await page.locator('#bookList .studio-book').count(),1,'losing shared access preserves own shelf');
+  page.setDefaultTimeout(3000);
+  await page.goto(base+'/edit-books');
+  await page.locator('#books button').click();
+  async function selectWords(words,tool){
+    await page.locator('#paper').waitFor();
+    assert.ok(await page.evaluate(text=>{getSelection().removeAllRanges();return window.find(text)},words));
+    await page.evaluate(()=>document.dispatchEvent(new Event('selectionchange')));
+    await page.locator('[data-tool='+tool+']').click();
+  }
+  await selectWords('silver moon','Strike');
+  await page.fill('#body','Too familiar');
+  await page.click('#apply');
+  await page.waitForSelector('#paper s');
+  await selectWords('rose','Revise');
+  await page.fill('#writing','appeared');
+  await page.click('#apply');
+  await page.waitForSelector('#paper ins');
+  await page.click('[data-tool=Note]');
+  await page.fill('#body','Check timeline');
+  await page.click('#apply');
+  await page.waitForSelector('#composer',{state:'hidden'});
+  await page.reload();
+  await page.waitForSelector('#paper ins');
+  assert.equal(await page.locator('#paper ins').textContent(),'appeared');
+  assert.match(await page.innerText('#cards'),/Check timeline/);
+  await page.locator('#paper s').first().click();
+  assert.match(await page.innerText('#cards .selected'),/Too familiar/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.goto(base+'/studio');
+  await page.locator('#studioEditShelf a[href="/edit-books?book=mine"]').waitFor();
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log(name+': Studio shared section, creator attribution, owned totals, layout and editor destinations passed at phone and desktop widths.');

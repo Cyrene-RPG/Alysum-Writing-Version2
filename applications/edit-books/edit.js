@@ -1,0 +1,317 @@
+import { supabase } from '/core/authentication/client.js';
+import { requireStudioSession } from '/core/desktop/studio-session.js';
+import { createBooksApi } from '/core/synchronization-engine/books.js?v=15';
+import { walkBookChapters } from '/core/writing-engine/outline.js?v=4';
+import { safeCoverUrl } from '/core/publishing/cover-upload.js?v=5';
+import { sanitizeBackupHtml } from '/applications/studio/page-ui/manuscript-reader.js';
+import { editStore } from './store.js';
+
+const $ = id => document.getElementById(id);
+const paper = $('paper');
+const composer = $('composer');
+let store, book, draft, revision, active, selection, pending, saving = false;
+
+function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+}
+
+function message(text = '') {
+    $('message').textContent = text;
+    $('message').hidden = !text;
+}
+
+function chapters(source) {
+    return ['front', 'body', 'back'].flatMap(section =>
+        walkBookChapters(source.sections?.[section]).map(item => ({
+            section, title: item.title, html: item.content || '', entries: []
+        }))
+    );
+}
+
+function showBooks(books, ids) {
+    $('picker').hidden = false;
+    $('books').replaceChildren();
+    for (const source of books) {
+        const card = element('button');
+        const meta = source.publish_meta || {};
+        const url = safeCoverUrl(meta.cover_url || meta.coverUrl);
+        const cover = element(url ? 'img' : 'span', null, 'cover');
+        if (url) {
+            cover.alt = '';
+            cover.loading = 'lazy';
+            cover.src = url;
+        } else cover.textContent = source.title.slice(0, 1);
+        const info = element('span');
+        info.append(element('b', source.title), source.draft_label ? source.draft_label + ' · ' : '',
+            ids.has(source.id) ? 'Continue editing →' : 'Start edit draft →');
+        card.append(cover, info);
+        card.onclick = () => location.assign('/edit-books?book=' + encodeURIComponent(source.id));
+        $('books').append(card);
+    }
+    if (!books.length) message('Create a manuscript in Studio first.');
+}
+
+async function boot() {
+    const session = await requireStudioSession(supabase, location.pathname + location.search);
+    if (!session) return;
+    const api = createBooksApi(session, supabase);
+    const id = new URLSearchParams(location.search).get('book');
+    const [storage, source] = await Promise.all([
+        editStore(session, supabase), id ? api.getBook(id, {refresh:true}) : api.listBooks()
+    ]);
+    store = storage;
+    $('saved').textContent = store.label;
+    const eligible = row => row && (session.mode === 'local' || row.user_id === session.user.id)
+        && !row.publish_meta?.epubEdition;
+    message();
+    if (!id) {
+        showBooks(source.filter(eligible), new Set(await store.list()));
+        return;
+    }
+    if (!eligible(source)) throw new Error('This manuscript is unavailable. Choose one of your own books in Studio.');
+    book = source;
+    const saved = await store.read(id);
+    draft = saved?.document || { chapters: chapters(source) };
+    if (!draft.chapters.length) throw new Error('Add a chapter in the writing editor first.');
+    revision = saved?.revision;
+    if (!revision) revision = await store.write(book.id, draft, undefined);
+    $('saved').textContent = 'Saved · ' + store.label;
+    $('title').textContent = source.title;
+    $('workspace').hidden = false;
+    draft.chapters.forEach((chapter, i) => {
+        const prefix = chapter.section === 'body' ? '' : chapter.section === 'front' ? 'Front · ' : 'Back · ';
+        $('chapter').add(new Option(prefix + chapter.title, String(i)));
+    });
+    document.querySelector(".tools").append($("message"));
+    showChapter(Math.max(0, draft.chapters.findIndex(chapter => chapter.section === 'body')));
+}
+
+function showChapter(index) {
+    active = draft.chapters[index];
+    $('chapter').value = String(index);
+    $('chapterName').textContent = active.title;
+    message();
+    render();
+}
+
+// Anchors always address the original chapter text. Insertions never shift them.
+function render() {
+    selection = null;
+    paper.innerHTML = sanitizeBackupHtml(active.html);
+    for (const link of paper.querySelectorAll('a')) link.removeAttribute('href');
+    const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let length = 0;
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        nodes.push({node, start:length, end:length + node.length});
+        length += node.length;
+    }
+    const entries = active.entries;
+    const inserts = entries.filter(entry => entry.replacement);
+    function addInsert(parent, offset) {
+        for (const entry of inserts) {
+            if (entry.end !== offset) continue;
+            const added = element('ins', entry.replacement);
+            added.dataset.link = entry.id;
+            parent.append(added);
+        }
+    }
+    for (const {node, start, end} of nodes) {
+        const touched = entries.filter(entry => entry.start < end && entry.end > start ||
+            entry.replacement && entry.end >= start && entry.end <= end);
+        if (!touched.length) continue;
+        const cuts = new Set([start, end]);
+        for (const entry of touched) {
+            if (entry.start > start && entry.start < end) cuts.add(entry.start);
+            if (entry.end > start && entry.end < end) cuts.add(entry.end);
+        }
+        const fragment = document.createDocumentFragment();
+        if (start === 0) addInsert(fragment, 0);
+        let left = start;
+        for (const right of [...cuts].sort((a,b) => a-b).slice(1)) {
+            let part = document.createTextNode(node.data.slice(left - start, right - start));
+            for (const entry of touched) {
+                if (entry.start > left || entry.end < right) continue;
+                const wrap = element(entry.change ? 's' : 'span');
+                wrap.dataset.link = entry.id;
+                if (entry.kind === 'Note') wrap.dataset.note = '';
+                wrap.append(part);
+                part = wrap;
+            }
+            fragment.append(part);
+            addInsert(fragment, right);
+            left = right;
+        }
+        node.replaceWith(fragment);
+    }
+    if (!length) addInsert(paper, 0);
+    $('cards').replaceChildren();
+    $('entries').textContent = 'Review (' + entries.length + ')';
+    if (!entries.length) $('cards').append(element('p', 'Changes, notes and comments for this chapter will appear here.'));
+    for (const entry of entries) {
+        const card = element('div', null, 'card');
+        card.dataset.id = entry.id;
+        const label = entry.change ? entry.replacement ? 'Revision' : 'Strike' : entry.kind;
+        card.append(element('strong', label + (entry.change && entry.body ? ' · ' + entry.kind : '')));
+        if (entry.quote) card.append(element(entry.change ? 's' : 'small', entry.quote));
+        if (entry.replacement) card.append(' ', element('ins', entry.replacement));
+        if (entry.body) card.append(element('p', entry.body));
+        const actions = element('div');
+        if (entry.quote || entry.replacement) {
+            const jump = element('button', 'Show text');
+            jump.onclick = () => highlight(entry.id, true);
+            actions.append(jump);
+        }
+        const edit = element('button', 'Edit');
+        edit.onclick = () => compose(entry);
+        actions.append(edit);
+        card.append(actions);
+        $('cards').append(card);
+    }
+}
+
+function highlight(id, toText) {
+    let target;
+    for (const node of document.querySelectorAll('#paper [data-link], .card[data-id]')) {
+        const matches = (node.dataset.link || node.dataset.id) === id;
+        node.classList.toggle('selected', matches);
+        if (matches && toText === node.hasAttribute('data-link')) target ||= node;
+    }
+    target?.scrollIntoView({block:'center'});
+}
+
+function offset(container, position) {
+    const prefix = document.createRange();
+    prefix.selectNodeContents(paper);
+    prefix.setEnd(container, position);
+    const copy = prefix.cloneContents();
+    copy.querySelectorAll('ins[data-link]').forEach(node => node.remove());
+    return copy.textContent.length;
+}
+
+function rememberRange(range) {
+    if (!paper.contains(range.commonAncestorContainer)) return;
+    for (const node of [range.startContainer, range.endContainer]) {
+        if ((node.parentElement?.closest("ins[data-link]"))) {
+            selection = null;
+            message("Use Edit in Review to change added text.");
+            return;
+        }
+    }
+    const start = offset(range.startContainer, range.startOffset);
+    const end = offset(range.endContainer, range.endOffset);
+    const copy = range.cloneContents();
+    copy.querySelectorAll('ins[data-link]').forEach(node => node.remove());
+    selection = {start, end, quote:copy.textContent};
+}
+
+document.addEventListener('selectionchange', () => {
+    const selected = window.getSelection();
+    if (selected.rangeCount && !selected.isCollapsed) rememberRange(selected.getRangeAt(0));
+});
+paper.addEventListener('click', event => {
+    const selected = window.getSelection();
+    if (selected.rangeCount && !selected.isCollapsed) return rememberRange(selected.getRangeAt(0));
+    const link = event.target.closest('[data-link]');
+    if (link) {
+        selection = null;
+        highlight(link.dataset.link, false);
+        return;
+    }
+    const caret = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+    const range = caret ? document.createRange() : document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (caret) {
+        range.setStart(caret.offsetNode, caret.offset);
+        range.collapse(true);
+    }
+    if (range) rememberRange(range);
+});
+
+function compose(entry) {
+    pending = entry;
+    const revise = entry.change === 'Revise';
+    $('dialogTitle').textContent = entry.change || entry.kind;
+    $('quote').hidden = !entry.quote;
+    $('quote').textContent = entry.quote;
+    $('replacement').hidden = !revise;
+    $('writing').required = revise;
+    $('writing').value = entry.replacement || '';
+    $('kindLabel').hidden = !entry.change;
+    $('kind').value = entry.kind;
+    $('bodyTitle').textContent = entry.change ? 'Message (optional)' : entry.kind;
+    $('body').required = !entry.change;
+    $('body').value = entry.body || '';
+    $('remove').hidden = !entry.id;
+    $('apply').textContent = entry.change === 'Strike' ? 'Apply strike' : 'Save';
+    $('error').textContent = '';
+    composer.showModal();
+    (revise ? $('writing') : $('body')).focus();
+}
+
+for (const button of document.querySelectorAll('[data-tool]')) {
+    button.onclick = () => {
+        const tool = button.dataset.tool;
+        const change = ['Strike','Revise'].includes(tool) ? tool : null;
+        const anchor = selection || {start:0, end:0, quote:''};
+        if ((tool === 'Strike' || tool === 'Comment') && !anchor.quote.trim()) {
+            message('Select the words in the manuscript first.');
+            return;
+        }
+        if (change && active.entries.some(row => row.change && row.start < anchor.end && row.end > anchor.start)) {
+            message('Open the existing red change in Review to edit or remove it.');
+            return;
+        }
+        if (tool === 'Revise' && !selection && paper.textContent.trim()) {
+            message('Select text to replace, or tap the spot where you want to insert text.');
+            return;
+        }
+        message();
+        compose({...anchor, change, kind:tool === 'Note' ? 'Note' : 'Comment'});
+    };
+}
+
+async function commit(remove) {
+    if (saving) return;
+    const entry = {...pending, body:$('body').value.trim(), kind:$('kind').value,
+        replacement:pending.change === 'Revise' ? $('writing').value : ''};
+    if (!remove && ((!entry.change && !entry.body) || (entry.change === 'Revise' && !entry.replacement.trim()))) {
+        $('error').textContent = 'Enter text before saving.';
+        return;
+    }
+    const entries = active.entries.filter(row => row.id !== entry.id);
+    if (!remove) {
+        entry.id ||= crypto.randomUUID();
+        entries.push(entry);
+    }
+    const next = {...draft, chapters:draft.chapters.map(row => row === active ? {...row, entries} : row)};
+    saving = true;
+    $('form').querySelectorAll('button,textarea,select').forEach(node => node.disabled = true);
+    $('saved').textContent = 'Saving…';
+    try {
+        revision = await store.write(book.id, next, revision);
+        draft = next;
+        active = draft.chapters[Number($('chapter').value)];
+        composer.close();
+        render();
+        $('saved').textContent = 'Saved · ' + store.label;
+        if (!remove && (entry.quote || entry.replacement)) highlight(entry.id, true);
+    } catch (error) {
+        $('error').textContent = error.message || 'Save failed. Retry before closing.';
+        $('saved').textContent = 'Not saved';
+    } finally {
+        saving = false;
+        $('form').querySelectorAll('button,textarea,select').forEach(node => node.disabled = false);
+    }
+}
+
+$('form').onsubmit = event => { event.preventDefault(); void commit(false); };
+$('remove').onclick = () => void commit(true);
+$('cancel').onclick = () => composer.close();
+composer.oncancel = event => { if (saving) event.preventDefault(); };
+$('entries').onclick = () => $('review').scrollIntoView({block:'start'});
+$('chapter').onchange = () => showChapter(Number($('chapter').value));
+boot().catch(error => message(error.message || 'Could not load your books. Try refreshing the page.'));

@@ -247,6 +247,10 @@
         "destination": "/applications/artist/artist-css/page.css"
       },
       {
+        "source": "/edit-books",
+        "destination": "/applications/edit-books/index.html"
+      },
+      {
         "source": "/studio",
         "destination": "/applications/studio/pages/studio.html"
       },

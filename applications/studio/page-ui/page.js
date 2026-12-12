@@ -250,7 +250,7 @@ function renderBooks(mount, books) {
         })
         .join("");
     const actions=document.getElementById("studioCreateActions");
-    if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard;
+    if(!actions.hasChildNodes())actions.innerHTML=newCard+importCard+'<a class="studio-new-card" href="/edit-books">Edit books</a>';
     setShelfHtml(mount,renderGroup(groups.ongoing, true)||'<p class="studio-shelf-empty">No unfinished books worked on in the last 30 days.</p>');
     for(const [id,items] of [["studioBackBurner",groups.backBurner],["studioCompletedBooks",groups.completed],["studioRecoveryBooks",groups.recovery]]){
         const section=document.getElementById(id);
@@ -433,7 +433,34 @@ async function boot() {
     let creatorLookupKey = '';
     let creatorLookupTurn = 0;
     const splitBooks = () => splitStudioBooks(books, session.mode === 'cloud' ? session.user?.id : null);
+    let editIds = [];
+    function paintEditShelf() {
+        const shelf = document.getElementById("studioEditShelf");
+        const owned = new Map(splitBooks().owned.map(book => [book.id, book]));
+        const drafts = editIds.map(id => owned.get(id)).filter(Boolean);
+        shelf.hidden = !drafts.length;
+        shelf.querySelector("[data-group-count]").textContent = drafts.length + (drafts.length === 1 ? " draft" : " drafts");
+        const cards = drafts.map((book, index) => {
+            const art = bookCoverHtml(book);
+            return `<a class="studio-book studio-book-${index % 5}${art ? " has-cover" : ""}" href="/edit-books?book=${encodeURIComponent(book.id)}">
+                ${art}<h2 class="studio-book-title">${escapeHtml(book.title)}</h2>
+                <p class="studio-book-meta">Edit draft${book.draft_label ? " · " + escapeHtml(book.draft_label) : ""}</p></a>`;
+        });
+        setShelfHtml(shelf.querySelector(".studio-list"), cards.join(""));
+    }
+    async function refreshEditShelf() {
+        try {
+            const { editStore } = await import("/applications/edit-books/store.js");
+            const store = await editStore(session, supabase);
+            editIds = await store.list();
+            paintEditShelf();
+            observeCovers();
+        } catch (error) {
+            console.warn("Could not load the edit shelf", error);
+        }
+    }
     function paintBookSections() {
+        paintEditShelf();
         const { owned, shared } = splitBooks();
         renderBooks(list, owned);
         renderSharedBooks(sharedSection, sortBooksByLastWorked(shared), { creators, coverHtml: bookCoverHtml, words: bookWordCount });
@@ -618,6 +645,9 @@ async function boot() {
         books=books.map(row=>flags.has(String(row.id))&&!row._hasLibraryRow?{...row,_hasLibraryRow:true}:row);
     }
     void refreshBooks().catch(()=>{});
+    void refreshEditShelf();
+    window.addEventListener("pageshow", event => { if (event.persisted) void refreshEditShelf(); });
+    window.addEventListener("focus", refreshEditShelf);
     onReconnect(async () => {
         if (session.mode !== "cloud") return;
         if (api.hasPending?.() && status) status.textContent = "Uploading…";

@@ -19,7 +19,7 @@
     }
     </script>
     <link rel="stylesheet" href="/site-appearance/css-styles/theme.css?v=8" />
-    <link rel="modulepreload" href="/js/studio/page.js?v=14069" />
+    <link rel="modulepreload" href="/js/studio/page.js?v=14070" />
     <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/classic.css" />
     <link rel="stylesheet" id="studioAccent" />
     <link rel="stylesheet" href="/site-appearance/css-styles/gradient-themes/dark-readable.css" />
@@ -56,7 +56,7 @@
     <title>Studio — Alysum</title>
     <link rel="stylesheet" href="/css/site-responsive.css?v=1" />
     <link rel="stylesheet" href="/css/workspace-nav.css?v=40" />
-    <link rel="stylesheet" href="/css/studio/page.css?v=21" />
+    <link rel="stylesheet" href="/css/studio/page.css?v=22" />
     <link rel="stylesheet" href="/css/studio/goal.css" />
     <link rel="stylesheet" href="/css/studio/confirm.css" />
     <link rel="stylesheet" href="/css/studio/phone.css" />
@@ -131,6 +131,7 @@
     <nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
         <div class="wd-nav">
             <a href="/studio" class="is-active">Studio</a>
+            <a href="/edit-books">Edit books</a>
             <a href="/studio?view=book-designer">Book Designer</a>
             <a href="/word-wars-lobby">Word Wars</a>
             <a href="/leaderboard">Leaderboards</a>
@@ -170,6 +171,10 @@
             </div>
             <div class="studio-dots" id="studioDots" aria-hidden="true"></div>
             <p class="studio-status" id="studioStatus" role="status"></p>
+            <details class="studio-group studio-shared" id="studioEditShelf" data-extra-shelf hidden open>
+                <summary class="studio-section-head"><h2>Edit shelf</h2><span class="studio-shelf-count" data-group-count></span></summary>
+                <div class="studio-shelf-wrap"><button type="button" class="studio-shelf-nav prev" aria-label="Previous edit drafts">‹</button><button type="button" class="studio-shelf-nav next" aria-label="More edit drafts">›</button><div class="studio-list"></div></div><div class="studio-dots" aria-hidden="true"></div>
+            </details>
             <details class="studio-group studio-shared" id="studioBackBurner" data-extra-shelf hidden open>
                 <summary class="studio-section-head"><h2>On the back burner</h2><span class="studio-shelf-count" data-group-count></span></summary>
                 <div class="studio-shelf-wrap"><button type="button" class="studio-shelf-nav prev" aria-label="Previous back burner books">‹</button><button type="button" class="studio-shelf-nav next" aria-label="More back burner books">›</button><div class="studio-list"></div></div><div class="studio-dots" aria-hidden="true"></div>
@@ -250,7 +255,7 @@
         </div>
     </div>
     <script src="/js/pwa-register.js?v=6" defer></script>
-    <script type="module" src="/js/studio/page.js?v=14069"></script>
+    <script type="module" src="/js/studio/page.js?v=14070"></script>
     <script type="module">
         import { mountCommunityBanner } from "/applications/main-site/page-ui/community-banner.js?v=1";
         mountCommunityBanner();
