@@ -4,7 +4,7 @@ import { createBooksApi } from '/core/synchronization-engine/books.js?v=15';
 import { walkBookChapters } from '/core/writing-engine/outline.js?v=4';
 import { safeCoverUrl } from '/core/publishing/cover-upload.js?v=5';
 import { sanitizeBackupHtml } from '/applications/studio/page-ui/manuscript-reader.js';
-import { editStore } from './store.js';
+import { editStore } from './store.js?v=2';
 
 const $ = id => document.getElementById(id);
 const paper = $('paper');
@@ -55,6 +55,12 @@ function showBooks(books, ids) {
 }
 
 async function boot() {
+    $('recovery').hidden = true;
+    $('loadState').hidden = false;
+    $('loadState').setAttribute('aria-busy', 'true');
+    $('loadingTitle').textContent = 'Your editing desk';
+    $('saved').textContent = 'Opening…';
+    message('Loading your books…');
     const session = await requireStudioSession(supabase, location.pathname + location.search);
     if (!session) return;
     const api = createBooksApi(session, supabase);
@@ -63,30 +69,57 @@ async function boot() {
         editStore(session, supabase), id ? api.getBook(id, {refresh:true}) : api.listBooks()
     ]);
     store = storage;
-    $('saved').textContent = store.label;
+    $('saved').textContent = 'Opening · ' + store.label;
     const eligible = row => row && (session.mode === 'local' || row.user_id === session.user.id)
         && !row.publish_meta?.epubEdition;
-    message();
     if (!id) {
         showBooks(source.filter(eligible), new Set(await store.list()));
+        $('saved').textContent = store.label;
+        $('loadState').hidden = true;
+        $('picker').prepend($('message'));
+        if (source.filter(eligible).length) message();
         return;
     }
     if (!eligible(source)) throw new Error('This manuscript is unavailable. Choose one of your own books in Studio.');
     book = source;
+    $('loadingTitle').textContent = source.title;
+    message('Opening your saved edits…');
     const saved = await store.read(id);
     draft = saved?.document || { chapters: chapters(source) };
     if (!draft.chapters.length) throw new Error('Add a chapter in the writing editor first.');
     revision = saved?.revision;
-    if (!revision) revision = await store.write(book.id, draft, undefined);
+    if (!revision) {
+        message('Preparing your edit copy…');
+        revision = await store.write(book.id, draft, undefined);
+    }
     $('saved').textContent = 'Saved · ' + store.label;
     $('title').textContent = source.title;
     $('workspace').hidden = false;
+    $('chapter').replaceChildren();
     draft.chapters.forEach((chapter, i) => {
         const prefix = chapter.section === 'body' ? '' : chapter.section === 'front' ? 'Front · ' : 'Back · ';
         $('chapter').add(new Option(prefix + chapter.title, String(i)));
     });
     document.querySelector(".tools").append($("message"));
     showChapter(Math.max(0, draft.chapters.findIndex(chapter => chapter.section === 'body')));
+    $('loadState').hidden = true;
+}
+
+async function openDesk() {
+    $('retry').disabled = true;
+    try {
+        await boot();
+    } catch (error) {
+        $('saved').textContent = 'Could not open';
+        $('loadState').hidden = false;
+        $('loadState').setAttribute('aria-busy', 'false');
+        $('loadingTitle').textContent = 'Let’s get your book open';
+        $('loadState').insertBefore($('message'), $('recovery'));
+        message(error.message || 'Could not load your books. Please try again.');
+        $('recovery').hidden = false;
+    } finally {
+        $('retry').disabled = false;
+    }
 }
 
 function showChapter(index) {
@@ -314,4 +347,5 @@ $('cancel').onclick = () => composer.close();
 composer.oncancel = event => { if (saving) event.preventDefault(); };
 $('entries').onclick = () => $('review').scrollIntoView({block:'start'});
 $('chapter').onchange = () => showChapter(Number($('chapter').value));
-boot().catch(error => message(error.message || 'Could not load your books. Try refreshing the page.'));
+$('retry').onclick = () => void openDesk();
+void openDesk();

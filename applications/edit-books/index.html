@@ -52,16 +52,25 @@
     <script src="/site-appearance/js-runtime/text-ink-data.js?v=7"></script>
     <script src="/site-appearance/js-runtime/boot.js?v=7"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
-    <link rel="stylesheet" href="/applications/edit-books/edit.css">
+    <link rel="stylesheet" href="/applications/edit-books/edit.css?v=2">
 </head>
 <body>
 <header>
     <a href="/studio" id="studio">‹ Studio</a>
     <strong>Edit books</strong>
-    <span id="saved" role="status"></span>
+    <span id="saved" role="status">Opening…</span>
 </header>
 <main>
-    <p id="message" role="status">Loading your books…</p>
+    <div id="loadState" aria-busy="true">
+        <div class="loading-books" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h1 id="loadingTitle">Your editing desk</h1>
+        <p id="message" role="status">Loading your books…</p>
+        <div id="recovery" hidden>
+            <button type="button" id="retry" class="primary">Try again</button>
+            <a href="/edit-books">Choose a different book</a>
+            <a href="/studio">Back to Studio</a>
+        </div>
+    </div>
     <section id="picker" hidden>
         <h1>Choose a book to edit</h1>
         <p>Work on a separate copy. Your original manuscript stays intact.</p>
@@ -108,5 +117,5 @@
         </footer>
     </form>
 </dialog>
-<script type="module" src="/applications/edit-books/edit.js"></script>
+<script type="module" src="/applications/edit-books/edit.js?v=2"></script>
 </body></html>

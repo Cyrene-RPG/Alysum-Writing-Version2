@@ -12,6 +12,17 @@ header { background:var(--panel-bg); border-bottom:1px solid var(--line); paddin
 a { color:inherit; text-decoration:none; font-weight:600 }
 a:hover { text-decoration:underline }
 #saved { margin-left:auto; font-size:13px }
+#loadState { max-width:600px; padding:clamp(26px,6vw,60px) clamp(20px,5vw,42px); margin:8vh auto; text-align:center; border:1px solid var(--line); border-radius:24px; background:linear-gradient(145deg,color-mix(in srgb,var(--plum) 14%,var(--panel-bg)),var(--panel-bg)) }
+#loadState p { margin:14px 0; overflow-wrap:anywhere }
+.loading-books { display:flex; justify-content:center; align-items:flex-end; gap:7px; height:60px; margin-bottom:25px }
+.loading-books i { display:block; width:24px; height:45px; border:1px solid #ffffff35; border-radius:3px 6px 6px 3px; background:linear-gradient(135deg,#bf9be8,#643e92); box-shadow:inset 4px 0 #ffffff20 }
+.loading-books i:nth-child(2) { height:56px; background:linear-gradient(135deg,#e6a8ba,#9e5972) }
+.loading-books i:nth-child(3) { transform:rotate(12deg); transform-origin:bottom; background:linear-gradient(135deg,#dfc399,#9c784c) }
+#loadState[aria-busy="true"] .loading-books { animation:desk-breathe 1.8s ease-in-out infinite alternate }
+#recovery { display:flex; gap:18px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:24px }
+#recovery a { font-size:14px }
+@keyframes desk-breathe { to { opacity:.45 } }
+@media(prefers-reduced-motion:reduce) { #loadState[aria-busy="true"] .loading-books { animation:none } }
 main { width:min(1200px,94%); margin:28px auto 80px }
 h1,h2,p { margin:0 0 14px }
 h1,h2 { font-family:Georgia,serif; line-height:1.23; overflow-wrap:anywhere }
