@@ -11,7 +11,8 @@ import {
     paginate,
     escapeText as esc,
 } from "./book-interior.js?v=advanced23";
-import { printSignatures } from "./book-signatures.js?v=select2";
+import { printSignatures } from "./book-signatures.js?v=select3";
+import { createBookPrintJob, copyBookPrintStyles } from './book-print.js?v=1';
 const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 import { drawCover, coverSize, proofCover } from "./book-cover.js?v=museum22";
 import { ornaments, textures, coverLayouts, layoutPatch } from "./book-cover-assets.js?v=1";
@@ -472,6 +473,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             .forEach((b) => b.setAttribute("aria-pressed", b.dataset.action === tab));
     }
     const spreadStyle = interior.contentDocument.createElement("style");
+    spreadStyle.dataset.previewAppearance = '';
     interior.contentDocument.head.append(spreadStyle);
     function showView() {
         const isCover = view !== "interior" && view !== "spread";
@@ -1053,17 +1055,15 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         print.onclick=async()=>{
             if(printing||!selected.size)return;
             printing=true;update();picker.querySelector("[data-cancel]").disabled=true;
-            let frame;
+            let printJob;
             try{
+                printJob=createBookPrintJob({title:doc.title+" — selected pages",mobile:mobile.matches});
                 if(signatureMode){
-                    await printSignatures(doc,d,whole?{signatureIndices:[...selected]}:{pageIndices:[...selected]});
+                    await printSignatures(doc,d,whole?{signatureIndices:[...selected]}:{pageIndices:[...selected]},printJob);
                     picker.close();return;
                 }
                 // Print a separate copy: never delete or reflow the live proof.
-                frame=document.createElement("iframe");frame.title="Selected pages print copy";
-                Object.assign(frame.style,{position:"fixed",left:"-100000px",top:"0",width:"1200px",height:"1200px",border:"0"});
-                document.body.append(frame);
-                const target=frame.contentDocument;
+                const target=printJob.document;
                 target.title=doc.title+" — selected pages";
                 const style=target.createElement("style");
                 style.textContent=interiorStyles(d)+"\n@media print{.page:last-child{break-after:auto}}";
@@ -1083,15 +1083,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     }
                     target.body.append(clone);
                 }
-                await target.fonts.ready;
-                await Promise.all([...target.images].map(img=>img.decode()));
-                const win=frame.contentWindow;
-                win.addEventListener("afterprint",()=>frame?.remove(),{once:true});
-                win.focus();win.print();
+                await printJob.print();
                 picker.close();
-                // Fallback cleanup for browsers that do not dispatch afterprint.
-                setTimeout(()=>frame?.remove(),600000);
-            }catch(err){frame?.remove();summary.textContent=err.message||"Could not print selected pages.";}
+            }catch(err){printJob?.cancel();summary.textContent=err.message||"Could not print selected pages.";summary.scrollIntoView({block:'nearest'});}
             finally{printing=false;print.disabled=!selected.size;picker.querySelector("[data-cancel]").disabled=false;}
         };
         document.body.append(picker);picker.showModal();update();
@@ -1121,7 +1115,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         const a = btn.dataset.action;
         error.textContent = "";
         if (a === "close") return close();
-        if (["print-selected","signature-pages","signature-batches"].includes(a)) { try { await choosePrintPages(a==="print-selected"?"pages":a); } catch(err) { error.textContent=err.message; } return; }
+        if (["print-selected","signature-pages","signature-batches"].includes(a)) { try { await choosePrintPages(a==="print-selected"?"pages":a); } catch(err) { error.textContent=err.message;error.scrollIntoView({block:'nearest'}); } return; }
         if (a === "museum-browser") { openMuseumBrowser(); return; }
         if (a === "reset-page-furniture") { Object.assign(d, pageFurnitureDefaults); changed(true); return; }
         if (a === "reset-advanced-interior") { Object.assign(d, advancedInteriorDefaults); changed(true); return; }
@@ -1251,7 +1245,9 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         else if (["print", "wrap", "epub", "docx", "signatures"].includes(a)) {
             busy = true;
             btn.disabled = true;
+            let printJob;
             try {
+                if (["print","wrap","signatures"].includes(a)) printJob=createBookPrintJob({title:d.title,mobile:mobile.matches});
                 render(a==="signatures");
                 const sections = editionSections(chapters, d);
                 if (!sections.length) throw new Error("Add a chapter or custom page first.");
@@ -1262,18 +1258,21 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                         throw new Error(
                             "Resolve the interior layout or missing-image issues before printing.",
                         );
-                    if(a === "signatures"){const screenCss = comfortStyle.textContent, spreadCss = spreadStyle.textContent; comfortStyle.textContent = ""; spreadStyle.textContent = ""; try { await printSignatures(interior.contentDocument,d); } finally { comfortStyle.textContent = screenCss; spreadStyle.textContent = spreadCss; } return;}
+                    if(a === "signatures"){await printSignatures(interior.contentDocument,d,{},printJob);return;}
                     if(d.publisher === "Barnes & Noble Press" && a === "wrap") throw new Error("Use the exact B&N Press cover template for your binding. Generic wrap export is not validated for B&N Press.");
                     if(d.publisher === "Barnes & Noble Press" && (count < 18 || count > (d.width===11&&d.height===8.5?400:800) || !bnTrims.includes([d.width,d.height].join(",")))) throw new Error("Check B&N Press trim size and page count.");
                     view = a === "print" ? "interior" : "cover";
                     render();
                     const frame = a === "print" ? interior : cover;
-                    await Promise.all([...frame.contentDocument.images].map((img) => img.decode()));
-                    frame.contentWindow.focus();
-                    frame.contentWindow.print();
+                    const source=frame.contentDocument,target=printJob.document;
+                    copyBookPrintStyles(source,target);
+                    for(const node of source.body.childNodes) target.body.append(target.importNode(node,true));
+                    await printJob.print();
                 }
             } catch (err) {
+                printJob?.cancel();
                 error.textContent = err.message || "Export failed.";
+                error.scrollIntoView({block:'nearest'});
             } finally {
                 busy = false;
                 btn.disabled = false;
