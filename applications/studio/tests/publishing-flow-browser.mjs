@@ -118,6 +118,7 @@ try {
         const card=page.locator('.tutorial-card:not([hidden])');
         for(let step=0;step<6;step++){
             assert.equal((await state()).step,step);
+            if(step>0){const section=['storySection','tagsSection','accessSection','appearanceSection','previewSection'][step-1];assert.ok(await page.locator('#'+section).evaluate(node=>{const top=node.getBoundingClientRect().top;return top>=-1&&top<innerHeight/2;}),'the current section is in view');}
             assert.ok(await card.evaluate(node=>{const box=node.getBoundingClientRect();return box.x>=0&&box.y>=0&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1;}),'tutorial stays inside the viewport at '+width);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'tutorial does not overflow '+width);
             if(step===2){

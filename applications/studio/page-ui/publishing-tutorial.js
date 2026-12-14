@@ -61,7 +61,7 @@ export function mountPublishingTutorial({ userId, bookId, mode, listed }) {
         {heading:"Before you publish", target:".pub-header", body:`This is the form opened from Studio → Book options → Publish. Choose Original work or Fan fiction at the top. Posting needs an online author account and at least one chapter of ${MIN_PUBLISH_WORDS} words. ${mode === "cloud" ? "You can prepare the listing without posting it." : "This book is local; save it to your online account before posting."}`},
         {heading:"Describe your story", target:"#storySection", body:"Open Story details. Check the title, write a summary for readers, and add optional notes. Choose work in progress or complete to describe your book's status. Your manuscript stays in the editor."},
         {heading:"Add reader information", target:"#tagsSection", body:"Choose a main genre and up to two more, a rating, and review Content warnings. Select the warnings that apply, or explicitly confirm none apply. Fan fiction also requires a fandom; characters, relationships, and other tags help readers find it."},
-        {heading:"Choose chapters and reader access", target:"#accessSection", body:`Under Manuscript, expand Chapters to post and check the chapters you want in the listing. New posts need at least one chapter, and every selected chapter needs ${MIN_PUBLISH_WORDS} words. These posted chapters are free. For original works, use Manage passes & codes for new paid access; calculator estimates do not create products or set checkout prices. Fan fiction stays free.`},
+        {heading:"Choose chapters and reader access", target:"#accessSection", body:`Under Manuscript → Chapters to post, select at least one chapter with ${MIN_PUBLISH_WORDS} words or more. New chapters posted here are free; earlier paid chapters keep their protection. For original works, Manage passes & codes handles new paid access separately. Calculator estimates do not set checkout prices. Fan fiction stays free.`},
         {heading:"Set the listing appearance", target:"#appearanceSection", body:"A cover and custom listing colors are optional. Upload a cover, check its Library and Mini crops, and set the Library crop if you use a wide banner. These appearance controls affect the book's listing, not chapter text."},
         {heading:"Preview your listing and chapters", target:"#previewSection", body:"Expand Preview and Chapter preview. Select chapters to check their text, and review the rating, genres, chapter count, and status in the summary. Return to any section to make changes before posting."},
         {heading:"Save a draft or post your work", target:"#publicationActions", body:listed
@@ -77,6 +77,7 @@ export function mountPublishingTutorial({ userId, bookId, mode, listed }) {
         if (section?.tagName === "DETAILS") section.open = true;
         if (state.step === 3) document.getElementById("chapterDetails").open = true;
         if (state.step === 5) document.getElementById("manuscriptPreview").open = true;
+        section?.scrollIntoView({ block: "start" });
         view.show({ step: state.step, ...step,
             nextLabel: state.step === 6 ? "Finish tutorial" : "Next",
             onNext() {
