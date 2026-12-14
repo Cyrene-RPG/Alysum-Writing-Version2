@@ -1,0 +1,32 @@
+name: Tutorial guide checks
+on:
+  pull_request:
+    paths:
+      - 'applications/tutorial/**'
+      - 'core/tutorial/**'
+      - 'core/tests/tutorial/**'
+      - 'site-appearance/components/tutorial.js'
+      - 'site-appearance/css-styles/tutorial.css'
+      - '.github/workflows/tutorial-tests.yml'
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/tutorial" --no-audit --no-fund playwright@1.61.1 jsdom@30.1.3
+      - run: node --experimental-vm-modules --test core/tests/tutorial/progress.test.js applications/tutorial/tests/interactions.test.mjs applications/editor/tests/save-exit.mjs
+        env:
+          JSDOM_MODULE: ${{ runner.temp }}/tutorial/node_modules/jsdom/lib/api.js
+      - run: '"$RUNNER_TEMP/tutorial/node_modules/.bin/playwright" install --with-deps chromium'
+      - run: node applications/tutorial/tests/browser.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/tutorial/node_modules/playwright/index.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutorial-guide-screenshots
+          path: test-results/tutorial/
+          if-no-files-found: warn

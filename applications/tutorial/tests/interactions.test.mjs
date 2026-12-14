@@ -161,7 +161,11 @@ test("the written guide works without JavaScript and all hosting routes agree", 
         assert.match(cloudflare, /^\/tutorial\s+\/applications\/tutorial\/pages\/guide\s+200$/m);
         const server = await readFile(new URL("core/server/dev.py", root), "utf8");
         assert.ok(server.includes('"/tutorial": "applications/tutorial/pages/guide.html"'));
-        for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) await readFile(new URL(sheet.getAttribute("href").slice(1), root));
+        for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) {
+            const href = sheet.getAttribute("href");
+            const path = href.startsWith("/css/") ? `applications/main-site/pages-css/${href.slice(5)}` : href.slice(1);
+            await readFile(new URL(path, root));
+        }
     } finally { dom.window.close(); }
 });
 
