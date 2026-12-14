@@ -165,6 +165,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
         } catch (error) { showError(error); $('system-picker').value = activeId || ''; }
     }
     async function createSystem(document = createDocument()) {
+        if (destroyed) return;
         try {
             const id = createId(), row = store.stage(id,document,0);
             rows.set(id,row); paintLibrary();
@@ -241,6 +242,9 @@ export function mountWorkspace({root = document, store, download = downloadFile}
         ownerDocument.defaultView?.removeEventListener('online',flushAll);
         ownerDocument.defaultView?.removeEventListener('pagehide',flushAll);
         ownerDocument.defaultView?.removeEventListener('beforeunload',onBeforeUnload);
+        if ($('recovery-dialog').open) $('recovery-dialog').close();
+        recoveryRows=[]; $('recovery-picker').replaceChildren();
+        activeId=null;
         $('system-workspace').hidden=true; $('new-system').disabled=true; $('import-backup').disabled=true;
     }};
 }

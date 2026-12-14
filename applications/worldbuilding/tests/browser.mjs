@@ -81,6 +81,8 @@ try {
         await page.getByRole('button',{name:'Back to questions',exact:true}).click();
         if(width<850)await page.getByLabel('Topic',{exact:true}).selectOption('costs');
         else await page.getByRole('button',{name:/Costs and consequences/}).click();
+        const topicBounds=await page.locator('#topic-heading').boundingBox(), navBounds=await page.locator('.wd-nav-wrap').boundingBox();
+        assert.ok(topicBounds.y>=navBounds.y+navBounds.height-1,'Topic heading stays below the sticky site menu');
         await page.locator('[data-question="costs-01"] textarea').fill('Every spell consumes a remembered sound.');
         await saved(page);await page.reload();await saved(page);
         assert.equal(await page.locator('#topic-heading').textContent(),'Costs and consequences');
@@ -102,8 +104,11 @@ try {
         await page.getByRole('button',{name:'New magic system',exact:true}).click();await saved(page);
         assert.equal(await page.locator('#system-picker option').count(),4);
         assert.equal(await page.locator('[data-question="foundations-01"] textarea').inputValue(),'');
+        await page.getByRole('button',{name:'Recovery copies',exact:true}).click();
+        await page.getByRole('dialog').waitFor({state:'visible'});
         await page.evaluate(()=>{localStorage.setItem('test:worldbuilding:account','writer-two');dispatchEvent(new Event('test:worldbuilding:account-change'));});
         assert.equal(await page.locator('#system-workspace').isVisible(),false,'Account change closes the previous account workspace');
+        assert.equal(await page.getByRole('dialog').isVisible(),false,'Account change also closes private recovery details');
         await page.reload();await page.waitForFunction(()=>!document.getElementById('new-system').disabled);
         assert.equal(await page.locator('#world-empty').isVisible(),true,'Another account has its own empty library');
         assert.deepEqual(errors,[]);
