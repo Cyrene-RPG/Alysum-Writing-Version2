@@ -1,7 +1,7 @@
 import { createTutorialProgress } from "/core/tutorial/progress.js";
 import { mountTutorial } from "/site-appearance/components/tutorial.js";
 
-export function mountStudioTutorial({ userId, hasBooks, isReady = () => true, navigate = url => window.location.assign(url) }) {
+export function mountStudioTutorial({ userId, hasBooks, isReady = () => true, onStart, navigate = url => window.location.assign(url) }) {
     const progress = createTutorialProgress({ userId });
     const welcome = document.getElementById("tutorial-welcome");
     const launchers = [...document.querySelectorAll("[data-start-writing-tutorial]")];
@@ -36,6 +36,7 @@ export function mountStudioTutorial({ userId, hasBooks, isReady = () => true, na
         refresh();
     }
     function launch() {
+        onStart?.();
         let state = progress.read();
         if (state?.status === "paused") state = progress.resume();
         else if (state?.status !== "active") state = progress.start();
@@ -64,6 +65,8 @@ export function mountStudioTutorial({ userId, hasBooks, isReady = () => true, na
 
     return {
         refresh,
+        pause() { progress.pause(); view.hide(); refresh(); },
+        start() { onStart?.(); progress.start(); showStudioStep(); },
         showFormat(dialog, entry) {
             const state = progress.read();
             if (state?.status !== "active" || state.step > 1 || entry !== "new") return;

@@ -1,29 +1,34 @@
+let tutorialCount = 0;
 /** Nonmodal tutorial chrome shared by Studio and the editor. No product state. */
-export function mountTutorial({ onPause, guideUrl = "/tutorial" } = {}) {
+export function mountTutorial({ onPause, guideUrl = "/tutorial", label = "FIRST CHAPTER" } = {}) {
+    const titleId = `tutorial-title-${++tutorialCount}`;
+    const copyId = `tutorial-copy-${tutorialCount}`;
     const card = document.createElement("section");
     card.className = "tutorial-card";
     card.hidden = true;
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "false");
-    card.setAttribute("aria-labelledby", "tutorial-title");
-    card.setAttribute("aria-describedby", "tutorial-copy");
+    card.setAttribute("aria-labelledby", titleId);
+    card.setAttribute("aria-describedby", copyId);
     card.innerHTML = `
         <div class="tutorial-card-top"><span class="tutorial-eyebrow">FIRST CHAPTER</span><button type="button" class="tutorial-close" aria-label="Pause tutorial">×</button></div>
         <p class="tutorial-progress" role="status" aria-live="polite"></p>
         <progress class="tutorial-meter" aria-label="Tutorial progress" max="7" value="1"></progress>
-        <h2 id="tutorial-title" tabindex="-1"></h2>
-        <p id="tutorial-copy"></p>
+        <h2 id="${titleId}" tabindex="-1"></h2>
+        <p id="${copyId}" class="tutorial-copy"></p>
         <p class="tutorial-error" role="alert" hidden></p>
-        <div class="tutorial-actions"><button type="button" class="tutorial-back">Back</button><button type="button" class="tutorial-next"></button></div>
+        <div class="tutorial-actions"><button type="button" class="tutorial-back">Back</button><button type="button" class="tutorial-secondary" hidden></button><button type="button" class="tutorial-next"></button></div>
         <a class="tutorial-guide">Read the getting-started guide ↗</a>`;
     card.querySelector(".tutorial-guide").href = guideUrl;
+    card.querySelector(".tutorial-eyebrow").textContent = label;
     // Keep the current editor open while consulting the guide.
     card.querySelector(".tutorial-guide").target = "_blank";
     card.querySelector(".tutorial-guide").rel = "noopener";
     document.body.append(card);
     const title = card.querySelector("h2");
-    const copy = card.querySelector("#tutorial-copy");
+    const copy = card.querySelector(".tutorial-copy");
     const next = card.querySelector(".tutorial-next");
+    const secondary = card.querySelector(".tutorial-secondary");
     const back = card.querySelector(".tutorial-back");
     const error = card.querySelector(".tutorial-error");
     let target, targetSelector, opener, renderTurn = 0;
@@ -99,7 +104,7 @@ export function mountTutorial({ onPause, guideUrl = "/tutorial" } = {}) {
     return {
         hide,
         refresh: position,
-        show({ step, heading, body, target: anchor, host = document.body, nextLabel = "Next", onNext, onBack, focus = true }) {
+        show({ step, heading, body, target: anchor, host = document.body, nextLabel = "Next", onNext, onBack, secondaryLabel, onSecondary, focus = true }) {
             const turn = ++renderTurn;
             if (card.hidden) opener = document.activeElement;
             clearTarget();
@@ -113,22 +118,28 @@ export function mountTutorial({ onPause, guideUrl = "/tutorial" } = {}) {
             next.hidden = !nextLabel;
             next.textContent = nextLabel || "";
             next.disabled = false;
+            secondary.hidden = !secondaryLabel;
+            secondary.textContent = secondaryLabel || "";
+            secondary.disabled = false;
             back.hidden = !onBack;
             back.disabled = false;
             back.onclick = onBack || null;
-            next.onclick = async () => {
+            const perform = async action => {
                 next.disabled = true;
                 back.disabled = true;
+                secondary.disabled = true;
                 error.hidden = true;
-                try { await onNext?.(); }
+                try { await action?.(); }
                 catch (issue) {
                     error.textContent = issue?.message || "Please try this step again.";
                     error.hidden = false;
                     position();
                 } finally {
-                    if (turn === renderTurn) { next.disabled = false; back.disabled = false; }
+                    if (turn === renderTurn) { next.disabled = false; back.disabled = false; secondary.disabled = false; }
                 }
             };
+            next.onclick = () => perform(onNext);
+            secondary.onclick = () => perform(onSecondary);
             targetSelector = typeof anchor === "string" ? anchor : null;
             target = targetSelector ? document.querySelector(targetSelector) : anchor;
             if (target && target.getClientRects().length) {

@@ -69,7 +69,9 @@ try {
         assert.deepEqual(await chromeStyles(page), expected, "Guide uses the existing Resources header, theme and typography");
         assert.equal(await page.getByRole("heading", {level:1,name:"Getting started",exact:true}).count(), 1);
         assert.equal(await page.locator('.wd-nav [aria-current="page"]').textContent(), "Getting started");
-        assert.equal(await page.locator("article section").count(), 6);
+        assert.equal(await page.locator("article section").count(), 7);
+        assert.ok(await page.locator('a[href="/studio?tutorial=publishing"]').count() > 0);
+        assert.match(await page.locator("#publishing").textContent(), /500 words/);
         assert.equal(await page.locator('.guide-start a[href="/studio?tutorial=writing"]').count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "No horizontal page overflow");
         const action = await page.locator(".guide-start .guide-primary").boundingBox();
@@ -92,7 +94,7 @@ try {
     }
     const context = await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
     const page = await context.newPage(); await page.goto(origin + "/tutorial");
-    assert.equal(await page.locator("article section").count(), 6);
+    assert.equal(await page.locator("article section").count(), 7);
     assert.equal(await page.locator('.guide-start a[href="/studio?tutorial=writing"]').isVisible(), true);
     await context.close(); console.log("PASS written guide remains readable without JavaScript");
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

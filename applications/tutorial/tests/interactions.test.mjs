@@ -8,11 +8,12 @@ const progressKey = "alysum:tutorial:writing:writer";
 const tick = () => new Promise(setImmediate);
 
 async function fixture(page, stored) {
-    const path = page === "studio" ? "applications/studio/pages/studio.html" : "applications/editor/pages/editor.html";
+    const path = page === "publish" ? "applications/studio/pages/publish.html" : page === "studio" ? "applications/studio/pages/studio.html" : "applications/editor/pages/editor.html";
+    const key = page === "publish" ? "alysum:tutorial:publishing:writer" : progressKey;
     const dom = new JSDOM(await readFile(new URL(path, root), "utf8"), { url: `https://example.test/${page}` });
     const { window } = dom;
     if (page === "studio") window.document.getElementById("studioCreateActions").innerHTML = '<button type="button" id="newBookCard">New book</button>';
-    if (stored) window.localStorage.setItem(progressKey, JSON.stringify(stored));
+    if (stored) window.localStorage.setItem(key, JSON.stringify(stored));
     window.HTMLElement.prototype.scrollIntoView = () => {};
     window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event("close")); };
@@ -23,17 +24,17 @@ async function fixture(page, stored) {
         if (cache.has(path.href)) return cache.get(path.href);
         const module = new vm.SourceTextModule(await readFile(path, "utf8"), { context, identifier: path.href });
         cache.set(path.href, module);
-        await module.link(specifier => load(specifier));
+        await module.link(specifier => load(specifier.startsWith("/") ? specifier : new URL(specifier, path).pathname.replace(root.pathname, "")));
         return module;
     }
-    const module = await load(`/applications/${page}/page-ui/tutorial.js`);
+    const module = await load(page === "publish" ? "/applications/studio/page-ui/publishing-tutorial.js" : `/applications/${page}/page-ui/tutorial.js`);
     await module.evaluate();
     return {
         dom, window, document: window.document, module: module.namespace, load,
-        state: () => JSON.parse(window.localStorage.getItem(progressKey)),
-        title: () => window.document.getElementById("tutorial-title").textContent,
-        card: () => window.document.querySelector(".tutorial-card"),
-        async next() { window.document.querySelector(".tutorial-next").click(); await tick(); },
+        state: () => JSON.parse(window.localStorage.getItem(key)),
+        title: () => (window.document.querySelector(".tutorial-card:not([hidden])") || window.document.querySelector(".tutorial-card")).querySelector("h2").textContent,
+        card: () => window.document.querySelector(".tutorial-card:not([hidden])") || window.document.querySelector(".tutorial-card"),
+        async next() { window.document.querySelector(".tutorial-card:not([hidden]) .tutorial-next").click(); await tick(); },
     };
 }
 
@@ -149,7 +150,9 @@ test("the written guide works without JavaScript and all hosting routes agree", 
     const dom = new JSDOM(html, {url:"https://example.test/tutorial"});
     try {
         const document = dom.window.document;
-        assert.equal(document.querySelectorAll("article section").length, 6);
+        assert.equal(document.querySelectorAll("article section").length, 7);
+        assert.ok(document.querySelector('a[href="/studio?tutorial=publishing"]'));
+        assert.match(document.getElementById("publishing").textContent, /500 words/);
         for (const link of document.querySelectorAll('a[href^="#"]')) assert.ok(document.querySelector(link.getAttribute("href")), link.textContent);
         assert.ok(document.querySelector('a[href="/studio?tutorial=writing"]'));
         const vercel = JSON.parse(await readFile(new URL("vercel.json", root), "utf8"));
@@ -208,5 +211,85 @@ test("a walkthrough link survives sign-in routing, starts afresh, and is removed
         assert.equal(f.window.location.search, "?keep=1");
         const source = await readFile(new URL("applications/studio/page-ui/page.js", root), "utf8");
         assert.match(source, /requireStudioSession\(supabase, window\.location\.pathname \+ window\.location\.search\)/);
+    } finally { f.window.close(); }
+});
+
+test("publishing walks through the actual sections without changing fields or pressing save/post", async () => {
+    const f = await fixture("publish");
+    try {
+        f.window.history.replaceState(null, "", "/publish?book=first-book&tutorial=publishing");
+        f.document.getElementById("workTitle").value = "Keep my title";
+        let posts = 0, saves = 0;
+        f.document.getElementById("postBtn").addEventListener("click", () => posts++);
+        f.document.getElementById("saveDraftBtn").addEventListener("click", () => saves++);
+        f.module.mountPublishingTutorial({userId:"writer",bookId:"first-book",mode:"cloud",listed:false});
+        assert.equal(f.title(), "Before you publish");
+        assert.equal(f.window.location.search, "?book=first-book");
+        assert.equal(f.state().bookId, "first-book");
+        await f.next(); assert.equal(f.document.getElementById("storySection").open, true);
+        await f.next(); assert.equal(f.document.getElementById("tagsSection").open, true);
+        await f.next(); assert.equal(f.document.getElementById("chapterDetails").open, true);
+        assert.match(f.card().textContent, /500 words/);
+        await f.next(); assert.equal(f.document.getElementById("appearanceSection").open, true);
+        await f.next(); assert.equal(f.document.getElementById("manuscriptPreview").open, true);
+        await f.next(); assert.match(f.card().textContent, /Post work/);
+        await f.next();
+        assert.equal(f.state().status, "completed");
+        assert.equal(f.card().hidden, true);
+        assert.equal(f.document.getElementById("workTitle").value, "Keep my title");
+        assert.equal(posts, 0); assert.equal(saves, 0);
+    } finally { f.window.close(); }
+});
+
+test("publishing resumes its step for the same book, explains updates, and can replay independently", async () => {
+    const f = await fixture("publish", {version:1,status:"paused",step:6,bookId:"first-book"});
+    try {
+        f.module.mountPublishingTutorial({userId:"writer",bookId:"first-book",mode:"cloud",listed:true});
+        assert.equal(f.card(), null);
+        f.document.getElementById("publishing-tutorial-start").click();
+        assert.match(f.card().textContent, /Update applies/);
+        f.document.dispatchEvent(new f.window.KeyboardEvent("keydown", {key:"Escape",bubbles:true,cancelable:true}));
+        assert.equal(f.state().status, "paused");
+        f.document.getElementById("publishing-tutorial-start").click(); await f.next();
+        assert.equal(f.state().status, "completed");
+        f.document.getElementById("publishing-tutorial-start").click();
+        assert.equal(f.state().step, 0);
+    } finally { f.window.close(); }
+});
+
+test("Studio hands off the selected book and pauses the writing tour when publishing starts", async () => {
+    const f = await fixture("studio");
+    try {
+        const writing = f.module.mountStudioTutorial({userId:"writer",hasBooks:true});
+        writing.start();
+        const mod = await f.load("/applications/studio/page-ui/publishing-tutorial.js"); await mod.evaluate();
+        f.window.history.replaceState(null, "", "/studio?tutorial=publishing");
+        mod.namespace.mountStudioPublishingTutorial({userId:"writer",onStart:()=>writing.pause(),onWriting:()=>writing.start()});
+        assert.equal(f.state().status, "paused");
+        assert.equal(f.document.querySelectorAll(".tutorial-card:not([hidden])").length, 1);
+        assert.equal(f.title(), "Choose a book to publish");
+        const ids = [...f.document.querySelectorAll("[id]")].map(node => node.id);
+        assert.equal(ids.length, new Set(ids).size, "multiple tutorial instances need unique accessible labels");
+        const selected = await fixture("publish");
+        try {
+            selected.window.localStorage.setItem("alysum:tutorial:publishing:writer", f.window.localStorage.getItem("alysum:tutorial:publishing:writer"));
+            selected.module.mountPublishingTutorial({userId:"writer",bookId:"chosen-book",mode:"cloud",listed:false});
+            assert.equal(selected.state().bookId, "chosen-book");
+            assert.equal(selected.title(), "Before you publish");
+        } finally { selected.window.close(); }
+    } finally { f.window.close(); }
+});
+
+test("Learn to publish saves first and only navigates after a confirmed editor save", async () => {
+    const f = await fixture("editor", {version:1,status:"active",step:6,bookId:"first-book"});
+    try {
+        let status = "error", destination;
+        f.module.mountEditorTutorial({userId:"writer",bookId:"first-book",mode:"cloud",saveCurrent:async()=>status,getSaveStatus:()=>status,navigate:url=>{destination=url;}});
+        f.document.querySelector(".tutorial-secondary").click(); await tick();
+        assert.equal(destination, undefined); assert.equal(f.state().status, "active");
+        status = "saved";
+        f.document.querySelector(".tutorial-secondary").click(); await tick();
+        assert.equal(destination, "/publish?book=first-book&tutorial=publishing");
+        assert.equal(f.state().status, "completed");
     } finally { f.window.close(); }
 });

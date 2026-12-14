@@ -1,5 +1,6 @@
 import { bindPublishingFields } from "./publishing-fields.js";
 import { bindPublishingLayout } from "./publishing-layout.js";
+import { mountPublishingTutorial } from "./publishing-tutorial.js";
 import { freeFanfictionForm } from "/core/publishing/work-tags.js";
 import { bindPricingGuide } from "./pricing-guide.js";
 import { bindLegacyProtection } from "./legacy-protection.js";
@@ -101,7 +102,7 @@ async function boot() {
         window.location.replace(url.href); return;
     }
     const status = document.getElementById("pubStatus");
-    const session = await requireStudioSession(supabase, "/publish");
+    const session = await requireStudioSession(supabase, window.location.pathname + window.location.search);
     if (!session) return;
     const bookId = bookIdFromUrl();
     if (!bookId) {
@@ -492,6 +493,7 @@ async function boot() {
     });
     publishingLayout = bindPublishingLayout(document, readForm);
     paintStrip();
+    mountPublishingTutorial({ userId: session.user.id, bookId, mode: session.mode, listed });
 
 }
 

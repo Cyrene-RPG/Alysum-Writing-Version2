@@ -1,13 +1,14 @@
 const VERSION = 1;
 export const WRITING_TUTORIAL_LAST_STEP = 6;
 const STATUSES = new Set(["active", "paused", "completed", "dismissed"]);
+const TRACKS = { writing: { bookFrom: 2 }, publishing: { bookFrom: 1 } };
 
-function parseProgress(raw) {
+function parseProgress(raw, bookFrom) {
     try {
         const value = JSON.parse(raw);
         if (value?.version !== VERSION || !STATUSES.has(value.status)) return null;
         if (!Number.isInteger(value.step) || value.step < 0 || value.step > WRITING_TUTORIAL_LAST_STEP) return null;
-        if (typeof value.bookId !== "string" || (value.step >= 2 && !value.bookId)) return null;
+        if (typeof value.bookId !== "string" || (value.step >= bookFrom && !value.bookId)) return null;
         if (value.status === "completed" && value.step !== WRITING_TUTORIAL_LAST_STEP) return null;
         return { version: VERSION, status: value.status, step: value.step, bookId: value.bookId };
     } catch {
@@ -16,12 +17,14 @@ function parseProgress(raw) {
 }
 
 /** Account-scoped, device-local progress. Storage failure never blocks writing. */
-export function createTutorialProgress({ userId, storage } = {}) {
-    const key = `alysum:tutorial:writing:${encodeURIComponent(userId || "guest")}`;
+export function createTutorialProgress({ userId, storage, track = "writing" } = {}) {
+    if (!Object.hasOwn(TRACKS, track)) throw new Error("Unknown tutorial track");
+    const { bookFrom } = TRACKS[track];
+    const key = `alysum:tutorial:${track}:${encodeURIComponent(userId || "guest")}`;
     let current = null;
     try {
         storage ??= globalThis.localStorage;
-        current = parseProgress(storage?.getItem(key));
+        current = parseProgress(storage?.getItem(key), bookFrom);
     } catch { /* Continue in memory when storage is unavailable. */ }
 
     const read = () => current ? { ...current } : null;
@@ -32,10 +35,10 @@ export function createTutorialProgress({ userId, storage } = {}) {
     }
     return {
         read,
-        start: () => write({ status: "active", step: 0, bookId: "" }),
+        start: (bookId = "") => write({ status: "active", step: 0, bookId: String(bookId) }),
         move(step) {
             if (current?.status !== "active" || !Number.isInteger(step)) return read();
-            if (step < 0 || step > WRITING_TUTORIAL_LAST_STEP || (step >= 2 && !current.bookId)) return read();
+            if (step < 0 || step > WRITING_TUTORIAL_LAST_STEP || (step >= bookFrom && !current.bookId)) return read();
             return write({ ...current, step });
         },
         attachBook(bookId) {

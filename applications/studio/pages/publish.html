@@ -37,10 +37,11 @@
     <link rel="stylesheet" href="/css/studio/publish.css?v=27" />
     <link rel="stylesheet" href="/css/studio/paid-access.css">
 <link rel="stylesheet" href="/site-appearance/css-styles/content-warnings.css">
+<link rel="stylesheet" href="/site-appearance/css-styles/tutorial.css">
 </head>
 <body>
     <main class="pub-page">
-<header class="pub-header"><div><a class="pub-back" href="/studio">← Back to Studio</a><h1>Post work</h1><p class="pub-sub">Required fields are marked *. Save without posting and come back later.</p></div><fieldset class="pub-work-type"><legend>Work type</legend><div><label><input type="radio" name="workType" value="original" checked><span>Original work</span></label><label><input type="radio" name="workType" value="fanfiction"><span>Fan fiction</span></label></div><p class="pub-hint">Switching keeps your details.</p></fieldset></header><details class="pub-card pub-section" id="storySection"><summary><span class="pub-section-heading">Story details</span><span class="pub-section-summary" data-section-summary="storySection">Title, summary, notes &amp; status</span></summary><div class="pub-section-body">            <label for="workTitle">Title *</label>
+<header class="pub-header"><div><a class="pub-back" href="/studio">← Back to Studio</a> <button type="button" class="pub-ghost" id="publishing-tutorial-start">Publishing tutorial</button><h1>Post work</h1><p class="pub-sub">Required fields are marked *. Save without posting and come back later.</p></div><fieldset class="pub-work-type"><legend>Work type</legend><div><label><input type="radio" name="workType" value="original" checked><span>Original work</span></label><label><input type="radio" name="workType" value="fanfiction"><span>Fan fiction</span></label></div><p class="pub-hint">Switching keeps your details.</p></fieldset></header><details class="pub-card pub-section" id="storySection"><summary><span class="pub-section-heading">Story details</span><span class="pub-section-summary" data-section-summary="storySection">Title, summary, notes &amp; status</span></summary><div class="pub-section-body">            <label for="workTitle">Title *</label>
             <input id="workTitle" type="text" />
             <label for="workSummary">Summary</label>
             <textarea id="workSummary" placeholder="A few sentences for the library card."></textarea>
@@ -158,7 +159,7 @@
                 <div class="pub-preview-body writer-page" id="previewBody">Select a chapter.</div>
             </div>
             </details>
-<div class="pub-strip" id="previewStrip"></div></div></details><div class="pub-footer"><p class="pub-status" id="pubStatus" role="status"></p><div class="pub-actions"><button type="button" class="pub-ghost" id="saveDraftBtn">Save without posting</button><button type="button" class="pub-primary" id="postBtn">Post work</button></div></div><p class="pub-error" id="postError" role="alert" tabindex="-1" hidden></p>
+<div class="pub-strip" id="previewStrip"></div></div></details><div class="pub-footer"><p class="pub-status" id="pubStatus" role="status"></p><div class="pub-actions" id="publicationActions"><button type="button" class="pub-ghost" id="saveDraftBtn">Save without posting</button><button type="button" class="pub-primary" id="postBtn">Post work</button></div></div><p class="pub-error" id="postError" role="alert" tabindex="-1" hidden></p>
     </main>
     <script type="module" src="/js/studio/publish.js?v=retired-61"></script>
 </body>
