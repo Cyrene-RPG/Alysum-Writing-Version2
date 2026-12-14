@@ -12,7 +12,8 @@ export function mountNotebook({root, getDocument, onChange, onOpen, download}) {
         $('notes-total').textContent=document.notePages.length;
         $('notes-total').setAttribute('aria-label',`${document.notePages.length} notes in this notebook`);
         const filter=$('notes-filter').value;
-        $('notes-list-count').textContent=`${pages.length} ${filter==='pinned'?'pinned ':filter==='archived'?'archived ':''}${pages.length===1?'note':'notes'}`;
+        const archived=document.notePages.filter(page=>page.archived).length;
+        $('notes-list-count').textContent=`${pages.length} ${filter==='pinned'?'pinned ':filter==='archived'?'archived ':''}${pages.length===1?'note':'notes'}${filter==='all'&&!$('notes-search').value.trim()&&archived?' · '+archived+' archived':''}`;
         $('notes-list').replaceChildren();$('notes-list-empty').hidden=pages.length>0;
         $('notes-list-empty').textContent=$('notes-search').value.trim()?'No notes match this search.':filter==='archived'?'Archived notes will stay here until you restore them.':filter==='pinned'?'Pin a note to keep it close.':'No notes yet. Start a fresh page with New note.';
         for(const page of pages) {

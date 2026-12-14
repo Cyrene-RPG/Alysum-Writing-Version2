@@ -173,6 +173,19 @@ try {
         assert.deepEqual(errors,[]);await context.close();
         console.log(`PASS ${engine} ${width}: card library, overview, one-question guide, exact resume, multiple notes, title/body search, pin/archive/restore, note downloads, reading, backups/recovery, account separation, ${theme} appearance`);
     }
+    const legacyContext=await contextFor(390,()=>{
+        localStorage.setItem('test:worldbuilding:database',JSON.stringify({'legacy-system':{id:'legacy-system',owner_id:'writer-one',version:7,request_id:'legacy-request',updated_at:'2026-12-14T12:00:00.000Z',document:{kind:'alysum-magic-system',schemaVersion:1,title:'An older system',world:'',summary:'',notes:'Original words\n私の世界',answers:{},lastSectionId:'foundations'}}}));
+    });
+    const legacyPage=await legacyContext.newPage();await legacyPage.goto(origin+'/worldbuilding#system=legacy-system&view=notes');
+    await legacyPage.getByRole('button',{name:'Open note: Free notes',exact:true}).click();
+    assert.equal(await legacyPage.getByLabel('Free notes',{exact:true}).inputValue(),'Original words\n私の世界');
+    await legacyPage.locator('#new-note').click();await legacyPage.getByLabel('Note title',{exact:true}).fill('A second page');
+    await legacyPage.getByLabel('Free notes',{exact:true}).fill('New words, kept separately.');await saved(legacyPage);await legacyPage.reload();await saved(legacyPage);
+    assert.equal(await legacyPage.getByLabel('Note title',{exact:true}).inputValue(),'A second page');
+    await legacyPage.locator('#back-notes').click();await legacyPage.getByRole('button',{name:'Open note: Free notes',exact:true}).click();
+    assert.equal(await legacyPage.getByLabel('Free notes',{exact:true}).inputValue(),'Original words\n私の世界');
+    assert.equal(await legacyPage.locator('#notes-total').textContent(),'2');await legacyContext.close();
+    console.log(`PASS ${engine}: original free notes migrate, remain intact, and coexist with a second saved page`);
     const context=await contextFor(390,()=>localStorage.setItem('test:worldbuilding:missing','1'));
     const page=await context.newPage();await page.goto(origin+'/worldbuilding');await page.waitForFunction(()=>!document.getElementById('new-system').disabled);
     await createSystem(page,'Device recovery',{wait:false});await page.locator('#continue-writing').click();
