@@ -8,6 +8,7 @@ import { mountBookReminderPopup } from "/site-appearance/js-runtime/book-reminde
 import { createScreenplaysApi } from "/core/screenplays/client.js?v=2";
 import { createAudiobooksApi } from "/core/audiobooks/client.js";
 import { mountBookFormatChoice } from "./book-format-choice.js";
+import { mountStudioTutorial } from "./tutorial.js";
 import { groupRevisionBooks } from "/core/writing-engine/draft-revisions.js";
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
@@ -341,7 +342,7 @@ function initShelf(shelf, dots, prev, next) {
 
 async function boot() {
     initWorkspaceShell({ lead: "Writing ", accent: "Studio", subtitle: "Open a book and keep writing." });
-    const session = await requireStudioSession(supabase, "/studio");
+    const session = await requireStudioSession(supabase, window.location.pathname + window.location.search);
     if (!session) return;
     let profile = peekWorkspaceProfile(session);
     initWorkspaceShell({
@@ -430,6 +431,8 @@ async function boot() {
         return;
     }
     let books = api.peekBooks?.() || [];
+    let booksLoaded = session.mode !== "cloud";
+    let tutorial;
     let audioBooks = [];
     let scripts = [];
     let audioLoadError = "";
@@ -563,6 +566,7 @@ async function boot() {
         const total = splitBooks().owned.length + audioBooks.length + scripts.length;
         document.getElementById("shelfCount").textContent = `${total} book${total === 1 ? "" : "s"}`;
         paintStudioStatus();
+        tutorial?.refresh();
     }
 
     function paintShelf() {
@@ -643,6 +647,7 @@ async function boot() {
         const next=await api.listBooks();
         if(turn!==bookLoadTurn||changes!==localBookChanges)return;
         books=next;
+        booksLoaded=true;
         paintShelf();
         if(session.mode!=="cloud"||!isProbablyOnline())return;
         const { markBooksWithLiveListings } = await import("/core/publishing/post-work.js?v=8");
@@ -716,9 +721,19 @@ async function boot() {
     });
     const audioApi = createAudiobooksApi(session.mode === "cloud" ? supabase : null, session.mode === "cloud" ? session.user.id : "");
     const scriptApi = createScreenplaysApi(session.mode === "cloud" ? supabase : null, session.user.id);
+    tutorial = mountStudioTutorial({
+        userId: session.user.id,
+        hasBooks: () => splitBooks().owned.length + audioBooks.length + scripts.length > 0,
+        isReady: () => booksLoaded,
+    });
     const formatChoice = mountBookFormatChoice({
         session, getBooks: () => books,
-        createWritten: () => api.insertBook(createEmptyBook()),
+        async createWritten() {
+            const created = await api.insertBook(createEmptyBook());
+            tutorial.created(created.id);
+            return created;
+        },
+        onOpen: (dialog, entry) => tutorial.showFormat(dialog, entry),
         importWritten: () => openImport(),
         createAudio: details => audioApi.save(null, details),
         createScript: details => scriptApi.create(details),

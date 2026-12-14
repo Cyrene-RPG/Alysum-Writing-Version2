@@ -6,7 +6,7 @@ export function loadAudiobookStyles() {
 }
 
 /** Shared entry point for New book and Upload book. Written-book behavior is delegated. */
-export function mountBookFormatChoice({session,getBooks,createWritten,importWritten,createAudio,createScript,navigate=url=>window.location.assign(url)}) {
+export function mountBookFormatChoice({session,getBooks,createWritten,importWritten,createAudio,createScript,onOpen,navigate=url=>window.location.assign(url)}) {
     loadAudiobookStyles();
     const dialog=document.createElement('dialog');dialog.className='audio-dialog';dialog.setAttribute('aria-labelledby','format-title');
     document.body.append(dialog);
@@ -68,6 +68,6 @@ export function mountBookFormatChoice({session,getBooks,createWritten,importWrit
     });
     dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
     dialog.addEventListener('close',()=>trigger?.focus());
-    return {open(mode='new',button,audio=false){if(dialog.open)return;entry=mode;trigger=button;choose();dialog.showModal();if(audio&&session.mode==='cloud')audioSetup();}};
+    return {open(mode='new',button,audio=false){if(dialog.open)return;entry=mode;trigger=button;choose();dialog.showModal();if(audio&&session.mode==='cloud')audioSetup();onOpen?.(dialog,entry);}};
 }
 
