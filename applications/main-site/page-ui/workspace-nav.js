@@ -92,6 +92,7 @@ export function initWorkspaceNav() {
     const navWrap = document.querySelector(".wd-nav-wrap");
     if (!navWrap) return null;
     const nav = navWrap.querySelector(".wd-nav");
+    if (nav && !nav.querySelector('a[href="/worldbuilding"]')) { const a=document.createElement("a"); a.href="/worldbuilding"; a.textContent="World Building"; const studio=nav.querySelector('a[href="/studio"]'); if(studio) studio.after(a); else nav.append(a); if(location.pathname.replace(/\/$/,"")==="/worldbuilding"){a.classList.add("is-active");a.setAttribute("aria-current","page");} }
     if (nav && !nav.querySelector('a[href="/studio?view=book-designer"]')) { const a=document.createElement("a"); a.href="/studio?view=book-designer"; a.textContent="Book Designer"; const studio=nav.querySelector('a[href="/studio"]'); if(studio) studio.after(a); else nav.prepend(a); }
     if (nav && !nav.querySelector('a[href="/leaderboard"]')) { const a=document.createElement("a"); a.href="/leaderboard"; a.textContent="Leaderboards"; const wars=nav.querySelector('a[href="/word-wars-lobby"]'); if(wars) wars.after(a); else nav.append(a); }
     if (nav && !nav.querySelector('a[href="/art-marketplace"]')) { const a=document.createElement("a"); a.href="/art-marketplace"; a.textContent="Art Gallery"; nav.insertBefore(a,nav.querySelector('a[href="/updates"]')); }

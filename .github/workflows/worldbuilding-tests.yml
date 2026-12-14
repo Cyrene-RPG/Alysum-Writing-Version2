@@ -1,0 +1,66 @@
+name: World Building Encyclopedia checks
+on:
+  pull_request:
+    paths:
+      - 'applications/worldbuilding/**'
+      - 'core/worldbuilding/**'
+      - 'core/tests/worldbuilding/**'
+      - 'supabase/live-site/supabase-worldbuilding-magic.sql'
+      - '.github/workflows/worldbuilding-tests.yml'
+permissions:
+  contents: read
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: worldbuilding_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/worldbuilding_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test core/tests/worldbuilding/*.test.js
+      - name: Independent storage, owner privacy and conflict protection
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f core/tests/worldbuilding/setup.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/live-site/supabase-worldbuilding-magic.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/live-site/supabase-worldbuilding-magic.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f core/tests/worldbuilding/database.sql
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/worldbuilding-browser" --no-audit --no-fund playwright@1.61.1
+          "$RUNNER_TEMP/worldbuilding-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
+      - name: Save, reopen, search and back up original magic systems
+        run: node applications/worldbuilding/tests/browser.mjs
+        env:
+          WORLDBUILDING_BROWSER: ${{ matrix.browser }}
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/worldbuilding-browser/node_modules/playwright/index.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worldbuilding-${{ matrix.browser }}
+          path: test-results/worldbuilding
