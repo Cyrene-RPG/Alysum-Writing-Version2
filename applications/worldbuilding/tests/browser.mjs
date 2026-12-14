@@ -30,8 +30,9 @@ const account=()=>localStorage.getItem('test:worldbuilding:account')||'writer-on
 const read=()=>JSON.parse(localStorage.getItem(databaseKey)||'{}');
 const callbacks=[];
 addEventListener('test:worldbuilding:account-change',()=>{for(const callback of callbacks)callback('SIGNED_IN',{user:{id:account()}});});
-const error=()=>localStorage.getItem('test:worldbuilding:missing')==='1'?{code:'PGRST202'}:null;
-export const supabase={auth:{getSession:async()=>({data:{session:{user:{id:account()}}}}),getUser:async()=>({data:{user:{id:account()}}}),onAuthStateChange:callback=>{callbacks.push(callback);return {data:{subscription:{unsubscribe(){}}}};},signOut:async()=>({})},
+const error=()=>localStorage.getItem('test:worldbuilding:missing')==='1'?{code:'PGRST202'}:localStorage.getItem('test:worldbuilding:offline-hint')==='1'?{message:'Offline'}:null;
+const session=()=>localStorage.getItem('test:worldbuilding:offline-hint')==='1'?null:{user:{id:account()}};
+export const supabase={auth:{getSession:async()=>({data:{session:session()}}),getUser:async()=>({data:{user:{id:account()}}}),onAuthStateChange:callback=>{callbacks.push(callback);queueMicrotask(()=>callback('INITIAL_SESSION',session()));return {data:{subscription:{unsubscribe(){}}}};},signOut:async()=>({})},
 from(table){if(table!=='magic_systems')throw Error('Unexpected table: '+table);let id,owner;return {select(){return this;},eq(key,value){if(key==='id')id=value;if(key==='owner_id')owner=value;return this;},order(){return this;},maybeSingle(){this.single=true;return this;},then(resolve){const rows=Object.values(read()).filter(row=>row.owner_id===owner&&(!id||row.id===id));return Promise.resolve({data:this.single?rows[0]||null:rows,error:error()}).then(resolve);}};},
 async rpc(name,args){if(name!=='save_magic_system')throw Error('Unexpected RPC');if(error())return {error:error()};if(args.p_owner_id!==account())return {error:{code:'42501',message:'Wrong account'}};const database=read(),old=database[args.p_id];if(old&&old.owner_id!==account())return {error:{code:'42501'}};if(old?.request_id===args.p_request_id)return {data:old};if((old?.version||0)!==args.p_expected_version)return {error:{code:'P0002'}};const row={id:args.p_id,owner_id:account(),version:(old?.version||0)+1,request_id:args.p_request_id,document:args.p_document,updated_at:new Date().toISOString()};database[row.id]=row;localStorage.setItem(databaseKey,JSON.stringify(database));return {data:row};}};`;
 
@@ -124,6 +125,23 @@ try {
     assert.equal(await page.locator('#save-status').textContent().then(text=>text.includes('Saved to your account')),false);
     await page.evaluate(()=>localStorage.removeItem('test:worldbuilding:missing'));await page.getByRole('button',{name:'Retry save',exact:true}).click();await saved(page);
     await context.close();console.log(`PASS ${engine}: missing storage and immediate reload retain answers; explicit retry syncs later`);
+
+    const offlineContext=await contextFor(390,()=>{
+        Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>localStorage.getItem('test:worldbuilding:offline-hint')!=='1'});
+    });
+    const offlinePage=await offlineContext.newPage();await offlinePage.goto(origin+'/worldbuilding');
+    await offlinePage.waitForFunction(()=>!document.getElementById('new-system').disabled);
+    await offlinePage.getByRole('button',{name:'New magic system',exact:true}).click();
+    await offlinePage.locator('[data-question="foundations-01"] textarea').fill('Saved before connectivity was lost.');await saved(offlinePage);
+    await offlinePage.evaluate(()=>localStorage.setItem('test:worldbuilding:offline-hint','1'));await offlinePage.reload();
+    await offlinePage.locator('[data-question="foundations-01"] textarea').waitFor();
+    assert.equal(await offlinePage.locator('[data-question="foundations-01"] textarea').inputValue(),'Saved before connectivity was lost.');
+    await offlinePage.locator('[data-question="foundations-01"] textarea').fill('Edited offline with an expired session.');await offlinePage.reload();
+    await offlinePage.locator('[data-question="foundations-01"] textarea').waitFor();
+    assert.equal(await offlinePage.locator('[data-question="foundations-01"] textarea').inputValue(),'Edited offline with an expired session.');
+    await offlinePage.evaluate(()=>localStorage.removeItem('test:worldbuilding:offline-hint'));
+    await offlinePage.getByRole('button',{name:/Save now|Retry save/}).click();await saved(offlinePage);
+    await offlineContext.close();console.log(`PASS ${engine}: offline session hints reopen device answers and reconnect syncs the pending edit`);
 
     const localContext=await contextFor(390,()=>localStorage.setItem('alysum-desktop-local-host','1'));
     const localPage=await localContext.newPage();await localPage.goto(origin+'/worldbuilding');await localPage.waitForFunction(()=>!document.getElementById('new-system').disabled);

@@ -20,8 +20,9 @@ try {
         try {storage=globalThis.localStorage;} catch {storage=null;}
         const store=createMagicSystemStore({userId:session.user.id,client:session.mode==='local'?null:supabase,storage});
         const workspace=mountWorkspace({store});
-        supabase.auth.onAuthStateChange((_event,next)=>{
-            if(session.mode==='cloud'&&next?.user?.id!==session.user.id) {
+        supabase.auth.onAuthStateChange((event,next)=>{
+            const isOfflineHint=event==='INITIAL_SESSION'&&!next?.user&&navigator.onLine===false;
+            if(session.mode==='cloud'&&!isOfflineHint&&next?.user?.id!==session.user.id) {
                 workspace.destroy();
                 document.getElementById('library-status').textContent='Your account changed. Reload to open that account’s encyclopedia. Your device copies have been retained.';
                 document.querySelector('.world-library').hidden=true;
