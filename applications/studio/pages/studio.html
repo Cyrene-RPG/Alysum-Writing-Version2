@@ -63,6 +63,7 @@
     <link rel="stylesheet" href="/css/studio/goal.css" />
     <link rel="stylesheet" href="/css/studio/confirm.css" />
     <link rel="stylesheet" href="/css/studio/phone.css" />
+    <link rel="stylesheet" href="/site-appearance/css-styles/tutorial.css" />
     <style>
       #studioShell .studio-shared-book .studio-book-title,
       #studioShell .studio-shared-book .studio-book-meta { color: #fff !important; -webkit-text-fill-color: #fff !important; }
@@ -161,10 +162,16 @@
             <div class="studio-section-head">
                 <h1>Your books</h1>
                 <div class="studio-head-actions">
+                    <button type="button" class="studio-action" id="writing-tutorial-start" data-start-writing-tutorial>Start tutorial</button>
+                    <a class="studio-action" href="/tutorial">Getting-started guide</a>
                     <a class="studio-action" href="/purchase-passes">Purchase Passes</a><span class="studio-shelf-count" id="shelfCount"></span>
 
                 </div>
             </div>
+            <section class="tutorial-welcome" id="tutorial-welcome" aria-labelledby="tutorial-welcome-title" hidden>
+                <div><h2 id="tutorial-welcome-title">A place for your first chapter</h2><p>Take a short walkthrough to create a book, write a few lines, and check your save.</p></div>
+                <div class="tutorial-welcome-actions"><button type="button" data-start-writing-tutorial>Show me around</button><button type="button" id="tutorial-dismiss">Maybe later</button></div>
+            </section>
             <div id="studioCreateActions" class="studio-create-actions"></div>
             <div class="studio-section-head studio-recent-heading"><h2>Recently worked on</h2><span id="studioOngoingCount" class="studio-shelf-count"></span></div>
             <div class="studio-shelf-wrap">

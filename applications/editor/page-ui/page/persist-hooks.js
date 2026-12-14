@@ -24,7 +24,7 @@ export function bindPersistHooks({
     document.addEventListener("click", async (event) => {
         const logoutBtn = event.target.closest("[data-logout-btn]");
         const link = event.target.closest("a[href]");
-        if (link?.hasAttribute("download")) return;
+        if (link?.hasAttribute("download") || link?.getAttribute("target") === "_blank") return;
         const href = link?.getAttribute("href") || "";
         let leavingPage = Boolean(logoutBtn);
         if (!leavingPage && href && !href.startsWith("#")) {

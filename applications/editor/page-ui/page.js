@@ -61,6 +61,7 @@ import { mountTypewriter } from "./page/typewriter.js?v=45";
 import { maybeCreateAutoVersion } from "@alysum/writing-engine/version-api.js";
 import { mountPreviewSession } from "./page/preview-session.js?v=23";
 import { bindPersistHooks } from "./page/persist-hooks.js?v=1";
+import { mountEditorTutorial, resetMissingTutorialBook } from "./tutorial.js";
 
 async function boot() {
     initWorkspaceShell({ lead: "Working On ", accent: "…", subtitle: "Loading…" });
@@ -84,6 +85,7 @@ async function boot() {
         book = await api.getBook(bookId);
     }
     if (!book) {
+        resetMissingTutorialBook({ userId: session.user.id, bookId });
         window.location.replace("/studio");
         return;
     }
@@ -714,6 +716,19 @@ async function boot() {
     });
     mountStoryBible({ button: document.getElementById("open-story-bible"), pageEl, supabase, session,
         getBook: () => book, getChapterId: () => selectedId, saveCurrent: saveChapter });
+    mountEditorTutorial({
+        userId: session.user.id, bookId, mode: session.mode,
+        saveCurrent: () => book._pending && autosave.getStatus() === "saved" ? persist(currentBackupSnapshot(), true) : saveChapter(),
+        getSaveStatus: () => book._pending ? "error" : autosave.getStatus(),
+        prepareEditor() {
+            typewriter.setTypewriter(false);
+            leavePreview(); setBookView("tree"); setTab("chapters");
+            if (selectedKind() !== "chapter") {
+                const chapter = listBodyChapters(book.sections)[0];
+                if (chapter) showChapter(chapter.id);
+            }
+        },
+    });
     // A copy left unsaved from an earlier visit: point at the buttons that fix it, not at the connection.
     const unsavedOnOpen = "Some writing on this device was not saved online during an earlier visit. Click Retry save. If this message stays, click Review versions, then Save this tab to original.";
     paintOfflineStatus(book._pending ? { ...book, _synced: false, _cached: true, _syncError: unsavedOnOpen } : undefined);

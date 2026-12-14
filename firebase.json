@@ -48,6 +48,10 @@
     ],
     "rewrites": [
       {
+        "source": "/tutorial",
+        "destination": "/applications/tutorial/pages/guide.html"
+      },
+      {
         "source": "/reader/discover",
         "destination": "/applications/library/pages/library.html"
       },
