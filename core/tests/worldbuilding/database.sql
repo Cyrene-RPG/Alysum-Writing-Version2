@@ -21,6 +21,19 @@ BEGIN
     BEGIN PERFORM public.save_magic_system(writer,system_id,2,jsonb_set(document,'{answers,foundations-01,text}','42'),'30000000-0000-0000-0000-000000000004');RAISE EXCEPTION 'Invalid answer saved';EXCEPTION WHEN invalid_parameter_value THEN NULL;END;
 END;
 $$;
+-- New note metadata is retained by the existing private JSON save RPC.
+DO $$
+DECLARE
+    body text := E'## First\n\none\n\n---\n\n## Second\n\ntwo';
+    document jsonb;
+    saved public.magic_systems;
+BEGIN
+    document := jsonb_build_object('kind','alysum-magic-system','schemaVersion',1,'title','Notebook','world','','summary','','notes',body,'answers','{}'::jsonb,'activeNoteId','second',
+        'notePages',jsonb_build_array(jsonb_build_object('id','first','title','First','start',strpos(body,'one')-1,'end',strpos(body,'one')+2,'pinned',true,'archived',false),
+        jsonb_build_object('id','second','title','Second','start',strpos(body,'two')-1,'end',strpos(body,'two')+2,'pinned',false,'archived',true)));
+    saved := public.save_magic_system('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002',0,document,'30000000-0000-0000-0000-000000000011');
+    IF saved.document->'notePages' IS DISTINCT FROM document->'notePages' OR saved.document->>'notes'<>body OR saved.document->>'activeNoteId'<>'second' THEN RAISE EXCEPTION 'Notebook metadata or text lost';END IF;
+END;$$;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
 DO $$BEGIN
     IF (SELECT count(*) FROM public.magic_systems)<>0 THEN RAISE EXCEPTION 'Private answers leaked';END IF;

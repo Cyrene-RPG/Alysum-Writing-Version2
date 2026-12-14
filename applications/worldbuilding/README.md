@@ -14,4 +14,10 @@ Run `supabase/live-site/supabase-worldbuilding-magic.sql` in the live Supabase S
 
 ## Verification
 
-`node --test core/tests/worldbuilding/*.test.js` runs 15 checks covering prompt integrity, lossless backups, storage isolation, failures, conflicts, and in-flight edits. `applications/worldbuilding/tests/browser.mjs` checks the actual page in Chromium and WebKit at phone and desktop sizes, including reload, search, notes/flags, multiple systems, backup round-trip, local mode, and account isolation. CI also tests the migration twice against PostgreSQL and checks owner-only access, RPC identity, validation, idempotency, and version conflicts. Browser tests use synthetic sessions and local test storage only.
+`node --test core/tests/worldbuilding/*.test.js` runs 21 checks covering prompt integrity, lossless backups, storage isolation, failures, conflicts, and in-flight edits. `applications/worldbuilding/tests/browser.mjs` checks the actual page in Chromium and WebKit at phone and desktop sizes, including reload, search, notes/flags, multiple systems, backup round-trip, local mode, and account isolation. CI also tests the migration twice against PostgreSQL and checks owner-only access, RPC identity, validation, idempotency, and version conflicts. Browser tests use synthetic sessions and local test storage only.
+
+## Multiple notes
+
+Free Notes now has individual titled pages, a title/body search, pinning, duplication, and a reversible archive. Desktop shows the list beside the editor. Phones show either the list or the selected note, with a back control and persistent New note action. Note selection is included in workspace history and can resume after reload. Individual notes download as Markdown without the questionnaire. Active notes appear in the collected encyclopedia; backups retain archived notes too.
+
+Older free-notes text becomes a stable first page. Note text is stored once in the existing JSON document’s notes field, with title, pin/archive state, selection, timestamps, and exact text ranges in notePages. The data layer decodes these ranges for editing and preserves a readable plain-text copy for older clients. No new SQL migration is required.

@@ -2,6 +2,8 @@ import {MAGIC_SECTIONS, MAGIC_QUESTIONS, QUESTION_COUNT} from '/core/worldbuildi
 import {createDocument, createId, displayTitle, getProgress, isAnswered, matchesQuestion, exportBackup, importBackup, exportMarkdown} from '/core/worldbuilding/model.js';
 import {createAutosave} from '/core/worldbuilding/autosave.js';
 import {TOPIC_GROUPS, sectionForQuestion} from './structure.js';
+import {createNote} from '/core/worldbuilding/notebook.js';
+import {mountNotebook} from './notebook.js';
 
 const VIEWS = ['overview','guide','notes','read','search'];
 
@@ -27,15 +29,15 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     const clearError=()=>{$('world-error').hidden=true;};
     function parseRoute() {
         const parameters=new URLSearchParams(browser.location.hash.slice(1)), systemId=parameters.get('system');
-        return systemId&&systemId.length<100 ? {systemId,view:VIEWS.includes(parameters.get('view'))?parameters.get('view'):'overview',questionId:parameters.get('question')} : {view:'library'};
+        return systemId&&systemId.length<100 ? {systemId,view:VIEWS.includes(parameters.get('view'))?parameters.get('view'):'overview',questionId:parameters.get('question'),noteId:parameters.get('note')} : {view:'library'};
     }
-    function navigate(view,systemId=route.systemId,questionId) {
-        const next=view==='library'?{view}:{view,systemId,questionId};
+    function navigate(view,systemId=route.systemId,questionId,noteId,focus=true) {
+        const next=view==='library'?{view}:{view,systemId,questionId,noteId};
         const parameters=new URLSearchParams();
-        if(next.systemId){parameters.set('system',next.systemId);parameters.set('view',view);if(questionId)parameters.set('question',questionId);}
+        if(next.systemId){parameters.set('system',next.systemId);parameters.set('view',view);if(questionId)parameters.set('question',questionId);if(noteId)parameters.set('note',noteId);}
         const hash=parameters.size?'#'+parameters:'';
         if(browser.location.hash!==hash)browser.history.pushState(null,'',browser.location.pathname+browser.location.search+hash);
-        return showRoute(next,true);
+        return showRoute(next,focus);
     }
     function paintStatus(id,state) {
         statuses.set(id,state);if(id!==route.systemId)return;
@@ -81,7 +83,6 @@ export function mountWorkspace({root = document, store, download = downloadFile}
             const part=getProgress(document,section.questions);$('topic-progress').textContent=`${part.completed} of 10 explored in this topic`;
             for(const step of $('question-steps').children)step.dataset.answered=String(isAnswered(document.answers[step.dataset.question]));
         }
-        const words=document.notes.trim().match(/\S+/gu)?.length||0;$('notes-word-count').textContent=`${words} ${words===1?'word':'words'}`;
     }
     function renderLibrary() {
         const term=$('library-search').value.trim().toLocaleLowerCase();
@@ -179,8 +180,10 @@ export function mountWorkspace({root = document, store, download = downloadFile}
                 block.append(node('p',answer.text||(answer.notApplicable?'Not applicable to this system.':'An open question to return to.'),'world-answer-text'));view.append(block);
             }
         }
-        if(document.notes)view.append(node('h3','Free notes'),node('p',document.notes,'world-answer-text'));
-        if(!count&&!document.notes)view.append(node('p','Your answers and free notes will collect here. Start wherever an idea takes you.'));
+        const notes=document.notePages.filter(page=>!page.archived);
+        if(notes.length)view.append(node('h3','Free notes'));
+        for(const page of notes){view.append(node('h4',page.title.trim()||'Untitled note'),node('p',page.text,'world-answer-text'));}
+        if(!count&&!notes.length)view.append(node('p','Your answers and free notes will collect here. Start wherever an idea takes you.'));
     }
     function renderSearch() {
         const document=currentDocument(), search=$('question-search').value, filter=$('question-filter').value;
@@ -213,11 +216,11 @@ export function mountWorkspace({root = document, store, download = downloadFile}
                 paintProgress();if(statuses.has(route.systemId))paintStatus(route.systemId,statuses.get(route.systemId));
                 if(route.view==='overview')renderOverview();
                 if(route.view==='guide')renderGuide();
-                if(route.view==='notes')$('system-notes').value=currentDocument().notes;
+                if(route.view==='notes')notebook.render({systemId:route.systemId,noteId:route.noteId,focus});
                 if(route.view==='read')renderReading();
                 if(route.view==='search')renderSearch();
             }
-            if(focus) {
+            if(focus&&route.view!=='notes') {
                 const heading=route.view==='library'?$('library-heading'):route.view==='guide'?$('topic-heading'):$('system-heading');
                 heading.tabIndex=-1;heading.focus({preventScroll:true});
                 if(route.view==='guide')heading.scrollIntoView({block:'start'});else browser.scrollTo(0,0);
@@ -234,7 +237,10 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     }
     async function createSystem(document,destination='overview') {
         if(destroyed)return;
-        try {const row=store.stage(createId(),document,0);attach(row);await navigate(destination,row.id,document.lastQuestionId);}
+        try {
+            if(destination==='notes'&&!document.notePages.length)document=createNote(document);
+            const row=store.stage(createId(),document,0);attach(row);await navigate(destination,row.id,document.lastQuestionId,destination==='notes'?document.activeNoteId:undefined);
+        }
         catch(error){showError(error);}
     }
     for(const group of TOPIC_GROUPS) {
@@ -265,7 +271,6 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     $('review-questions').addEventListener('click',()=>{$('question-search').value='';$('question-filter').value='revisit';void navigate('search');});
     $('topic-picker').addEventListener('change',()=>openTopic($('topic-picker').value));
     $('previous-question').addEventListener('click',()=>moveQuestion(-1));$('next-question').addEventListener('click',()=>moveQuestion(1));$('skip-question').addEventListener('click',()=>moveQuestion(1));
-    $('system-notes').addEventListener('input',()=>edit(document=>({...document,notes:$('system-notes').value})));
     $('question-search').addEventListener('input',renderSearch);$('question-filter').addEventListener('change',renderSearch);
     for(const id of ['save-now','retry-save'])$(id).addEventListener('click',()=>{ $('system-actions').open=false;void current()?.flush(); });
     const filename=()=>displayTitle(currentDocument()).replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'magic-system';
@@ -286,6 +291,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     });
     $('close-recoveries').addEventListener('click',()=>$('recovery-dialog').close());
     $('restore-copy').addEventListener('click',()=>{const row=recoveryRows[Number($('recovery-picker').value)];if(!row)return;$('recovery-dialog').close();void createSystem({...row.document,title:displayTitle(row.document).slice(0,189)+' (recovery)'});});
+    const notebook=mountNotebook({root:ownerDocument,getDocument:currentDocument,onChange:edit,onOpen:id=>navigate('notes',route.systemId,undefined,id,false),download});
     const onMenuClick=event=>{if(!$('system-actions').contains(event.target))$('system-actions').open=false;};
     const onEscape=event=>{if(event.key==='Escape')$('system-actions').open=false;};
     const flushAll=()=>{for(const controller of controllers.values())void controller.flush();};
@@ -303,7 +309,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
         renderLibrary();await showRoute(parseRoute());
     })().catch(showError);
     return {ready,flush:flushAll,destroy(){
-        destroyed=true;sequence++;for(const controller of controllers.values())controller.stop();
+        destroyed=true;notebook.destroy();sequence++;for(const controller of controllers.values())controller.stop();
         ownerDocument.removeEventListener('click',onMenuClick);ownerDocument.removeEventListener('keydown',onEscape);ownerDocument.removeEventListener('visibilitychange',onVisibility);
         browser.removeEventListener('online',flushAll);browser.removeEventListener('pagehide',flushAll);browser.removeEventListener('beforeunload',onBeforeUnload);browser.removeEventListener('hashchange',onHash);
         for(const id of ['details-dialog','recovery-dialog'])if($(id).open)$(id).close();

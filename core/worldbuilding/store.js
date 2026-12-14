@@ -1,4 +1,5 @@
 import {createId, normalizeDocument} from './model.js';
+import {packNotebook} from './notebook.js';
 
 export function storageError(error) {
     if (error?.code === 'P0002') return Object.assign(Error('This system changed in another tab or device. Download a backup or open your recovery copy as a new system.'), {conflict:true});
@@ -23,7 +24,7 @@ export function createMagicSystemStore({userId, client = null, storage = globalT
     const read = id => readKey(keyOf(id));
     function write(key, row) {
         if (!storage) throw Error('Device storage is unavailable.');
-        storage.setItem(key, JSON.stringify(row));
+        storage.setItem(key, JSON.stringify({...row,document:packNotebook(row.document)}));
     }
     function cached() {
         const result = [];
@@ -88,7 +89,7 @@ export function createMagicSystemStore({userId, client = null, storage = globalT
             let saved;
             if (client) {
                 const {data, error} = await client.rpc('save_magic_system', {p_owner_id:userId, p_id:snapshot.id, p_expected_version:snapshot.version,
-                    p_document:normalizeDocument(snapshot.document), p_request_id:snapshot.requestId});
+                    p_document:packNotebook(normalizeDocument(snapshot.document)), p_request_id:snapshot.requestId});
                 if (error) throw storageError(error);
                 if (data?.id !== snapshot.id || !Number.isInteger(data?.version) || data.version < 1) throw Error('The account save could not be confirmed. Keep this page open or download a backup.');
                 saved = fromCloud(data);
