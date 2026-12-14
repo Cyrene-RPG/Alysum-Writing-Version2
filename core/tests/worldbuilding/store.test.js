@@ -99,3 +99,20 @@ test('oversized in-memory changes are never sent or labeled as saved', async () 
     assert.equal(autosave.hasUnsavedDevice,true);assert.equal(states.at(-1).state,'error');
     assert.equal(autosave.document.notes.length,200001);autosave.stop();
 });
+test('a late save acknowledgment cannot hide a newer invalid edit or advance its save status', async () => {
+    let release;const statuses=[],storage=memoryStorage(),base=createMagicSystemStore({userId:'writer',storage});
+    const store={...base,isLocal:false,save:async snapshot=>{await new Promise(resolve=>{release=resolve;});return {...snapshot,version:1};}};
+    const autosave=createAutosave({store,row:{id:'one',document:createDocument(),version:0},delay:100000,onStatus:state=>statuses.push(state)});
+    autosave.change({...createDocument(),notes:'Valid first edit'});const saving=autosave.flush();
+    autosave.change({...createDocument(),notes:'x'.repeat(200001)});release();await saving;
+    assert.equal(autosave.hasUnsavedDevice,true);assert.equal(statuses.at(-1).state,'error');
+    assert.equal(autosave.document.notes.length,200001);autosave.stop();
+});
+test('a simultaneous device quota and cloud failure never claims the answer was saved', async () => {
+    const client=fakeClient();client.setFailure({code:'PGRST202'});
+    const store=createMagicSystemStore({userId:'writer',client,storage:{getItem:()=>null,setItem(){throw Error('quota');}}}),states=[];
+    const autosave=createAutosave({store,row:{id:'one',document:createDocument(),version:0},delay:100000,onStatus:state=>states.push(state)});
+    autosave.change({...createDocument(),notes:'Only in memory'});await autosave.flush();
+    assert.equal(autosave.hasUnsavedDevice,true);assert.match(states.at(-1).message,/not saved on this device/);
+    assert.doesNotMatch(states.at(-1).message,/Saved on this device|saved to your account/);autosave.stop();
+});

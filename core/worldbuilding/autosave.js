@@ -40,7 +40,8 @@ export function createAutosave({store, row, onStatus = () => {}, onSaved = () =>
                     onSaved({...saved, document, pending:!!snapshot});
                 } catch (error) {
                     conflict = !!error.conflict;
-                    status(conflict ? 'conflict' : 'error', error.message);
+                    const deviceMessage = saving.deviceSaved === false ? saving.deviceError : 'Saved on this device.';
+                    status(conflict ? 'conflict' : 'error', `${deviceMessage} ${error.message}`);
                     break;
                 }
             }

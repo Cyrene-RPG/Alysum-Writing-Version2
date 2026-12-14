@@ -1,9 +1,9 @@
 import {createId, normalizeDocument} from './model.js';
 
 export function storageError(error) {
-    if (error?.code === 'P0002') return Object.assign(Error('This system changed in another tab or device. Your answers are retained on this device. Download a backup or open your recovery copy as a new system.'), {conflict:true});
-    if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error?.code)) return Error('Account syncing is not enabled yet. Your answers are saved on this device. Download a backup before changing devices.');
-    return Error(error?.message || 'Account save could not be confirmed. Your device copy is retained.');
+    if (error?.code === 'P0002') return Object.assign(Error('This system changed in another tab or device. Download a backup or open your recovery copy as a new system.'), {conflict:true});
+    if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error?.code)) return Error('Account syncing is not enabled yet. Download a backup before changing devices.');
+    return Error(error?.message || 'Account save could not be confirmed.');
 }
 
 /** Independent magic-system storage. No Story Bible or legacy encyclopedia access. */
