@@ -76,6 +76,10 @@ try {
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
         await page.screenshot({path:`test-results/worldbuilding/${engine}-${name}-library-empty.png`});
         await createSystem(page,'Tides of memory');
+        await manage(page,'Edit system details');await page.getByRole('dialog',{name:'System details',exact:true}).waitFor();
+        await page.goBack();await page.locator('#library-view').waitFor({state:'visible'});
+        assert.equal(await page.getByRole('dialog').isVisible(),false,'Back navigation closes the old system dialog');
+        await page.getByRole('button',{name:'Open system',exact:true}).click();
         assert.equal(await page.locator('.world-topic-group').count(),6);
         assert.equal(await page.locator('textarea:visible').count(),0,'Overview is a dashboard, not a long form');
         await page.screenshot({path:`test-results/worldbuilding/${engine}-${name}-overview.png`});

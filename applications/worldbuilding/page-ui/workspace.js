@@ -201,6 +201,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
                 const row=await store.get(next.systemId);if(destroyed||ticket!==sequence)return;attach(row);
             }
             if(destroyed||ticket!==sequence)return;
+            for(const id of ['details-dialog','recovery-dialog'])if($(id).open)$(id).close();
             if(route.systemId&&route.systemId!==next.systemId)void current()?.flush();
             route=next;ownerDocument.body.dataset.worldView=route.view;
             $('library-view').hidden=route.view!=='library';$('system-workspace').hidden=route.view==='library';
@@ -250,7 +251,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     $('edit-details').addEventListener('click',()=>{ $('system-actions').open=false;openDetails('edit'); });
     $('cancel-details').addEventListener('click',()=>$('details-dialog').close());
     $('details-form').addEventListener('submit',event=>{
-        event.preventDefault();if(destroyed)return;
+        event.preventDefault();if(destroyed||!$('details-dialog').open)return;
         const fields={title:$('system-title').value||'Untitled magic system',world:$('system-world').value,summary:$('system-summary').value};
         $('details-dialog').close();
         if(detailsMode==='create')void createSystem({...createDocument(),...fields},createDestination);
