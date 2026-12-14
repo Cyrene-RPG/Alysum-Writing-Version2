@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/css/workspace-nav.css">
     <link rel="stylesheet" href="/applications/worldbuilding/worldbuilding-css/page.css">
 </head>
-<body>
+<body class="worldbuilding-page">
     <a class="world-skip" href="#world-main">Skip to encyclopedia</a>
     <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
         <div class="wd-welcome-inner">
@@ -33,46 +33,52 @@
                     <button role="menuitem" type="button" data-logout-btn>Log out</button>
                 </div>
             </div>
-            <div class="wd-welcome-copy"><h1 class="wd-welcome-title">World Building Encyclopedia</h1><p class="wd-welcome-sub">A home for the rules and possibilities of your world.</p></div>
+            <div class="wd-welcome-copy"><h1 class="wd-welcome-title">World Building</h1><p class="wd-welcome-sub">Your personal encyclopedia</p></div>
         </div>
     </header>
     <nav class="wd-nav-wrap ui-bar" aria-label="Workspace"><div class="wd-nav">
         <a href="/studio">Studio</a><a href="/studio?view=book-designer">Book Designer</a><a href="/worldbuilding" class="is-active" aria-current="page">World Building</a><a href="/word-wars-lobby">Word Wars</a><a href="/library">Library</a><a href="/art-marketplace">Art Gallery</a><a href="/resources">Resources</a>
     </div></nav>
+    <svg class="world-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+        <symbol id="world-book" viewBox="0 0 64 64"><path d="M32 18c-8-7-17-7-25-4v36c9-3 17-2 25 4 8-6 16-7 25-4V14c-8-3-17-3-25 4Zm0 0v36M15 23c4-1 7 0 10 2m-10 6c4-1 7 0 10 2m14-8c3-2 6-3 10-2m-10 10c3-2 6-3 10-2"/></symbol>
+        <symbol id="world-spark" viewBox="0 0 64 64"><path d="m32 6 7 19 19 7-19 7-7 19-7-19L6 32l19-7 7-19Zm18 0v12m-6-6h12M12 46v12m-6-6h12"/></symbol>
+        <symbol id="world-note" viewBox="0 0 64 64"><path d="M42 7H13v50h38V24L42 7Zm0 0v17h9M22 25h12m-12 9h20m-20 9h16"/></symbol>
+        <symbol id="world-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+        <symbol id="world-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    </defs></svg>
     <main class="world-main" id="world-main">
-        <section class="world-panel world-intro" aria-labelledby="magic-heading">
-            <div><p class="world-eyebrow">ENCYCLOPEDIA / MAGIC SYSTEMS</p><h2 id="magic-heading">Give your magic a world to belong to.</h2>
-                <p>240 original questions across 24 topics. Define the rules, explore their consequences, and keep your answers together. Work in any order and leave room for discoveries.</p></div>
-            <div class="world-actions"><button class="world-primary" id="new-system" type="button" disabled>New magic system</button><button id="import-backup" type="button" disabled>Import backup</button><input type="file" id="backup-file" accept=".json,application/json" hidden></div>
+        <p id="library-status" class="world-library-status" role="status" aria-live="polite">Opening your encyclopedia…</p>
+        <p id="world-error" class="world-alert" role="alert" hidden></p>
+        <section id="library-view" aria-labelledby="library-heading">
+            <header class="world-library-hero">
+                <div><p class="world-eyebrow">THE ENCYCLOPEDIA · COLLECTION 01</p><h2 id="library-heading">Magic systems <span id="library-count" class="world-count">0</span></h2><p class="world-lead">A place for the rules, the possibilities, and the ideas still taking shape.</p><div class="world-collection-meta"><span><strong>240</strong> original questions</span><span><strong>24</strong> topics to explore</span><span>Room for your own notes</span></div></div>
+                <div class="world-library-emblem" aria-hidden="true"><span class="world-orbit"></span><svg><use href="#world-book"/></svg><span>YOUR WORLD. YOUR RULES.</span></div>
+            </header>
+            <div class="world-library-toolbar"><div><h3>Your library</h3><p>One system, a whole world of ideas.</p></div><div class="world-actions"><button class="world-primary" id="new-system" type="button" disabled><svg aria-hidden="true"><use href="#world-plus"/></svg>New magic system</button><button id="start-notes" type="button" disabled>Start with notes</button><button class="world-quiet" id="import-backup" type="button" disabled>Import backup</button><input type="file" id="backup-file" accept=".json,application/json" hidden></div></div>
+            <label class="world-library-search" id="library-search-wrap" hidden><span class="world-visually-hidden">Find a magic system</span><input id="library-search" type="search" placeholder="Find a system or world…"></label>
+            <section id="world-empty" class="world-empty" hidden><div class="world-empty-icon" aria-hidden="true"><svg><use href="#world-spark"/></svg></div><h3>Make room for a new world.</h3><p>Create a system and follow the questions, or start with a blank page of notes. Everything has a place here.</p><div class="world-empty-steps"><span><b>01</b> Create a system</span><span><b>02</b> Explore at your pace</span><span><b>03</b> Build your reference</span></div></section>
+            <div id="system-cards" class="world-system-grid" aria-label="Your magic systems"></div>
+            <p id="library-no-results" class="world-empty" hidden>No systems match this search.</p>
         </section>
-        <p id="library-status" class="world-notice" role="status" aria-live="polite">Opening your encyclopedia…</p>
-        <p id="world-error" class="world-notice" role="alert" hidden></p>
-        <section class="world-panel world-library" aria-label="Your magic systems" hidden>
-            <label for="system-picker">Your magic systems</label><select id="system-picker"></select><span id="library-count" class="world-muted"></span>
-        </section>
-        <section id="world-empty" class="world-panel world-empty" hidden><h2>Your first magic system starts here.</h2><p>Create a system for a world, a series, or a single story. You can create more than one and return to any of them later.</p><p>Only Magic Systems is available in this first part of the encyclopedia.</p></section>
-        <section id="system-workspace" aria-label="Magic system workspace" hidden>
-            <div class="world-panel world-savebar">
-                <div><strong id="save-status" role="status" aria-live="polite"></strong><p id="total-progress" class="world-muted"></p><progress id="system-progress" max="240" value="0" aria-label="Magic system completion"></progress></div>
-                <div class="world-actions"><button id="save-now" type="button">Save now</button><button id="export-backup" type="button">Download backup</button><button id="export-markdown" type="button">Export answers</button><button id="open-recoveries" type="button">Recovery copies</button></div>
-            </div>
-            <section class="world-panel world-details" aria-label="System details">
-                <div class="world-detail-grid"><label>Magic system name<input id="system-title" type="text" maxlength="200" autocomplete="off"></label><label>World or project<input id="system-world" type="text" maxlength="200" autocomplete="off" placeholder="Which world does it belong to?"></label></div>
-                <label>Overview<textarea id="system-summary" rows="3" maxlength="10000" placeholder="Describe the heart of this system in your own words."></textarea></label>
+        <section id="system-workspace" hidden aria-label="Magic system workspace">
+            <div class="world-workspace-path"><button id="back-library" class="world-text-button" type="button">← All systems</button><span aria-hidden="true">/</span><span>Magic Systems</span><div class="world-sync"><span id="save-indicator" aria-hidden="true"></span><span id="save-status" role="status" aria-live="polite"></span><button id="retry-save" class="world-text-button" type="button" hidden>Retry</button></div></div>
+            <header class="world-system-heading"><div><p id="system-world-label" class="world-eyebrow"></p><h2 id="system-heading"></h2></div><details id="system-actions" class="world-menu"><summary>Manage system <span aria-hidden="true">⌄</span></summary><div><button id="edit-details" type="button">Edit system details</button><button id="save-now" type="button">Save now</button><button id="export-backup" type="button">Download backup</button><button id="export-markdown" type="button">Export answers</button><button id="open-recoveries" type="button">Recovery copies</button></div></details></header>
+            <div class="world-system-progress"><progress id="system-progress" max="240" value="0" aria-label="Magic system completion"></progress><span id="total-progress"></span></div>
+            <nav class="world-view-tabs" aria-label="System workspace"><button type="button" data-view="overview">Overview</button><button type="button" data-view="guide">Guided writing</button><button type="button" data-view="notes">Free notes</button><button type="button" data-view="read">Read encyclopedia</button><button type="button" data-view="search">Search</button></nav>
+            <section id="overview-view" aria-label="System overview" hidden>
+                <div class="world-overview-top"><div class="world-resume"><div class="world-resume-icon" aria-hidden="true"><svg><use href="#world-spark"/></svg></div><div><p class="world-eyebrow">ONE QUESTION AT A TIME</p><h3 id="resume-topic"></h3><p id="resume-question"></p><div class="world-actions"><button id="continue-writing" class="world-primary" type="button">Start guided writing</button><button id="overview-notes" class="world-quiet" type="button">Just write notes <span aria-hidden="true">↗</span></button></div></div></div><div class="world-metrics"><div><strong id="metric-answered">0</strong><span>questions explored</span></div><div><strong id="metric-topics">0 / 24</strong><span>topics complete</span></div><button id="review-questions" type="button"><strong id="metric-revisit">0</strong><span>flagged to revisit ↗</span></button></div></div>
+                <div class="world-section-heading"><div><p class="world-eyebrow">THE CONTENTS</p><h3>Explore your system</h3></div><p>Follow a path or choose a topic. Every question is optional.</p></div><div id="topic-groups" class="world-topic-groups"></div>
+                <section id="overview-summary" class="world-overview-summary" hidden><h3>About this system</h3><p id="overview-summary-text"></p></section>
             </section>
-            <div class="world-layout">
-                <aside class="world-panel world-topics"><h2>Explore your magic</h2><p class="world-muted">Your place is saved as you move between topics.</p><label class="world-mobile-topic">Topic<select id="topic-picker" aria-label="Topic"></select></label><nav id="topic-links" aria-label="Magic system topics"></nav></aside>
-                <div class="world-content">
-                    <section class="world-panel world-toolbar" aria-label="Find questions"><label>Search questions and answers<input type="search" id="question-search" placeholder="Search all 240 questions…"></label><label>Show<select id="question-filter"><option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="answered">Answered / not applicable</option><option value="revisit">Flagged to revisit</option></select></label><button id="toggle-reading" type="button" aria-pressed="false">Read encyclopedia</button></section>
-                    <section id="question-editor" aria-labelledby="topic-heading"><div class="world-topic-heading"><p id="topic-number" class="world-eyebrow"></p><h2 id="topic-heading" tabindex="-1"></h2><p id="topic-description"></p><p id="topic-progress" class="world-muted" role="status"></p></div><div id="question-list"></div><div id="topic-navigation" class="world-topic-navigation"><button id="previous-topic" type="button">Previous topic</button><button id="next-topic" type="button">Next topic</button></div></section>
-                    <article id="reading-view" class="world-panel world-reading" aria-label="Your encyclopedia" hidden></article>
-                    <section class="world-panel world-notes"><h2>Free notes</h2><p class="world-muted">Keep extra ideas, contradictions, examples, and unanswered questions here.</p><label for="system-notes" class="world-visually-hidden">Free notes</label><textarea id="system-notes" rows="7" maxlength="200000" placeholder="Make room for the ideas the questions haven’t covered."></textarea></section>
-                </div>
-            </div>
+            <section id="guided-view" hidden aria-label="Guided writing"><div class="world-guided-layout"><aside class="world-topic-rail"><p class="world-eyebrow">CONTENTS</p><nav id="topic-links" aria-label="Magic system topics"></nav></aside><div class="world-guide-content"><label class="world-mobile-topic">Jump to a topic<select id="topic-picker" aria-label="Topic"></select></label><header class="world-topic-heading"><p id="topic-number" class="world-eyebrow"></p><h3 id="topic-heading" tabindex="-1"></h3><p id="topic-description"></p><p id="topic-progress" class="world-muted"></p></header><nav id="question-steps" class="world-question-steps" aria-label="Questions in this topic"></nav><div id="question-list"></div><div class="world-question-navigation"><button id="previous-question" type="button">← Previous</button><button id="skip-question" class="world-quiet" type="button">Skip for now</button><button id="next-question" class="world-primary" type="button">Next question →</button></div></div></div></section>
+            <section id="notes-view" class="world-notebook" aria-label="Notebook workspace" hidden><header><div><p class="world-eyebrow">YOUR OPEN NOTEBOOK</p><h3 id="notes-heading">Free notes</h3><p>Ideas, scenes, fragments, or anything else. You don’t need to answer a single question.</p></div><svg aria-hidden="true"><use href="#world-note"/></svg></header><label for="system-notes" class="world-visually-hidden">Free notes</label><textarea id="system-notes" maxlength="200000" placeholder="Let an idea find its way onto the page…"></textarea><footer><span>Saved automatically as you write</span><span id="notes-word-count">0 words</span></footer></section>
+            <section id="reading-view" class="world-reading" aria-label="Your encyclopedia" hidden></section>
+            <section id="search-view" hidden aria-label="Search your system"><header class="world-section-heading"><div><p class="world-eyebrow">FIND A THREAD</p><h3>Questions &amp; answers</h3></div><p>Search every topic and your own answers.</p></header><div class="world-search-tools"><label><span class="world-visually-hidden">Search questions and answers</span><input type="search" id="question-search" placeholder="Search a question, an idea, a detail…"></label><label><span class="world-visually-hidden">Show questions</span><select id="question-filter" aria-label="Show questions"><option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="answered">Answered / not applicable</option><option value="revisit">Flagged to revisit</option></select></label></div><p id="search-count" class="world-muted" role="status"></p><div id="search-results"></div></section>
         </section>
-        <noscript><p class="world-panel">Enable JavaScript to open and save your magic systems.</p></noscript>
+        <noscript><p class="world-alert">Enable JavaScript to open and save your magic systems.</p></noscript>
     </main>
-    <dialog id="recovery-dialog" aria-labelledby="recovery-heading"><h2 id="recovery-heading">Device recovery copies</h2><p>Each open tab keeps its latest copy. Opening one creates a separate system and preserves the current one.</p><label>Choose a copy<select id="recovery-picker"></select></label><p id="recovery-notice" class="world-muted"></p><div class="world-actions"><button id="restore-copy" type="button">Open as a new system</button><button id="close-recoveries" type="button">Close</button></div></dialog>
+    <dialog id="details-dialog" class="world-dialog" aria-labelledby="details-heading"><form id="details-form"><p class="world-eyebrow">MAGIC SYSTEMS / YOUR LIBRARY</p><h2 id="details-heading">Create a magic system</h2><p id="details-description">Give your ideas a home. You can explore the questions or simply write notes.</p><label>Magic system name<input id="system-title" maxlength="200" placeholder="e.g. The Saltbound Arts" autocomplete="off"></label><label>World or project <span class="world-optional">Optional</span><input id="system-world" aria-label="World or project" maxlength="200" placeholder="The world it belongs to" autocomplete="off"></label><label>Overview <span class="world-optional">Optional</span><textarea id="system-summary" aria-label="Overview" maxlength="10000" rows="3" placeholder="A few words about the heart of this system…"></textarea></label><footer class="world-actions"><button id="cancel-details" type="button">Cancel</button><button id="save-details" class="world-primary" type="submit">Create system</button></footer></form></dialog>
+    <dialog id="recovery-dialog" class="world-dialog" aria-labelledby="recovery-heading"><p class="world-eyebrow">YOUR DEVICE COPIES</p><h2 id="recovery-heading">Recover your work</h2><p>Each open tab keeps its latest copy. Opening one creates a separate system and preserves the current one.</p><label>Choose a copy<select id="recovery-picker" aria-label="Choose a copy"></select></label><p id="recovery-notice" class="world-muted"></p><footer class="world-actions"><button id="close-recoveries" type="button">Close</button><button id="restore-copy" class="world-primary" type="button">Open as a new system</button></footer></dialog>
     <script type="module" src="/applications/worldbuilding/page-ui/page.js"></script>
 </body>
 </html>
