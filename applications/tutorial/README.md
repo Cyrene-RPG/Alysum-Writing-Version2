@@ -15,3 +15,11 @@ JSDOM_MODULE=/path/to/jsdom/lib/api.js node --experimental-vm-modules --test app
 ```
 
 Interaction checks use isolated DOMs, local storage, and synthetic books and save results. They never sign in or write to production.
+
+The guide uses the same welcome bar, workspace navigation, appearance tokens, and panel classes as existing Alysum pages. Its own CSS only supplies content layout. The public account menu uses core account helpers without requiring sign-in to read the guide.
+
+`Tutorial guide checks` also renders the guide at desktop, phone, and narrow-phone widths, checks a saved appearance, compares the shared chrome against Resources, and saves screenshots. Run it locally with Playwright installed externally:
+
+```sh
+PLAYWRIGHT_MODULE_PATH=/path/to/playwright/index.mjs node applications/tutorial/tests/browser.mjs
+```

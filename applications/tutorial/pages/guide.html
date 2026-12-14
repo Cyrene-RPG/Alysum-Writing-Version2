@@ -2,6 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script type="importmap">
+    {
+      "imports": {
+        "@alysum/site-appearance/": "/site-appearance/",
+        "@alysum/writing-engine/": "/core/writing-engine/",
+        "@alysum/synchronization-engine/": "/core/synchronization-engine/",
+        "@alysum/authentication/": "/core/authentication/",
+        "@alysum/account/": "/core/account/",
+        "@alysum/desktop/": "/core/desktop/",
+        "@alysum/library/": "/core/library/",
+        "@alysum/publishing/": "/core/publishing/",
+        "@alysum/encyclopedia/": "/core/encyclopedia/",
+        "@alysum/collaboration/": "/core/collaboration/",
+        "@alysum/statistics/": "/core/statistics/"
+      }
+    }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Getting started — Alysum</title>
     <meta name="description" content="Create your first book in Alysum, write a chapter, understand autosave, and learn where to go next. Take an interactive walkthrough or follow the written guide.">
@@ -16,62 +33,81 @@
     <script src="/site-appearance/js-runtime/boot.js"></script>
     <script src="/site-appearance/js-runtime/body-background-sync.js"></script>
     <script src="/site-appearance/js-runtime/gradient-theme-sync.js" defer></script>
+    <link rel="stylesheet" href="/css/site-responsive.css">
+    <link rel="stylesheet" href="/css/workspace-nav.css">
     <link rel="stylesheet" href="/applications/tutorial/tutorial-css/guide.css">
 </head>
 <body>
     <a class="guide-skip" href="#guide-main">Skip to guide</a>
-    <header class="guide-header">
-        <a class="guide-brand" href="/" aria-label="Alysum home"><img src="/Alysum-3.png" width="32" height="32" alt="">Alysum<span> / Getting started</span></a>
-        <nav aria-label="Workspace"><a href="/library">Library</a><a href="/studio">Studio <span aria-hidden="true">↗</span></a></nav>
-    </header>
-    <main id="guide-main" class="guide-main">
-        <section class="guide-hero" aria-labelledby="guide-title">
-            <div class="guide-hero-copy">
-                <p class="guide-eyebrow">MAKE YOURSELF AT HOME</p>
-                <h1 id="guide-title">Your first chapter<br>starts here.</h1>
-                <p class="guide-lead">A book begins with a few words. We'll help you find your way around Alysum, from your first draft to the next chapter.</p>
-                <div class="guide-hero-actions"><a class="guide-button" href="/studio?tutorial=writing">Take the walkthrough <span aria-hidden="true">→</span></a><a class="guide-text-link" href="#first-book">I'll follow the written guide ↓</a></div>
-                <p class="guide-note">Go at your own pace. You can pause the walkthrough and resume from Studio.</p>
+    <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
+        <div class="wd-welcome-inner">
+            <div class="wd-pfp-menu" id="welcomePfpMenu">
+                <button type="button" class="wd-pfp-btn" id="welcomePfpBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="welcomePfpDropdown" aria-label="Account menu">
+                    <span class="wd-pfp" id="welcomePfp"><img id="welcomePfpImg" alt="" hidden><span class="wd-pfp-initial" id="welcomePfpInitial" aria-hidden="true">A</span></span>
+                </button>
+                <div class="wd-pfp-dropdown" id="welcomePfpDropdown" role="menu" hidden>
+                    <a role="menuitem" href="/library" data-close-pfp-menu>Home</a>
+                    <a role="menuitem" href="/overview" data-account-menu data-close-pfp-menu hidden>Profile</a>
+                    <a role="menuitem" href="/settings" data-close-pfp-menu>Settings</a>
+                    <a role="menuitem" href="/login?next=%2Ftutorial" data-guest-menu data-close-pfp-menu>Log in</a>
+                    <a role="menuitem" href="/signup?next=%2Ftutorial" data-guest-menu data-close-pfp-menu>Create account</a>
+                    <button type="button" role="menuitem" class="settings-nav-logout" data-account-menu data-logout-btn data-close-pfp-menu hidden>Log out</button>
+                </div>
             </div>
-            <aside class="guide-preview" aria-label="What you'll learn">
-                <div class="guide-preview-top"><span class="guide-dot" aria-hidden="true"></span> YOUR FIRST BOOK</div>
-                <div class="guide-book" aria-hidden="true"><span>A story<br>of your own.</span><span>CHAPTER ONE</span></div>
-                <ol><li>Create a book</li><li>Write your first lines</li><li>Check your save</li></ol>
-                <p>No need to learn everything at once.</p>
-            </aside>
+            <div class="wd-welcome-copy"><h1 class="wd-welcome-title" id="guide-title">Getting started</h1></div>
+        </div>
+    </header>
+    <nav class="wd-nav-wrap ui-bar" aria-label="Workspace">
+        <div class="wd-nav">
+            <a href="/studio">Studio</a>
+            <a href="/studio?view=book-designer">Book Designer</a>
+            <a href="/word-wars-lobby">Word Wars</a>
+            <a href="/library">Library</a>
+            <a href="/art-marketplace">Art Gallery</a>
+            <a href="/updates">What’s New</a>
+            <a href="/resources">Resources</a>
+            <a href="/tutorial" class="is-active" aria-current="page">Getting started</a>
+        </div>
+    </nav>
+    <main id="guide-main" class="guide-main">
+        <section class="panel guide-start" aria-labelledby="guide-start-title">
+            <h2 id="guide-start-title">Write your first chapter</h2>
+            <p>Create a book, write a few lines, and check your save. Follow the walkthrough in Studio or use the written guide below.</p>
+            <div class="guide-actions"><a class="guide-button guide-primary" href="/studio?tutorial=writing">Take the walkthrough</a><a class="guide-button" href="#first-book">Read the guide</a></div>
+            <p class="guide-note">You can pause and resume in Studio, or replay the walkthrough whenever you like.</p>
         </section>
         <div class="guide-layout">
-            <nav class="guide-contents" aria-label="In this guide">
-                <p class="guide-eyebrow">IN THIS GUIDE</p>
+            <nav class="panel guide-contents" aria-label="In this guide">
+                <h2>In this guide</h2>
                 <a href="#first-book">01 · Create a book</a><a href="#write">02 · Start writing</a><a href="#organize">03 · Add chapters</a><a href="#save">04 · Save &amp; keep a copy</a><a href="#next">05 · What comes next</a><a href="#questions">Common questions</a>
             </nav>
             <article class="guide-article" aria-label="Written getting-started guide">
-                <section class="guide-section" id="first-book">
+                <section class="panel guide-section" id="first-book">
                     <span class="guide-number">01</span><h2>Create a book</h2>
                     <p><a href="/signup">Create an account</a> or <a href="/login">sign in</a>, then open <a href="/studio">Studio</a>. This is your bookshelf and the starting point for your writing.</p>
                     <ol><li>Choose <strong>New book</strong>.</li><li>Select <strong>Written book</strong>. Alysum opens a blank draft in the editor.</li><li>Edit the <strong>book title</strong> at the top of the writing area. A working title is fine.</li></ol>
                     <aside class="guide-tip"><strong>Already started somewhere else?</strong><p>Choose <strong>Upload book → Written book</strong> in Studio. You can import Word (.docx), HTML, plain text, Markdown, or an Alysum backup (.json). Review the detected chapters before importing. For Google Docs, download a Microsoft Word (.docx) file first.</p></aside>
                 </section>
-                <section class="guide-section" id="write">
+                <section class="panel guide-section" id="write">
                     <span class="guide-number">02</span><h2>Start writing</h2>
                     <p>The <strong>chapter title</strong> is just below the book title. Give it a name, then click the page and write a sentence or two.</p>
                     <p>Select some text and use the <strong>formatting toolbar</strong> for bold, italics, and other formatting. The word count updates as you write. You can explore Focus mode, writing timers, and appearance options later.</p>
                     <blockquote>Try a first line: “By morning, the letter had disappeared.”</blockquote>
                 </section>
-                <section class="guide-section" id="organize">
+                <section class="panel guide-section" id="organize">
                     <span class="guide-number">03</span><h2>Give your story room to grow</h2>
                     <p>The <strong>Chapters</strong> sidebar holds your manuscript. Choose a chapter to work on it, or use <strong>CH+</strong> to add another. On a phone, use <strong>Open chapters</strong> beside the book title to open the sidebar.</p>
                     <p>Use <strong>Folder</strong> to group chapters and <strong>Note</strong> for supporting notes. The <strong>Book</strong> tab gives you a view of front matter, body chapters, and back matter.</p>
                     <p>When you want a place for characters, locations, and world details, open <strong>Story Bible</strong> from the editor tools. On a phone, open <strong>Open editor tools</strong> beside the titles to find it.</p>
                 </section>
-                <section class="guide-section" id="save">
+                <section class="panel guide-section" id="save">
                     <span class="guide-number">04</span><h2>Save &amp; keep a copy</h2>
                     <p>Alysum saves edits automatically as you work. When you're signed in online, it saves to your account. If saving needs attention, the editor shows a message with recovery options.</p>
                     <p>If you see an offline or save warning, keep the tab open. Use <strong>Retry save</strong> when you're connected, or <strong>Download backup</strong> to keep a copy while you resolve it. An offline copy on this device is different from a confirmed online save.</p>
                     <p>For an export, open <strong>Book → Settings → Export</strong>. Choose <strong>Download as .zip</strong> for chapter files or <strong>Manuscript .docx…</strong> for a Word manuscript. Private notes are excluded from the manuscript DOCX.</p>
                     <aside class="guide-tip"><strong>Using the desktop local version?</strong><p>Local drafts are saved on that device, outside your online account. Export work you want to keep before clearing browser or app data.</p></aside>
                 </section>
-                <section class="guide-section" id="next">
+                <section class="panel guide-section" id="next">
                     <span class="guide-number">05</span><h2>Come back for your next chapter</h2>
                     <p>Choose <strong>Studio</strong> in the navigation to return to your books. Open a book to keep writing. Your first goal can be as small as one paragraph.</p>
                     <div class="guide-next-grid">
@@ -81,17 +117,18 @@
                         <div><h3>Make the space yours</h3><p>Visit <a href="/settings">Settings</a> for your profile and appearance, or explore the <a href="/art-marketplace">Art Gallery</a>.</p></div>
                     </div>
                 </section>
-                <section class="guide-section guide-questions" id="questions">
+                <section class="panel guide-section guide-questions" id="questions">
                     <h2>A few common questions</h2>
                     <details><summary>Can I skip or replay the walkthrough?</summary><p>Yes. Choose <strong>Maybe later</strong> on the welcome card, or pause a running tutorial with its × button or Escape. Choose <strong>Resume tutorial</strong> in Studio or the editor to continue. The walkthrough button at the top of this guide starts again from the beginning. Progress is saved for your account on this device.</p></details>
                     <details><summary>Does the walkthrough use a practice book?</summary><p>It helps you make a real draft you can keep writing. It only creates a book when you choose <strong>Written book</strong>. If you only want to look around, read this guide first.</p></details>
                     <details><summary>Is my book published as soon as I create it?</summary><p>No. A new written book starts as a draft. Publishing is a separate action from the book's options in Studio.</p></details>
                     <details><summary>What if I close the tutorial?</summary><p>Your book and writing stay where they are. The tutorial remembers its step on this device so you can resume later. You can also use the editor without the tutorial.</p></details>
                 </section>
-                <aside class="guide-finish"><p class="guide-eyebrow">READY WHEN YOU ARE</p><h2>One book. One chapter. A beginning.</h2><a class="guide-button" href="/studio?tutorial=writing">Take the walkthrough <span aria-hidden="true">→</span></a></aside>
+                <aside class="panel guide-finish"><h2>Ready to start?</h2><a class="guide-button guide-primary" href="/studio?tutorial=writing">Take the walkthrough</a></aside>
             </article>
         </div>
     </main>
-    <footer class="guide-footer"><a href="/">Alysum</a><span>A space for your stories.</span><a href="#guide-title">Back to top ↑</a></footer>
+    <footer class="guide-footer"><a href="/studio">Studio</a><a href="/resources">Resources</a><a href="#guide-title">Back to top ↑</a></footer>
+    <script type="module" src="/applications/tutorial/page-ui/shell.js"></script>
 </body>
 </html>
