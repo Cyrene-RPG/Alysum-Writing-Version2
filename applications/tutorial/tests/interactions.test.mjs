@@ -144,7 +144,7 @@ test("Escape pauses without changing writing, and resume is bound to the same bo
     } finally { f.window.close(); }
 });
 
-test("the written guide works without JavaScript and all three hosting routes agree", async () => {
+test("the written guide works without JavaScript and all hosting routes agree", async () => {
     const html = await readFile(new URL("applications/tutorial/pages/guide.html", root), "utf8");
     const dom = new JSDOM(html, {url:"https://example.test/tutorial"});
     try {
@@ -157,6 +157,8 @@ test("the written guide works without JavaScript and all three hosting routes ag
         const destination = "/applications/tutorial/pages/guide.html";
         assert.equal(vercel.rewrites.find(route => route.source === "/tutorial").destination, destination);
         assert.equal(firebase.hosting.rewrites.find(route => route.source === "/tutorial").destination, destination);
+        const cloudflare = await readFile(new URL("_redirects", root), "utf8");
+        assert.match(cloudflare, /^\/tutorial\s+\/applications\/tutorial\/pages\/guide\s+200$/m);
         const server = await readFile(new URL("core/server/dev.py", root), "utf8");
         assert.ok(server.includes('"/tutorial": "applications/tutorial/pages/guide.html"'));
         for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) await readFile(new URL(sheet.getAttribute("href").slice(1), root));

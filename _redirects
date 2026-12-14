@@ -38,6 +38,7 @@
 /settings.html  /settings  308
 /overview.html  /overview  308
 /editor-preview.html  /editor-preview  308
+/tutorial.html  /tutorial  308
 /reset-password.html  /reset-password  308
 /privacy-policy.html  /privacy-policy  308
 /terms-of-service.html  /terms-of-service  308
@@ -50,6 +51,7 @@
 /inbox.html  /inbox  308
 
 # Pages and files (vercel.json "rewrites")
+/tutorial  /applications/tutorial/pages/guide  200
 /story-bible  /applications/encyclopedia/pages/story-bible  200
 /story-bible-selection-preview  /applications/editor/pages/story-bible-preview  200
 /  /applications/main-site/pages/  200
