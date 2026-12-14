@@ -1,4 +1,5 @@
 import { MAGIC_SECTIONS, MAGIC_QUESTIONS } from './questions.js';
+import { normalizeNotebook, packNotebook } from './notebook.js';
 
 export const createId = () => globalThis.crypto.randomUUID();
 export const DOCUMENT_KIND = 'alysum-magic-system';
@@ -23,12 +24,12 @@ export function normalizeDocument(value = {}) {
         answers[id] = {text: answer.text, revisit: answer.revisit === true, notApplicable: answer.notApplicable === true};
     }
     const document = {kind:DOCUMENT_KIND, schemaVersion:1, title:readText('title', 200), world:readText('world', 200),
-        summary:readText('summary', 10000), notes:readText('notes', 200000),
+        summary:readText('summary', 10000), ...normalizeNotebook(value),
         lastSectionId:MAGIC_SECTIONS.some(section => section.id === value.lastSectionId) ? value.lastSectionId : MAGIC_SECTIONS[0].id, answers};
     const section = MAGIC_SECTIONS.find(section => section.id === document.lastSectionId);
     document.lastQuestionId = section.questions.some(question => question.id === value.lastQuestionId)
         ? value.lastQuestionId : section.questions[0].id;
-    if (new TextEncoder().encode(JSON.stringify(document)).length > MAX_DOCUMENT_BYTES) throw Error('This system exceeds the 1.5 MB save limit. Download a backup before moving notes into another system.');
+    if (new TextEncoder().encode(JSON.stringify(packNotebook(document))).length > MAX_DOCUMENT_BYTES) throw Error('This system exceeds the 1.5 MB save limit. Download a backup before moving notes into another system.');
     return document;
 }
 
@@ -69,6 +70,9 @@ export function exportMarkdown(document) {
             if (answer?.notApplicable && answer.text) lines.push('Marked not applicable; existing answer retained.', '');
         }
     }
-    lines.push('## Free notes', '', doc.notes, '');
+    lines.push('## Free notes', '');
+    for (const page of doc.notePages) {
+        lines.push(`### ${page.title.trim() || 'Untitled note'}`, '', ...(page.archived ? ['Archived note.', ''] : []), page.text, '');
+    }
     return lines.join('\n');
 }
