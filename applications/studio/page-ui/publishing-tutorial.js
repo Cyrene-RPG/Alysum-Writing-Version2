@@ -77,8 +77,8 @@ export function mountPublishingTutorial({ userId, bookId, mode, listed }) {
         if (section?.tagName === "DETAILS") section.open = true;
         if (state.step === 3) document.getElementById("chapterDetails").open = true;
         if (state.step === 5) document.getElementById("manuscriptPreview").open = true;
-        section?.scrollIntoView({ block: "start" });
-        view.show({ step: state.step, ...step,
+        section?.scrollIntoView({ block: "start", behavior: "instant" });
+        view.show({ step: state.step, ...step, scrollTarget: false,
             nextLabel: state.step === 6 ? "Finish tutorial" : "Next",
             onNext() {
                 if (state.step === 6) { progress.complete(); view.hide(); refresh(); help?.focus(); }

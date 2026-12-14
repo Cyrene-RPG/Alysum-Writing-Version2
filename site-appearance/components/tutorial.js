@@ -104,7 +104,7 @@ export function mountTutorial({ onPause, guideUrl = "/tutorial", label = "FIRST 
     return {
         hide,
         refresh: position,
-        show({ step, heading, body, target: anchor, host = document.body, nextLabel = "Next", onNext, onBack, secondaryLabel, onSecondary, focus = true }) {
+        show({ step, heading, body, target: anchor, host = document.body, nextLabel = "Next", onNext, onBack, secondaryLabel, onSecondary, focus = true, scrollTarget = true }) {
             const turn = ++renderTurn;
             if (card.hidden) opener = document.activeElement;
             clearTarget();
@@ -145,7 +145,7 @@ export function mountTutorial({ onPause, guideUrl = "/tutorial", label = "FIRST 
             if (target && target.getClientRects().length) {
                 target.classList.add("tutorial-target");
                 const bounds = target.getBoundingClientRect();
-                if (bounds.top < 0 || bounds.top > window.innerHeight - 80) target.scrollIntoView({ block: "center" });
+                if (scrollTarget && (bounds.top < -1 || bounds.top > window.innerHeight - 80)) target.scrollIntoView({ block: "center" });
             }
             position();
             if (focus) title.focus({ preventScroll: true });
