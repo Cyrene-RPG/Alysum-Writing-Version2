@@ -2,7 +2,9 @@
 
 New, independent application at `/worldbuilding`. The first release contains only Magic Systems: 240 original prompts in 24 topics. No legacy worldbuilding or encyclopedia modules, templates, tables, or content are used.
 
-Writers can create multiple systems with names, world/project labels, overviews, free notes, question answers, revisit flags, and not-applicable flags. The last topic is saved. Search includes all question prompts, guidance, and answers. Read encyclopedia displays the writer's collected answers. Backups import as a new system; Markdown exports include all prompts and answers.
+The library opens with system cards. Each system has an overview with six topic groups, a guided editor showing one question at a time, a separate Free Notes notebook, a collected reading view, and search. Desktop places topic navigation beside the question; phones use a topic picker and previous/next steps. The exact question is saved across reloads; Back and Forward follow the workspace history. Start with notes opens the notebook directly and never requires answering any question.
+
+Writers can create multiple systems with names, world/project labels, overviews, free notes, question answers, revisit flags, and not-applicable flags. The last topic and question are saved. Search includes all question prompts, guidance, and answers. Read encyclopedia displays the writer's collected answers. Backups import as a new system; Markdown exports include all prompts and answers.
 
 Every edit immediately stages a device copy before debounced account saves. Each open tab retains a separate recovery copy. Serialized saves, request IDs, and expected versions prevent stale acknowledgments or another device's edits from silently overwriting answers. A conflict retains the device copy and offers backup/recovery into a separate system. Account changes close the workspace; the RPC checks the expected owner as well as the signed-in user.
 
@@ -12,4 +14,4 @@ Run `supabase/live-site/supabase-worldbuilding-magic.sql` in the live Supabase S
 
 ## Verification
 
-`node --test core/tests/worldbuilding/*.test.js` runs 14 checks covering prompt integrity, lossless backups, storage isolation, failures, conflicts, and in-flight edits. `applications/worldbuilding/tests/browser.mjs` checks the actual page in Chromium and WebKit at phone and desktop sizes, including reload, search, notes/flags, multiple systems, backup round-trip, local mode, and account isolation. CI also tests the migration twice against PostgreSQL and checks owner-only access, RPC identity, validation, idempotency, and version conflicts. Browser tests use synthetic sessions and local test storage only.
+`node --test core/tests/worldbuilding/*.test.js` runs 15 checks covering prompt integrity, lossless backups, storage isolation, failures, conflicts, and in-flight edits. `applications/worldbuilding/tests/browser.mjs` checks the actual page in Chromium and WebKit at phone and desktop sizes, including reload, search, notes/flags, multiple systems, backup round-trip, local mode, and account isolation. CI also tests the migration twice against PostgreSQL and checks owner-only access, RPC identity, validation, idempotency, and version conflicts. Browser tests use synthetic sessions and local test storage only.

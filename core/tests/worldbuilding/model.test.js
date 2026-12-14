@@ -16,7 +16,7 @@ test('240 distinct original prompts form 24 stable topics with detailed guidance
     }
 });
 test('backup round-trip retains all 240 answers, notes, Unicode, flags, and reading position', () => {
-    const doc={...createDocument(),title:'潮の記憶 ✨',world:'A world\nwith a history',summary:'A\nB',notes:'<script>not executable</script>\nLong notes',lastSectionId:'continuity',answers:{}};
+    const doc={...createDocument(),title:'潮の記憶 ✨',world:'A world\nwith a history',summary:'A\nB',notes:'<script>not executable</script>\nLong notes',lastSectionId:'continuity',lastQuestionId:'continuity-04',answers:{}};
     for(const [index,question] of MAGIC_QUESTIONS.entries()) doc.answers[question.id]={text:`Answer ${index}: café\nSecond line`,revisit:index%3===0,notApplicable:index%5===0};
     doc.answers['future-question-01']={text:'Preserve future data',revisit:true,notApplicable:false};
     assert.deepEqual(importBackup(exportBackup(doc)),doc);
@@ -40,4 +40,13 @@ test('invalid or future backups never silently replace or truncate a document', 
     const tooLarge={...createDocument(),answers:Object.fromEntries(MAGIC_QUESTIONS.map(q=>[q.id,{text:'x'.repeat(7000)}]))};
     assert.throws(()=>normalizeDocument(tooLarge),/1.5 MB/);
     assert.ok(exportBackup(tooLarge).includes('x'.repeat(7000)),'oversized in-memory answers can still be backed up');
+});
+test('older documents keep their saved topic, and guided writing resumes the exact saved question', () => {
+    const old={...createDocument(),lastSectionId:'costs',notes:'Keep every note',answers:{'costs-03':{text:'A price',revisit:true}}};
+    delete old.lastQuestionId;
+    assert.equal(normalizeDocument(old).lastQuestionId,'costs-01');
+    const updated=normalizeDocument({...old,lastQuestionId:'costs-07'});
+    assert.equal(importBackup(exportBackup(updated)).lastQuestionId,'costs-07');
+    assert.equal(normalizeDocument({...old,lastQuestionId:'mind-01'}).lastQuestionId,'costs-01');
+    assert.equal(updated.notes,'Keep every note');assert.equal(updated.answers['costs-03'].text,'A price');
 });

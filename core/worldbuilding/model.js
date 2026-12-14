@@ -25,6 +25,9 @@ export function normalizeDocument(value = {}) {
     const document = {kind:DOCUMENT_KIND, schemaVersion:1, title:readText('title', 200), world:readText('world', 200),
         summary:readText('summary', 10000), notes:readText('notes', 200000),
         lastSectionId:MAGIC_SECTIONS.some(section => section.id === value.lastSectionId) ? value.lastSectionId : MAGIC_SECTIONS[0].id, answers};
+    const section = MAGIC_SECTIONS.find(section => section.id === document.lastSectionId);
+    document.lastQuestionId = section.questions.some(question => question.id === value.lastQuestionId)
+        ? value.lastQuestionId : section.questions[0].id;
     if (new TextEncoder().encode(JSON.stringify(document)).length > MAX_DOCUMENT_BYTES) throw Error('This system exceeds the 1.5 MB save limit. Download a backup before moving notes into another system.');
     return document;
 }

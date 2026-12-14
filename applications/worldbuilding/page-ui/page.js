@@ -14,7 +14,7 @@ button.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.prev
 wireLogoutButtons(document);
 
 try {
-    const session=await requireStudioSession(supabase,'/worldbuilding');
+    const session=await requireStudioSession(supabase,location.pathname+location.search+location.hash);
     if(session?.user) {
         let storage;
         try {storage=globalThis.localStorage;} catch {storage=null;}
@@ -25,7 +25,6 @@ try {
             if(session.mode==='cloud'&&!isOfflineHint&&next?.user?.id!==session.user.id) {
                 workspace.destroy();
                 document.getElementById('library-status').textContent='Your account changed. Reload to open that account’s encyclopedia. Your device copies have been retained.';
-                document.querySelector('.world-library').hidden=true;
             }
         });
         void loadWorkspaceProfile(supabase,session).then(profile=>{
