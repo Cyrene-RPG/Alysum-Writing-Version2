@@ -108,6 +108,47 @@ try {
         assert.equal(await page.locator('#tagsSection').getAttribute('open'),'','validation reveals hidden controls');
         assert.deepEqual(errors,[]);await page.close();
     }
+    for(const width of [320,390,1440]){
+        const page=await browser.newPage({viewport:{width,height:844}}),errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+        await page.goto(base+'/publish?book=test&tutorial=publishing');
+        await page.getByRole('heading',{name:'Before you publish',exact:true}).waitFor();
+        const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alysum:tutorial:publishing:me')));
+        const card=page.locator('.tutorial-card:not([hidden])');
+        for(let step=0;step<6;step++){
+            assert.equal((await state()).step,step);
+            if(step>0){
+                const section=['storySection','tagsSection','accessSection','appearanceSection','previewSection'][step-1];
+                const bounds=await page.locator('#'+section+' > summary').evaluate(node=>({top:node.getBoundingClientRect().top,viewport:innerHeight}));
+                const visible=bounds.top>=-1&&bounds.top<bounds.viewport/2;
+                if(!visible)await page.screenshot({path:`${out}/${name}-${width}-tutorial-step-${step}-visibility.png`});
+                assert.ok(visible,`current section visible at width ${width}, step ${step}: ${JSON.stringify(bounds)}`);
+            }
+            assert.ok(await card.evaluate(node=>{const box=node.getBoundingClientRect();return box.x>=0&&box.y>=0&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1;}),'tutorial stays inside the viewport at '+width);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'tutorial does not overflow '+width);
+            if(step===2){
+                await card.getByRole('button',{name:'Pause tutorial',exact:true}).click();
+                await page.reload();await page.getByRole('button',{name:'Resume publishing tutorial',exact:true}).waitFor();
+                assert.equal(await card.count(),0,'paused tutorial does not reopen automatically');
+                await page.getByRole('button',{name:'Resume publishing tutorial',exact:true}).click();
+                await card.getByRole('heading',{name:'Add reader information',exact:true}).waitFor();
+            }
+            if(step===3){assert.equal(await page.locator('#chapterDetails').getAttribute('open'),'');assert.match(await card.textContent(),/500 words/);}
+            if(step===5){assert.equal(await page.locator('#manuscriptPreview').getAttribute('open'),'');await page.screenshot({path:`${out}/${name}-${width}-publishing-tutorial.png`});}
+            await card.getByRole('button',{name:'Next',exact:true}).click();
+        }
+        await card.getByRole('heading',{name:'Save a draft or post your work',exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>localStorage.getItem('fixture:listing')),null,'tour never publishes');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('fixture:book')),null,'tour never saves or changes the manuscript');
+        await card.getByRole('button',{name:'Finish tutorial',exact:true}).click();
+        assert.equal((await state()).status,'completed');
+        assert.equal(await card.count(),0);
+        await page.locator('#saveDraftBtn').click();await page.waitForURL('**/studio');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('fixture:listing')),null,'explicit draft save remains private');
+        assert.ok(await page.evaluate(()=>localStorage.getItem('fixture:book')),'explicit draft save still works');
+        assert.deepEqual(errors,[]);await page.close();
+    }
     for(const offline of [false,true]){
         const page=await browser.newPage({viewport:{width:390,height:1000}});await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const legacyBook={...book,is_published:true,published_chapter_ids:['one','two'],publish_meta:{...book.publish_meta,workType:'original',warningMeta:{version:1,reviewed:true,noneApply:true,coreIds:[],entries:[],note:''},lockedChapterIds:['one']}};

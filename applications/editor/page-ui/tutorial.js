@@ -8,7 +8,7 @@ export function resetMissingTutorialBook({ userId, bookId }) {
     progress.start(); progress.move(1);
 }
 
-export function mountEditorTutorial({ userId, bookId, mode, saveCurrent, getSaveStatus, prepareEditor }) {
+export function mountEditorTutorial({ userId, bookId, mode, saveCurrent, getSaveStatus, prepareEditor, navigate = url => window.location.assign(url) }) {
     const progress = createTutorialProgress({ userId });
     const help = document.getElementById("editor-tutorial-start");
     const view = mountTutorial({ onPause() { progress.pause(); refresh(); } });
@@ -71,6 +71,12 @@ export function mountEditorTutorial({ userId, bookId, mode, saveCurrent, getSave
                 heading: "Your chapter is saved",
                 body: `You've named a book and chapter, written some prose, and checked the save${mode === "cloud" ? " to your account" : " on this device"}. Keep writing, add more chapters, or return to Studio. Publishing is a separate step; the guide explains what comes next.`,
                 nextLabel: "Keep writing",
+                secondaryLabel: mode === "cloud" ? "Learn to publish" : null,
+                async onSecondary() {
+                    if (await saveCurrent() !== "saved" || getSaveStatus() !== "saved") throw new Error("Confirm your save before leaving the editor.");
+                    progress.complete(); view.hide();
+                    navigate(`/publish?book=${encodeURIComponent(bookId)}&tutorial=publishing`);
+                },
                 onNext() { progress.complete(); view.hide(); refresh(); document.getElementById("pageEditor")?.focus(); },
             },
         };

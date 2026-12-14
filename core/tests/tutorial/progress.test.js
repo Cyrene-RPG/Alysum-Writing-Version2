@@ -52,3 +52,18 @@ test("invalid transitions cannot attach a book or erase a completed tutorial", (
     const copy = progress.read(); copy.bookId = "mutated";
     assert.equal(progress.read().bookId, "book");
 });
+
+test("publishing progress is independent of completed writing progress and requires a selected book", () => {
+    const storage = memoryStorage();
+    const writing = createTutorialProgress({userId:"writer",storage});
+    writing.start(); writing.move(1); writing.attachBook("book"); writing.move(6); writing.complete();
+    const publishing = createTutorialProgress({userId:"writer",storage,track:"publishing"});
+    publishing.start(); publishing.move(1);
+    assert.equal(publishing.read().step, 0);
+    publishing.start("book"); publishing.move(4); publishing.pause();
+    const restored = createTutorialProgress({userId:"writer",storage,track:"publishing"});
+    assert.equal(restored.resume().step, 4);
+    assert.equal(restored.read().bookId, "book");
+    assert.equal(createTutorialProgress({userId:"writer",storage}).read().status, "completed");
+    assert.equal(createTutorialProgress({userId:"another",storage,track:"publishing"}).read(), null);
+});

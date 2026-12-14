@@ -5,6 +5,11 @@ on:
       - 'applications/tutorial/**'
       - 'core/tutorial/**'
       - 'core/tests/tutorial/**'
+      - 'applications/studio/page-ui/publishing-tutorial.js'
+      - 'applications/studio/page-ui/tutorial.js'
+      - 'applications/studio/page-ui/publish.js'
+      - 'applications/studio/pages/publish.html'
+      - 'applications/editor/page-ui/tutorial.js'
       - 'site-appearance/components/tutorial.js'
       - 'site-appearance/css-styles/tutorial.css'
       - '.github/workflows/tutorial-tests.yml'
@@ -24,9 +29,14 @@ jobs:
       - run: node applications/tutorial/tests/browser.mjs
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/tutorial/node_modules/playwright/index.mjs
+      - run: node applications/studio/tests/publishing-flow-browser.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/tutorial/node_modules/playwright/index.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tutorial-guide-screenshots
-          path: test-results/tutorial/
+          path: |
+            test-results/tutorial/
+            test-results/publishing-flow/
           if-no-files-found: warn

@@ -9,6 +9,7 @@ import { createScreenplaysApi } from "/core/screenplays/client.js?v=2";
 import { createAudiobooksApi } from "/core/audiobooks/client.js";
 import { mountBookFormatChoice } from "./book-format-choice.js";
 import { mountStudioTutorial } from "./tutorial.js";
+import { mountStudioPublishingTutorial } from "./publishing-tutorial.js";
 import { groupRevisionBooks } from "/core/writing-engine/draft-revisions.js";
 import { supabase } from "@alysum/authentication/client.js";
 import { requireStudioSession } from "@alysum/desktop/studio-session.js";
@@ -433,6 +434,7 @@ async function boot() {
     let books = api.peekBooks?.() || [];
     let booksLoaded = session.mode !== "cloud";
     let tutorial;
+    let publishingTutorial;
     let audioBooks = [];
     let scripts = [];
     let audioLoadError = "";
@@ -567,6 +569,7 @@ async function boot() {
         document.getElementById("shelfCount").textContent = `${total} book${total === 1 ? "" : "s"}`;
         paintStudioStatus();
         tutorial?.refresh();
+        publishingTutorial?.refresh();
     }
 
     function paintShelf() {
@@ -725,6 +728,12 @@ async function boot() {
         userId: session.user.id,
         hasBooks: () => splitBooks().owned.length + audioBooks.length + scripts.length > 0,
         isReady: () => booksLoaded,
+        onStart: () => publishingTutorial?.pause(),
+    });
+    publishingTutorial = mountStudioPublishingTutorial({
+        userId: session.user.id,
+        onStart: () => tutorial.pause(),
+        onWriting: () => tutorial.start(),
     });
     const formatChoice = mountBookFormatChoice({
         session, getBooks: () => books,

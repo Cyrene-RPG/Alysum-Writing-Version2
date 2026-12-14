@@ -6,6 +6,8 @@ The optional writing tutorial follows real Studio and editor controls. New users
 
 Progress lives in `core/tutorial/progress.js`, scoped to the account on this device. Shared nonmodal rendering lives in `site-appearance/components/tutorial.js`; each application owns its screen-specific steps. The editor checks its existing save result before advancing to success.
 
+Publishing has its own progress track. Start from `/studio?tutorial=publishing`, the Publishing tutorial button on the form, or Learn to publish after saving an online book in the writing tutorial. It covers the real form, chapter length, warnings, access, appearance, preview, draft saves, and Post work / Update. The tour only opens sections and explains controls; it never saves or posts. Its written steps are at `/tutorial#publishing`.
+
 Validation:
 
 ```sh
