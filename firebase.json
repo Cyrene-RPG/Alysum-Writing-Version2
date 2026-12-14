@@ -48,6 +48,10 @@
     ],
     "rewrites": [
       {
+        "source": "/worldbuilding",
+        "destination": "/applications/worldbuilding/pages/encyclopedia.html"
+      },
+      {
         "source": "/tutorial",
         "destination": "/applications/tutorial/pages/guide.html"
       },

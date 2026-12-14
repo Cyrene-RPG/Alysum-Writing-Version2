@@ -50,6 +50,7 @@ EXACT = {
 }
 
 PAGES = {
+    "/worldbuilding": "applications/worldbuilding/pages/encyclopedia.html",
     "/tutorial": "applications/tutorial/pages/guide.html",
     "/story-bible-selection-preview": "applications/editor/pages/story-bible-preview.html",
     "/story-bible": "applications/encyclopedia/pages/story-bible.html",
