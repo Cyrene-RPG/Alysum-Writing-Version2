@@ -86,7 +86,7 @@ export function mountWorkspace({root = document, store, download = downloadFile}
     function renderLibrary() {
         const term=$('library-search').value.trim().toLocaleLowerCase();
         const all=[...rows.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-        $('library-count').textContent=all.length;$('world-empty').hidden=all.length>0;$('library-search-wrap').hidden=all.length===0;
+        $('library-view').dataset.hasSystems=String(all.length>0);$('library-count').textContent=all.length;$('world-empty').hidden=all.length>0;$('library-search-wrap').hidden=all.length===0;
         const visible=all.filter(row=>[row.document.title,row.document.world,row.document.summary].some(text=>text.toLocaleLowerCase().includes(term)));
         $('library-no-results').hidden=!all.length||visible.length>0;$('system-cards').replaceChildren();
         for(const row of visible) {
@@ -307,6 +307,8 @@ export function mountWorkspace({root = document, store, download = downloadFile}
         browser.removeEventListener('online',flushAll);browser.removeEventListener('pagehide',flushAll);browser.removeEventListener('beforeunload',onBeforeUnload);browser.removeEventListener('hashchange',onHash);
         for(const id of ['details-dialog','recovery-dialog'])if($(id).open)$(id).close();
         recoveryRows=[];rows.clear();$('system-cards').replaceChildren();$('recovery-picker').replaceChildren();
+        for(const id of ['system-notes','system-title','system-world','system-summary'])$(id).value='';
+        for(const id of ['reading-view','question-list','search-results','topic-groups'])$(id).replaceChildren();
         $('library-view').hidden=true;$('system-workspace').hidden=true;for(const id of ['new-system','start-notes','import-backup'])$(id).disabled=true;
         route={view:'library'};
     }};

@@ -270,3 +270,24 @@ progress::-moz-progress-bar { background:var(--accent); border-radius:10px; }
     .world-main { padding:0; width:100%; }
     .world-reading { padding:0; border:0; background:white; color:black; }
 }
+/* The library gets out of the way after the first system has been created. */
+.world-library-hero h2 { display:flex; align-items:center; gap:14px; }
+#library-view[data-has-systems=false] .world-count { display:none; }
+#library-view[data-has-systems=true] .world-library-hero { display:block; padding:22px 0; }
+#library-view[data-has-systems=true] .world-library-hero h2 { font-size:32px; }
+#library-view[data-has-systems=true] .world-library-emblem,
+#library-view[data-has-systems=true] .world-lead,
+#library-view[data-has-systems=true] .world-collection-meta,
+#library-view[data-has-systems=true] .world-library-toolbar>div:first-child { display:none; }
+#library-view[data-has-systems=true] .world-library-toolbar { padding:18px 0; }
+.world-view-tabs { position:sticky; top:62px; z-index:25; background:var(--bg); padding-top:5px; }
+.world-menu { z-index:35; }
+.world-topic-rail { top:130px; max-height:calc(100svh - 150px); }
+#topic-heading { scroll-margin-top:135px; }
+.worldbuilding-page[data-world-view=notes] .world-system-progress { display:none; }
+@media(max-width:520px) {
+    #library-view[data-has-systems=true] .world-library-hero { padding:20px 0; }
+    #library-view[data-has-systems=true] .world-library-hero h2 { font-size:30px; }
+    #library-view[data-has-systems=true] .world-library-toolbar { padding:18px 0; }
+}
+@media print { .world-view-tabs { display:none !important; } }

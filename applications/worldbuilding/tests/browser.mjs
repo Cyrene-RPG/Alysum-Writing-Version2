@@ -91,6 +91,8 @@ try {
         await page.locator('#next-question').click();
         assert.equal(await page.locator('.world-question').getAttribute('data-question'),'foundations-02');
         assert.equal(await page.locator('.world-question textarea').inputValue(),'');
+        await page.goBack();await page.waitForFunction(()=>document.querySelector('.world-question')?.dataset.question==='foundations-01');
+        await page.goForward();await page.waitForFunction(()=>document.querySelector('.world-question')?.dataset.question==='foundations-02');
         await page.locator('#previous-question').click();assert.match(await first.locator('textarea').inputValue(),/Tidal memory/);
         assert.equal(await first.getByLabel('Flag to revisit',{exact:true}).isChecked(),true);
         await tab(page,'notes');await page.getByLabel('Free notes',{exact:true}).fill('Keep this note\n私の世界');await saved(page);
@@ -117,6 +119,7 @@ try {
         await page.getByLabel('Find a magic system',{exact:true}).fill('Salt Archive');assert.equal(await page.locator('.world-system-card').count(),1);
         await page.getByLabel('Find a magic system',{exact:true}).fill('No such world');assert.equal(await page.locator('#library-no-results').isVisible(),true);
         await page.getByLabel('Find a magic system',{exact:true}).fill('');
+        const openAction=await page.getByRole('button',{name:'Open system',exact:true}).boundingBox();assert.ok(openAction.y+openAction.height<900,'Saved systems can be opened without scrolling past an introduction');
         await page.screenshot({path:`test-results/worldbuilding/${engine}-${name}-library.png`});
         await page.getByRole('button',{name:'Continue →',exact:true}).click();assert.equal(await page.locator('.world-question').getAttribute('data-question'),'costs-05');
         const originalHash=page.url(),downloadPromise=page.waitForEvent('download');await manage(page,'Download backup');
