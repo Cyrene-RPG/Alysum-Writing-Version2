@@ -174,7 +174,7 @@ try {
         console.log(`PASS ${engine} ${width}: card library, overview, one-question guide, exact resume, multiple notes, title/body search, pin/archive/restore, note downloads, reading, backups/recovery, account separation, ${theme} appearance`);
     }
     const legacyContext=await contextFor(390,()=>{
-        localStorage.setItem('test:worldbuilding:database',JSON.stringify({'legacy-system':{id:'legacy-system',owner_id:'writer-one',version:7,request_id:'legacy-request',updated_at:'2026-12-14T12:00:00.000Z',document:{kind:'alysum-magic-system',schemaVersion:1,title:'An older system',world:'',summary:'',notes:'Original words\n私の世界',answers:{},lastSectionId:'foundations'}}}));
+        if(!localStorage.getItem('test:worldbuilding:database'))localStorage.setItem('test:worldbuilding:database',JSON.stringify({'legacy-system':{id:'legacy-system',owner_id:'writer-one',version:7,request_id:'legacy-request',updated_at:'2026-12-14T12:00:00.000Z',document:{kind:'alysum-magic-system',schemaVersion:1,title:'An older system',world:'',summary:'',notes:'Original words\n私の世界',answers:{},lastSectionId:'foundations'}}}));
     });
     const legacyPage=await legacyContext.newPage();await legacyPage.goto(origin+'/worldbuilding#system=legacy-system&view=notes');
     await legacyPage.getByRole('button',{name:'Open note: Free notes',exact:true}).click();
