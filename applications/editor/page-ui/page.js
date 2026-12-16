@@ -308,6 +308,17 @@ async function boot() {
     let reviewingSaveConflict = false;
     const autosave = createAutosave({
         delay: 400,
+        checkpoint(next) {
+            api.stashBook(next.id, {
+                title: next.title,
+                sections: next.sections,
+                words: next.words,
+                media_format: next.media_format,
+                publish_meta: next.publish_meta || {},
+                published_chapter_ids: next.published_chapter_ids || [],
+                updated: Date.now(),
+            }, { expectedUpdated: next._cloudUpdated });
+        },
         save: async (next) => {
             try {
                 const saved = await api.updateBook(book.id, {
@@ -419,16 +430,7 @@ async function boot() {
             paintFolderView(currentChapter(book, selectedId));
         }
         if (book.title !== previousTitle) setWelcomeCopy({ lead: "Working On ", accent: book.title || "Untitled Book" });
-        api.stashBook(book.id, {
-            title: book.title,
-            sections: book.sections,
-            words: book.words,
-            media_format: book.media_format,
-            publish_meta: book.publish_meta || {},
-            published_chapter_ids: book.published_chapter_ids || [],
-            updated: Date.now(),
-        }, { expectedUpdated: book._cloudUpdated });
-        autosave.schedule(book);
+        autosave.schedule(book, { deferCheckpoint: options.deferCheckpoint });
         if (immediate) return autosave.flush();
         return Promise.resolve();
     }
@@ -451,7 +453,10 @@ async function boot() {
             // Pasted sentences never earn XP.
             recordPastedRegion(session.user?.id, event.prevHtml, html);
         }
-        persist({ ...book, sections: setChapterContent(book.sections, selectedId, html) }, false, { event });
+        persist({ ...book, sections: setChapterContent(book.sections, selectedId, html) }, false, {
+            event,
+            deferCheckpoint: true,
+        });
         scheduleSentenceReview();
         if (findUi?.isOpen?.()) findUi.refresh();
     }
