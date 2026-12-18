@@ -51,9 +51,24 @@ export function mountTypewriterCarriage({ pageEl }) {
     pane.append(dock);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let enabled = false;
+    const phone = matchMedia('(max-width: 720px)');
+    const toolbar = pane.querySelector('#writerToolbar');
+    const toolbarAnchor = toolbar ? document.createComment('Formatting toolbar position') : null;
+    toolbar?.before(toolbarAnchor);
+    function placeToolbar() {
+        if (!toolbar) return;
+        if (enabled && phone.matches && !dock.hidden) {
+            // Keep the live toolbar node, with its formatting and overflow handlers.
+            if (pane.lastElementChild !== toolbar) pane.append(toolbar);
+        } else if (toolbarAnchor?.parentNode && toolbar.parentNode !== toolbarAnchor.parentNode) {
+            toolbarAnchor.after(toolbar);
+        }
+    }
+    phone.addEventListener('change', () => sync());
     let timer;
     function sync(rect) {
         dock.hidden = !enabled || !pageEl.getClientRects().length;
+        placeToolbar();
         if (dock.hidden || !rect) return;
         const page = pageEl.getBoundingClientRect();
         const progress = Math.max(0, Math.min(1, (rect.left - page.left) / page.width));

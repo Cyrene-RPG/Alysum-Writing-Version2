@@ -43,6 +43,18 @@
 }
 @media (max-width: 720px) {
     .writer-carriage { height: 52px; }
+    html.has-typewriter-paper .writer-main > .writer-toolbar {
+        position: relative;
+        top: auto;
+        order: 3;
+        flex: 0 0 auto;
+        border-top: 1px solid var(--border);
+        border-bottom: 0;
+    }
+    html.has-typewriter-paper .writer-main > .writer-toolbar .writer-tool-dropdown:not(.writer-tool-dropdown--more) {
+        top: auto;
+        bottom: calc(100% + 4px);
+    }
 }
 @media (max-height: 500px) {
     .writer-carriage { height: 46px; }

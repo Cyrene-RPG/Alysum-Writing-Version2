@@ -7,6 +7,7 @@ on:
       - 'applications/editor/page-ui/writing-*.js'
       - 'applications/editor/page-ui/typewriter-paper.js'
       - 'applications/editor/page-ui/typewriter-carriage.js'
+      - 'applications/editor/page-ui/toolbar-overflow.js'
       - 'applications/editor/page-ui/typewriter-sound.js'
       - 'applications/editor/editor-css/quill.css'
       - 'applications/editor/editor-css/typewriter-paper.css'

@@ -8,7 +8,8 @@ export function placeMorePanel(btn, panel) {
         window.innerWidth - width - 8
     ));
     const btnBox = btn.getBoundingClientRect();
-    const above = document.documentElement.classList.contains("is-editor-keyboard");
+    const above = document.documentElement.classList.contains("is-editor-keyboard")
+        || toolbar.matches(".writer-main > .writer-toolbar");
     if (above) {
         const height = panel.offsetHeight || 220;
         panel.style.top = `${Math.round(btnBox.top - height - 4)}px`;
