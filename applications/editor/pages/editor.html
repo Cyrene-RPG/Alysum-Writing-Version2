@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="/applications/editor/editor-css/writing-companion.css?v=12">
     <link rel="stylesheet" href="/applications/editor/editor-css/custom-dictionaries.css?v=1">
     <link rel="stylesheet" href="/site-appearance/css-styles/tutorial.css" />
+    <link rel="stylesheet" href="/applications/editor/editor-css/quill.css">
 </head>
 <body>
     <header class="wd-welcome-bar ui-bar" aria-label="Welcome">
@@ -177,6 +178,7 @@
                 <div class="writer-editor-actions" id="editorActionRow">
                     <div class="writer-editor-primary" id="editorPrimaryActions">
                     <button type="button" id="focusMode" class="quote-button quote-primary" title="Focus mode" aria-label="Focus mode">Focus mode</button>
+                    <button type="button" id="quillMode" class="quote-button" aria-pressed="false" title="Write on parchment with a feather quill">Quill mode</button>
                     <button type="button" id="forceEditorSync" class="quote-button quote-primary" hidden>Force sync</button>
                     </div>
                 <div class="snippet-editor-action" id="editorActions"><button type="button" id="open-story-bible" class="quote-button" aria-expanded="false">Story Bible</button><button type="button" id="compare-drafts" class="quote-button" aria-haspopup="dialog" aria-expanded="false">Drafts / Reference</button><button type="button" id="share-snippet" class="quote-button" aria-haspopup="dialog">Share excerpt</button><button type="button" id="break-reminders" class="quote-button" aria-haspopup="dialog">Break reminders</button><button type="button" id="writer-background" class="quote-button" aria-haspopup="dialog" aria-expanded="false">Background</button><button type="button" id="custom-dictionaries" class="quote-button" aria-haspopup="dialog">Dictionaries</button><button type="button" id="writing-companion" class="quote-button" aria-haspopup="dialog">Writing Companion</button>
@@ -257,5 +259,6 @@
     <script src="/js/pwa-register.js?v=5" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script type="module" src="/js/editor/page.js?v=18363"></script>
+    <script type="module" src="/applications/editor/page-ui/quill.js"></script>
 </body>
 </html>
