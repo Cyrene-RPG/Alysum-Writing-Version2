@@ -39,7 +39,9 @@ export function mountTypewriterSound(editor) {
         toggle.textContent = enabled ? 'Typewriter sounds · On' : 'Typewriter sounds · Off';
     }
     paint();
-    companion.after(toggle);
+    const soundSlot = root.querySelector('.writer-mode-sound');
+    if (soundSlot) soundSlot.append(toggle);
+    else companion.after(toggle);
 
     let context;
     let strike;

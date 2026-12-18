@@ -10,7 +10,7 @@ const fixture = source.replace(/<script[\s\S]*?<\/script>/g, '')
     .replace('</head>', importMap + '</head>')
     .replace('</body>', `<script type="module">
 import {mountDocument} from '/applications/editor/page-ui/document.js';
-import {mountKeyboardViewport} from '/applications/editor/page-ui/page/keyboard-viewport.js';
+import {mountWriterChrome} from '/applications/editor/page-ui/page/chrome.js';
 import {mountTypewriter} from '/applications/editor/page-ui/page/typewriter.js';
 import {mountTypewriterSound} from '/applications/editor/page-ui/typewriter-sound.js';
 import '/applications/editor/page-ui/quill.js';
@@ -22,7 +22,10 @@ pageEl.style.fontFamily = 'Georgia'; pageEl.style.fontSize = '19px';
 window.editor = mountDocument({pageEl, onInput: html => {window.savedHtml=html;}});
 editor.setHtml('<p>The letter lay beside the old machine.</p><p>Every word waited for its turn.</p><p><br></p>');
 window.savedHtml = editor.getHtml();
-window.keyboard = mountKeyboardViewport({pageEl});
+const ids=['treeToggle','settingsCollapse','railToggle','tabChapters','tabBook','chaptersPane','bookPane','bookTree','settingsPane','settingsTopbar','writerTabs','bookFootSettings','tabSettings','settingsBackTop','mobileTreeOpen','mobileRailOpen'];
+const args=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+window.chrome=mountWriterChrome({...args,shell:document.getElementById('writerShell'),tree:document.getElementById('chapterTree'),backdrop:document.getElementById('writerShellBackdrop')});
+window.keyboard={sync:window.chrome.syncKeyboardViewport};
 window.focusMode = mountTypewriter({pageEl,editor,typewriterExit:document.querySelector('#typewriterExit')});
 mountTypewriterSound(pageEl);
 window.ready = true;
@@ -51,6 +54,15 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`http://127.0.0.1:${server.address().port}/fixture`);
         await page.waitForFunction(() => window.ready);
+        async function openTools() {
+            if (width === 390 && !await page.locator('#writerShell').evaluate(el => el.classList.contains('is-rail-drawer-open'))) await page.locator('#mobileRailOpen').click();
+        }
+        async function closeTools() {
+            if (width === 390 && await page.locator('#writerShell').evaluate(el => el.classList.contains('is-rail-drawer-open'))) await page.locator('#railToggle').click();
+            await page.evaluate(() => window.editor.focus());
+        }
+        async function choose(button) { await openTools(); await button.click(); await closeTools(); }
+        await openTools();
         const original = await page.locator('#pageEditor').innerHTML();
         const originalSaved = await page.evaluate(() => window.savedHtml);
         const regular = page.getByRole('button', {name:'Regular',exact:true});
@@ -58,12 +70,15 @@ try {
         const quill = page.locator('#quillMode');
         const sound = page.getByRole('button', {name:'Typewriter sounds',exact:true});
         assert.equal(await regular.getAttribute('aria-pressed'), 'true');
-        assert.equal(await page.locator('.writer-mode-buttons').evaluate(el => el.previousElementSibling.getAttribute('aria-label')), 'Typewriter sounds');
+        assert.equal(await page.locator('.writer-mode-panel [aria-label="Typewriter sounds"]').count(), 1, 'Related sound control shares one mode card');
+        const buttons = await page.locator('.writer-mode-buttons button').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+        assert.ok(Math.max(...buttons) - Math.min(...buttons) < 2, 'Three mode choices fit in one compact row');
         await sound.click();
+        await closeTools();
         const soundPreference = await page.evaluate(() => localStorage.getItem('alysum-typewriter-sounds'));
         await page.locator('#pageEditor p').first().click();
         await page.keyboard.press('End');
-        await typewriter.click();
+        await choose(typewriter);
         await page.waitForFunction(() => !document.querySelector('.writer-carriage-caret').hidden);
         await page.evaluate(() => document.fonts.ready);
         assert.match(await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).fontFamily), /Alysum Typewriter/);
@@ -71,6 +86,12 @@ try {
         assert.equal(await quill.getAttribute('aria-pressed'), 'false');
         assert.equal(await page.locator('.quill-color-trigger').isVisible(), false);
         assert.equal(await page.locator('.writer-quill').isVisible(), false);
+        assert.equal(await page.locator('.writer-carriage').isVisible(), true, 'A physical roller/carriage is visible');
+        const dock = await page.locator('.writer-carriage').boundingBox();
+        const pane = await page.locator('.writer-main').boundingBox();
+        const paper = await page.locator('.writer-main-scroll').boundingBox();
+        assert.ok(Math.abs(dock.y + dock.height - pane.y - pane.height) < 2, 'Carriage sits at the bottom of the writing pane');
+        assert.ok(paper.y + paper.height <= dock.y + 1, 'Carriage reserves space instead of obscuring the page');
         assert.equal(await page.locator('#pageEditor').innerHTML(), original);
         assert.equal(await page.evaluate(() => window.savedHtml), originalSaved);
         await page.keyboard.type(' A secret.', {delay:10});
@@ -88,6 +109,10 @@ try {
         await page.evaluate(() => new Promise(requestAnimationFrame));
         assert.equal(await page.locator('.writer-carriage-caret').isVisible(), true);
         await page.locator('#pageEditor').dispatchEvent('compositionend');
+        if (width === 390) {
+            const dock = await page.locator('.writer-carriage').boundingBox();
+            assert.ok(dock.y + dock.height <= 421, 'Carriage stays above the phone keyboard');
+        }
         await page.emulateMedia({reducedMotion:'reduce'});
         await page.keyboard.type(' Ink');
         assert.equal(await page.locator('#pageEditor').evaluate(el => el.getAnimations().filter(a => a.playState==='running').length), 0);
@@ -96,16 +121,19 @@ try {
         await page.emulateMedia({media:'print'});
         assert.match(await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
         assert.equal(await page.locator('.writer-carriage-caret').isVisible(), false);
+        assert.equal(await page.locator('.writer-carriage').isVisible(), false, 'Physical carriage is absent from print');
         await page.emulateMedia({media:'screen'});
-        await quill.click();
+        await choose(quill);
         assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('.writer-carriage').isVisible(), false, 'Switching to Quill hides the carriage');
         assert.equal(await page.locator('#pageEditor').evaluate(el => el.classList.contains('is-typewriter-paper')), false);
-        assert.equal(await page.locator('.quill-color-trigger').isVisible(), true);
-        await regular.click();
+        assert.equal(await page.locator('.quill-color-trigger').evaluate(el => !el.hidden), true);
+        assert.equal(await page.locator('.writer-mode-panel .quill-color-trigger').count(), 1, 'Feather settings share the same mode card');
+        await choose(regular);
         assert.match(await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
         assert.equal(await page.locator('#pageEditor').innerHTML(), original);
         assert.equal(await page.evaluate(() => localStorage.getItem('alysum-typewriter-sounds')), soundPreference, 'Visual modes never change sound preference');
-        await typewriter.click();
+        await choose(typewriter);
         await page.reload();
         await page.waitForFunction(() => window.ready);
         assert.equal(await typewriter.getAttribute('aria-pressed'), 'true', 'Typewriter mode survives reload');
@@ -118,6 +146,8 @@ try {
             await page.locator('#pageEditor p').first().click();
             await page.keyboard.press('End');
             await page.screenshot({path:process.env.TYPEWRITER_SCREENSHOT.replace('.png',`-${width}.png`)});
+            await openTools();
+            await page.screenshot({path:process.env.TYPEWRITER_SCREENSHOT.replace('.png',`-tools-${width}.png`)});
         }
         assert.deepEqual(errors, []);
         await context.close();
