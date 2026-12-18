@@ -1,3 +1,5 @@
+import { writingModeFor } from "./writing-mode-state.js";
+import { writingCaretRect } from "./writing-caret.js";
 import { editorScroller } from "./page/typing-position.js";
 import { createQuillFeather } from "./quill-feather.js";
 import { mountQuillColors } from "./quill-colors.js";
@@ -10,6 +12,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     const toolAnchor = document.querySelector('[aria-label="Typewriter sounds"]') || document.getElementById('writing-companion');
     if (toolAnchor) toolAnchor.after(button);
     const root = document.documentElement;
+    const mode = writingModeFor(pageEl, userId);
     const storageKey = `alysum:editor:quill:${userId}`;
     const feather = document.createElement('div');
     feather.className = 'writer-quill';
@@ -51,30 +54,6 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
         lastX = lastY = null;
     }
 
-    function caretRect(selection) {
-        const range = document.createRange();
-        range.setStart(selection.focusNode, selection.focusOffset);
-        range.collapse(true);
-        let rect = range.getClientRects()[0];
-        if (rect?.height) return rect;
-        // Empty paragraphs have no collapsed range box. A neighbouring glyph
-        // gives the correct edge without inserting measurement nodes into the draft.
-        const node = selection.focusNode;
-        const offset = selection.focusOffset;
-        if (node.nodeType === Node.TEXT_NODE && node.length) {
-            range.setStart(node, Math.max(0, offset - 1));
-            range.setEnd(node, Math.min(node.length, offset || 1));
-            rect = range.getBoundingClientRect();
-            return { left: offset ? rect.right : rect.left, top: rect.top, bottom: rect.bottom, height: rect.height };
-        }
-        const block = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('p,li,h1,h2,h3,blockquote') || pageEl;
-        rect = block.getBoundingClientRect();
-        const style = getComputedStyle(block);
-        const inset = block === pageEl ? parseFloat(style.paddingLeft) : parseFloat(style.textIndent) || 0;
-        const top = rect.top + (block === pageEl ? parseFloat(style.paddingTop) : 0);
-        const height = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.65 || 32;
-        return { left: rect.left + inset, top, bottom: top + height, height };
-    }
 
     function update() {
         frame = 0;
@@ -87,7 +66,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
             return;
         }
         if (!selection.isCollapsed && !isComposing) { hide(); return; }
-        const rect = caretRect(selection);
+        const rect = writingCaretRect(pageEl, selection);
         const viewport = window.visualViewport;
         const pane = editorScroller(pageEl)?.getBoundingClientRect() || pageEl.getBoundingClientRect();
         const x = rect.left;
@@ -122,7 +101,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     function schedule() {
         if (isEnabled && !frame) frame = requestAnimationFrame(update);
     }
-    function setEnabled(on, focus = false) {
+    function applyEnabled(on) {
         isEnabled = on;
         pageEl.classList.toggle('is-quill-page', on);
         root.classList.toggle('is-quill-mode', on);
@@ -131,7 +110,6 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
         button.textContent = on ? 'Quill mode: On' : 'Quill mode';
         try { localStorage.setItem(storageKey, on ? '1' : '0'); } catch { /* Private storage may be unavailable. */ }
         if (on) {
-            if (focus) pageEl.focus({ preventScroll: true });
             schedule();
         } else {
             cancelAnimationFrame(frame);
@@ -139,6 +117,10 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
             hide();
             clearInk();
         }
+    }
+    function setEnabled(on, focus = false) {
+        mode.setMode(on ? 'quill' : 'regular');
+        if (focus) pageEl.focus({ preventScroll: true });
     }
     // Keep the live selection when clicking the toggle with a mouse.
     button.addEventListener('mousedown', event => event.preventDefault());
@@ -168,9 +150,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     observer.observe(root, { attributes: true, attributeFilter: ['class'] });
     const resize = new ResizeObserver(schedule);
     resize.observe(pageEl);
-    let saved = false;
-    try { saved = localStorage.getItem(storageKey) === '1'; } catch { /* Use default. */ }
-    setEnabled(saved);
+    mode.subscribe(value => applyEnabled(value === 'quill'));
     return { setEnabled };
 }
 
