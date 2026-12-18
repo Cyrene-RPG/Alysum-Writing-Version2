@@ -1,15 +1,20 @@
-name: Editor quill mode
+name: Editor writing modes
 on:
   pull_request:
     paths:
       - 'applications/editor/pages/editor.html'
       - 'applications/editor/page-ui/quill*.js'
+      - 'applications/editor/page-ui/writing-*.js'
+      - 'applications/editor/page-ui/typewriter-paper.js'
       - 'applications/editor/editor-css/quill.css'
+      - 'applications/editor/editor-css/typewriter-paper.css'
       - 'applications/editor/page-ui/page/typing-position.js'
       - 'applications/editor/page-ui/page/keyboard-viewport.js'
       - 'applications/editor/page-ui/document.js'
       - 'applications/editor/assets/quill/**'
+      - 'applications/editor/assets/typewriter/**'
       - 'applications/editor/tests/quill.mjs'
+      - 'applications/editor/tests/writing-modes.mjs'
       - '.github/workflows/editor-quill.yml'
 permissions:
   contents: read
@@ -24,5 +29,8 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/quill-tests" --no-audit --no-fund playwright@1.61.1
       - run: '"$RUNNER_TEMP/quill-tests/node_modules/.bin/playwright" install --with-deps chromium'
       - run: node applications/editor/tests/quill.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/quill-tests/node_modules/playwright/index.mjs
+      - run: node applications/editor/tests/writing-modes.mjs
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/quill-tests/node_modules/playwright/index.mjs

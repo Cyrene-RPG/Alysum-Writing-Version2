@@ -1,0 +1,58 @@
+@font-face {
+    font-family: 'Alysum Typewriter';
+    src: url('/applications/editor/assets/typewriter/courier-prime.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+.writer-mode-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.writer-mode-buttons .quote-button[aria-pressed='true'] {
+    background: #e9ddc3; color: #342e26; border-color: #aa9471;
+    box-shadow: inset 0 1px 2px #fff9;
+}
+@media screen {
+    html .writer-main .writer-page.is-typewriter-paper {
+        color: #35322d;
+        caret-color: #403a32;
+        background-color: #f4eedf;
+        background-image: url('/applications/editor/assets/quill/paper.svg'),
+            linear-gradient(90deg, #86704b12, transparent 8%, transparent 92%, #86704b12);
+        background-size: 180px 180px, 100% 100%;
+        border: 1px solid #b5a38266;
+        border-radius: 1px;
+        box-shadow: 0 10px 30px #0003, inset 0 0 38px #b9a78312;
+        font-family: 'Alysum Typewriter', 'Courier New', monospace !important;
+        font-size: 21px !important;
+        line-height: 1.8;
+        letter-spacing: 0.015em;
+        text-shadow: 0.35px 0 #20180933, -0.15px 0.2px #40352226;
+        padding-top: 48px;
+        padding-bottom: 80px;
+    }
+    .writer-page.is-typewriter-paper :is(p,span,li,blockquote,h1,h2,h3,font) {
+        font-family: 'Alysum Typewriter', 'Courier New', monospace !important;
+        color: inherit;
+    }
+    .writer-page.is-typewriter-paper blockquote { border-color: #a28a65; }
+    .writer-page.is-typewriter-paper[data-carriage-caret='1'] { caret-color: transparent; }
+    ::highlight(alysum-typewriter-strike) { color: #171410; }
+    .writer-carriage-caret {
+        position: fixed; z-index: 65; height: 3px; border-radius: 1px;
+        background: #583d2b; box-shadow: 0 1px 0 #fff7;
+        pointer-events: none; user-select: none;
+    }
+    .writer-carriage-caret::before, .writer-carriage-caret::after {
+        content: ''; position: absolute; bottom: 0; width: 1px; height: 6px; background: #583d2b;
+    }
+    .writer-carriage-caret::before { left: 0; }
+    .writer-carriage-caret::after { right: 0; }
+    .writer-carriage-caret[hidden] { display: none; }
+    html.is-typewriter.has-typewriter-paper .writer-main-scroll { mask-image: none; }
+    html.is-typewriter.has-typewriter-paper .writer-main { background: #252320; }
+    html.is-typewriter.has-typewriter-paper .writer-main::before,
+    html.is-typewriter.has-typewriter-paper .writer-main::after { display: none; }
+    @media (max-width: 720px) {
+        html .writer-main .writer-page.is-typewriter-paper { font-size: 18px !important; }
+    }
+}
+@media print { .writer-carriage-caret, .writer-mode-buttons { display: none !important; } }
