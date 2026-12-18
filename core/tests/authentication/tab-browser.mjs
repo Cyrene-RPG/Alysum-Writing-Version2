@@ -42,7 +42,7 @@ const server = createServer(async (req, res) => {
             const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
             json(Object.values(users).find(user => user.id === payload.sub)); return;
         }
-        if (url.pathname.endsWith('/logout')) { res.writeHead(204).end(); return; }
+        if (url.pathname.endsWith('/logout')) { assert.equal(url.searchParams.get('scope'), 'local', 'Every ordinary logout must explicitly scope revocation to its own session'); res.writeHead(204).end(); return; }
         json({ blocked: false }); return;
     }
     if (['/', '/login', '/studio'].includes(url.pathname)) { res.setHeader('Content-Type', 'text/html'); res.end(fixture); return; }
@@ -58,7 +58,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 base = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
 try {
     const context = await browser.newContext();
     // No request may leave this disposable test server.
@@ -102,5 +102,9 @@ try {
     assert.match(callback, /separateAccount=1/);
     assert.equal(await who(callbackPage), 'test@example.test');
     assert.equal(await who(main), 'primary@example.test');
+    await main.evaluate(() => window.signOut());
+    assert.equal(await who(main), null);
+    await third.evaluate(async () => { const {error}=await window.client.auth.refreshSession();if(error)throw error; });
+    assert.equal(await who(third), 'third@example.test');
     console.log('Separate-account browser checks passed: shared normal tabs, isolated accounts, opener protection, refresh/navigation, token refresh, offline hints, logout, and new-tab auth callbacks.');
 } finally { await browser.close(); server.close(); }
