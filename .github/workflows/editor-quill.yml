@@ -1,0 +1,25 @@
+name: Editor quill mode
+on:
+  pull_request:
+    paths:
+      - 'applications/editor/pages/editor.html'
+      - 'applications/editor/page-ui/quill.js'
+      - 'applications/editor/editor-css/quill.css'
+      - 'applications/editor/assets/quill/**'
+      - 'applications/editor/tests/quill.mjs'
+      - '.github/workflows/editor-quill.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/quill-tests" --no-audit --no-fund playwright@1.61.1
+      - run: '"$RUNNER_TEMP/quill-tests/node_modules/.bin/playwright" install --with-deps chromium'
+      - run: node applications/editor/tests/quill.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/quill-tests/node_modules/playwright/index.mjs
