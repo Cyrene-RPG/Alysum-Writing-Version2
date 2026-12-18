@@ -6,7 +6,7 @@ const gate=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {prom
 function fixture(local=base(),remote=base()){
  const store=new Map([[key,JSON.stringify(local?[local]:[])]]);globalThis.localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size;}};globalThis.window={setTimeout:(fn,ms)=>{const t=setTimeout(fn,ms);t.unref();return t;}};
  let server=clone(remote),readGate=null,writeGate=null,failRead=false,failWrite=false,loseAck=false,loseRead=false,inserts=0,updates=0;const reading=gate(),writing=gate();
- const client={rpc:async()=>({data:server?[clone(server)]:[]}),from(){let patch,insert=false;const filters={};const q={then(resolve,reject){return q.single().then(result=>resolve(result.error?.code==='PGRST116'?{data:[],error:null}:result.error?result:{data:result.data?[result.data]:[],error:null}),reject);},select(){return q;},eq(k,v){filters[k]=v;return q;},update(p){patch=clone(p);updates++;return q;},insert(p){patch=clone(p);insert=true;inserts++;return q;},async maybeSingle(){reading.resolve();if(failRead||loseRead){loseRead=false;throw Error('Network read failed');}const snapshot=clone(server);if(readGate)await readGate;return{data:snapshot};},async single(){writing.resolve();if(writeGate)await writeGate;if(failWrite)throw Error('Network write failed');if(insert){if(server)return{error:{code:'23505'}};server=patch;}else{if(!server||String(server.updated)!==String(filters.updated))return{error:{code:'PGRST116'}};server={...server,...patch};}if(loseAck){loseAck=false;throw Error('Response lost after commit');}return{data:clone(server)};}};return q;}};
+ const client={rpc:async()=>({data:server?[clone(server)]:[]}),from(){let patch,insert=false;const filters={};const q={then(resolve,reject){return q.single().then(result=>resolve(result.error?.code==='PGRST116'?{data:[],error:null}:result.error?result:{data:result.data?[result.data]:[],error:null}),reject);},select(){return q;},eq(k,v){filters[k]=v;return q;},update(p){patch=clone(p);updates++;return q;},insert(p){patch=clone(p);insert=true;inserts++;return q;},async maybeSingle(){reading.resolve();if(failRead||loseRead){loseRead=false;throw Error('Network read failed');}const snapshot=clone(server);if(readGate)await readGate;return{data:snapshot};},async single(){writing.resolve();if(writeGate)await writeGate;if(failWrite&&typeof failWrite==='object')return{error:failWrite};if(failWrite)throw Error('Network write failed');if(insert){if(server)return{error:{code:'23505'}};server=patch;}else{if(!server||String(server.updated)!==String(filters.updated))return{error:{code:'PGRST116'}};server={...server,...patch};}if(loseAck){loseAck=false;throw Error('Response lost after commit');}return{data:clone(server)};}};return q;}};
  const api=(options)=>createBooksApi({mode:'cloud',user:{id:'writer'}},client,options);
  return{api:api(),another:api,store,loseAck(){loseAck=true;},failNextRead(){loseRead=true;},cache:()=>JSON.parse(store.get(key))[0],server:()=>server,readGate(p){readGate=p;},writeGate(p){writeGate=p;},reading:reading.promise,writing:writing.promise,failRead(v=true){failRead=v;},failWrite(v=true){failWrite=v;},counts:()=>({inserts,updates}),remote(row){server=clone(row);}};
 }
@@ -105,4 +105,18 @@ test('typing during a save, then reloading, still saves the latest writing',asyn
  f.api.stashBook('book',{title:'Second'},{expectedUpdated:opened._cloudUpdated});g.resolve();f.writeGate(null);assert.equal((await save)._synced,true);
  f.api.stashBook('book',{title:'Typed before closing'},{expectedUpdated:opened._cloudUpdated});
  const reopened=f.another();assert.deepEqual(await reopened.syncPending(),{synced:1,failed:0});assert.equal(f.server().title,'Typed before closing');
+});
+
+test('row-level security rejection keeps pending manuscript text and never reports an online save',async()=>{
+ const f=fixture();await f.api.getBook('book');
+ f.failWrite({code:'42501',message:'new row violates row-level security policy for table "books"'});
+ const sections=clone(base().sections);sections.body[0].content='<p>Writing retained after permission rejection.</p>';
+ const result=await f.api.updateBook('book',{sections});
+ assert.equal(result._synced,false);assert.equal(result._pending,true);assert.equal(result._syncCode,'42501');
+ assert.match(result._syncError,/row-level security/);
+ assert.equal(f.cache().sections.body[0].content,sections.body[0].content);
+ assert.equal(f.cache()._pending,true);
+ assert.equal(f.server().sections.body[0].content,'<p>Original one</p>');
+ const reopened=await f.api.getBook('book');
+ assert.equal(reopened.sections.body[0].content,sections.body[0].content);
 });
