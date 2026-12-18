@@ -22,6 +22,7 @@ pageEl.style.fontFamily = 'Georgia'; pageEl.style.fontSize = '19px';
 window.editor = mountDocument({pageEl, onInput: html => {window.savedHtml=html;}});
 editor.setHtml('<p>The letter lay beside the old machine.</p><p>Every word waited for its turn.</p><p><br></p>');
 window.savedHtml = editor.getHtml();
+window.originalToolbar = document.getElementById('writerToolbar');
 const ids=['treeToggle','settingsCollapse','railToggle','tabChapters','tabBook','chaptersPane','bookPane','bookTree','settingsPane','settingsTopbar','writerTabs','bookFootSettings','tabSettings','settingsBackTop','mobileTreeOpen','mobileRailOpen'];
 const args=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 window.chrome=mountWriterChrome({...args,shell:document.getElementById('writerShell'),tree:document.getElementById('chapterTree'),backdrop:document.getElementById('writerShellBackdrop')});
@@ -90,7 +91,12 @@ try {
         const dock = await page.locator('.writer-carriage').boundingBox();
         const pane = await page.locator('.writer-main').boundingBox();
         const paper = await page.locator('.writer-main-scroll').boundingBox();
-        assert.ok(Math.abs(dock.y + dock.height - pane.y - pane.height) < 2, 'Carriage sits at the bottom of the writing pane');
+        if (width === 390) {
+            const toolbar = await page.locator('#writerToolbar').boundingBox();
+            assert.ok(dock.y + dock.height <= toolbar.y + 1, 'Mobile formatting bar is beneath the carriage');
+            assert.ok(Math.abs(toolbar.y + toolbar.height - pane.y - pane.height) < 2, 'Formatting stays at the bottom of the mobile pane');
+            assert.equal(await page.evaluate(() => document.getElementById('writerToolbar') === window.originalToolbar), true, 'The live toolbar is moved rather than recreated');
+        } else assert.ok(Math.abs(dock.y + dock.height - pane.y - pane.height) < 2, 'Carriage sits at the bottom of the writing pane');
         assert.ok(paper.y + paper.height <= dock.y + 1, 'Carriage reserves space instead of obscuring the page');
         assert.equal(await page.locator('#pageEditor').innerHTML(), original);
         assert.equal(await page.evaluate(() => window.savedHtml), originalSaved);
@@ -111,7 +117,9 @@ try {
         await page.locator('#pageEditor').dispatchEvent('compositionend');
         if (width === 390) {
             const dock = await page.locator('.writer-carriage').boundingBox();
-            assert.ok(dock.y + dock.height <= 421, 'Carriage stays above the phone keyboard');
+            const toolbar = await page.locator('#writerToolbar').boundingBox();
+            assert.ok(dock.y + dock.height <= toolbar.y + 1, 'Carriage precedes formatting while typing');
+            assert.ok(toolbar.y + toolbar.height <= 421, 'Formatting stays above the phone keyboard');
         }
         await page.emulateMedia({reducedMotion:'reduce'});
         await page.keyboard.type(' Ink');
@@ -126,6 +134,7 @@ try {
         await choose(quill);
         assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
         assert.equal(await page.locator('.writer-carriage').isVisible(), false, 'Switching to Quill hides the carriage');
+        assert.equal(await page.locator('#writerToolbar').evaluate(el => el.parentElement.classList.contains('writer-main-scroll')), true, 'Other modes restore the toolbar position');
         assert.equal(await page.locator('#pageEditor').evaluate(el => el.classList.contains('is-typewriter-paper')), false);
         assert.equal(await page.locator('.quill-color-trigger').evaluate(el => !el.hidden), true);
         assert.equal(await page.locator('.writer-mode-panel .quill-color-trigger').count(), 1, 'Feather settings share the same mode card');
@@ -142,6 +151,12 @@ try {
         await page.evaluate(() => window.focusMode.setTypewriter(true));
         assert.equal(await page.locator('.writer-main-scroll').evaluate(el => getComputedStyle(el).maskImage), 'none', 'Focus mode keeps the paper readable');
         await page.locator('#typewriterExit').click();
+        if (width === 390) {
+            await page.setViewportSize({width:1000,height:900});
+            assert.equal(await page.locator('#writerToolbar').evaluate(el => el.parentElement.classList.contains('writer-main-scroll')), true, 'Desktop restores toolbar placement');
+            await page.setViewportSize({width:390,height:900});
+            await page.waitForFunction(() => document.querySelector('#writerToolbar').parentElement.classList.contains('writer-main'));
+        }
         if (process.env.TYPEWRITER_SCREENSHOT) {
             await page.locator('#pageEditor p').first().click();
             await page.keyboard.press('End');
