@@ -14,7 +14,7 @@ test('normal tabs keep the existing shared login key and storage', () => {
         const context = createTabSessionContext(b);
         assert.equal(context.isSeparateTab, false);
         assert.deepEqual(authStorageOptions('project', context), { storage: shared, storageKey: 'sb-project-auth-token' });
-        assert.equal(tabSignOutOptions(context), undefined);
+        assert.deepEqual(tabSignOutOptions(context), { scope: 'local' });
     }
 });
 test('separate tabs have independent auth channels, tokens and logout scopes', () => {

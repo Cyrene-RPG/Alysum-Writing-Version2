@@ -42,6 +42,8 @@ export function authStorageOptions(projectRef, context = getTabSessionContext())
     };
 }
 
-export function tabSignOutOptions(context = getTabSessionContext()) {
-    return context.isSeparateTab ? { scope: 'local' } : undefined;
+// Ordinary logout ends this session, not every device owned by the account.
+// Shared normal tabs still receive the SDK's local SIGNED_OUT event.
+export function tabSignOutOptions(_context = getTabSessionContext()) {
+    return { scope: 'local' };
 }
