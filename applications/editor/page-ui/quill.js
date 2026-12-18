@@ -5,6 +5,10 @@ import { mountQuillColors } from "./quill-colors.js";
 // The feather lives outside the editable document, so it never enters a save/export.
 export function mountQuill({ pageEl, button, userId = 'device' }) {
     if (!pageEl || !button) return;
+    // Keep both quill controls alongside Typewriter sounds in the tools area,
+    // including when this module loads before the sound button is mounted.
+    const toolAnchor = document.querySelector('[aria-label="Typewriter sounds"]') || document.getElementById('writing-companion');
+    if (toolAnchor) toolAnchor.after(button);
     const root = document.documentElement;
     const storageKey = `alysum:editor:quill:${userId}`;
     const feather = document.createElement('div');
