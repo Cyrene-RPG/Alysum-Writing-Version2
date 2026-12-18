@@ -1,4 +1,3 @@
-import { saveWithSession } from './save-session.js';
 import { prepareDraftPromotion } from "../writing-engine/promote-draft.js";
 /**
  * Cloud manuscript drafts on public.books. Owner-only via RLS.
@@ -157,7 +156,7 @@ export function matchesBookPatch(book, patch) {
 
 export async function insertBook(supabase, userId, payload, { writeTimeoutMs } = {}) {
     const row = toCloudInsert(payload, userId);
-    const { data, error } = await saveWithSession(supabase, userId, () => writeWithDeadline(supabase.from("books").insert(row).select("*").single(), writeTimeoutMs));
+    const { data, error } = await writeWithDeadline(supabase.from("books").insert(row).select("*").single(), writeTimeoutMs);
     if (error) throw error;
     return fromCloudRow(data);
 }
@@ -168,8 +167,8 @@ export async function updateBook(supabase, userId, id, patch, { expectedUpdated,
     }
     const changes = toCloudPatch(patch);
     changes.updated = Math.max(Date.now(), Number(expectedUpdated) + 1);
-    const { data, error } = await saveWithSession(supabase, userId, () => writeWithDeadline(supabase.from("books").update(changes)
-        .eq("id", id).eq("updated", expectedUpdated).select("*"), writeTimeoutMs));
+    const { data, error } = await writeWithDeadline(supabase.from("books").update(changes)
+        .eq("id", id).eq("updated", expectedUpdated).select("*"), writeTimeoutMs);
     // A version mismatch is an ordinary empty result, not a singular HTTP 406.
     if (error?.code === "PGRST116" || (!error && Array.isArray(data) && data.length === 0)) {
         throw Object.assign(new Error("The online copy is different from this screen, possibly from another tab or device. To keep what you see here, click Review versions, then Save this tab to original. Both copies are backed up first."), { code: "BOOK_CONFLICT" });
