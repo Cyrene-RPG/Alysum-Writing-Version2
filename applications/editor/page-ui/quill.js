@@ -10,7 +10,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     // Keep both quill controls alongside Typewriter sounds in the tools area,
     // including when this module loads before the sound button is mounted.
     const toolAnchor = document.querySelector('[aria-label="Typewriter sounds"]') || document.getElementById('writing-companion');
-    if (toolAnchor) toolAnchor.after(button);
+    if (toolAnchor && !button.closest('.writer-mode-panel')) toolAnchor.after(button);
     const root = document.documentElement;
     const mode = writingModeFor(pageEl, userId);
     const storageKey = `alysum:editor:quill:${userId}`;

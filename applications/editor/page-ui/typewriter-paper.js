@@ -1,3 +1,4 @@
+import { mountTypewriterCarriage } from './typewriter-carriage.js';
 import { writingCaretRect } from './writing-caret.js';
 import { editorScroller } from './page/typing-position.js';
 
@@ -8,6 +9,7 @@ function isReturnInput(event) {
 
 export function mountTypewriterPaper({ pageEl, mode }) {
     const root = document.documentElement;
+    const carriage = mountTypewriterCarriage({ pageEl });
     const caret = document.createElement('div');
     caret.className = 'writer-carriage-caret';
     caret.hidden = true;
@@ -27,6 +29,7 @@ export function mountTypewriterPaper({ pageEl, mode }) {
     }
     function updateCaret() {
         frame = 0;
+        carriage.sync();
         const selection = document.getSelection();
         if (!enabled || !pageEl.contains(document.activeElement) || !pageEl.getClientRects().length ||
             !selection?.rangeCount || (!selection.isCollapsed && !isComposing)) { hideCaret(); return; }
@@ -36,6 +39,7 @@ export function mountTypewriterPaper({ pageEl, mode }) {
         const top = Math.max(box?.top || 0, viewport?.offsetTop || 0);
         const bottom = Math.min(box?.bottom || innerHeight, (viewport?.offsetTop || 0) + (viewport?.height || innerHeight));
         if (!rect || !Number.isFinite(rect.left + rect.bottom) || rect.bottom < top || rect.top > bottom) { hideCaret(); return; }
+        carriage.sync(rect);
         caret.style.left = `${rect.left}px`;
         caret.style.top = `${rect.bottom - 3}px`;
         caret.style.width = `${parseFloat(getComputedStyle(pageEl).fontSize) * 0.6}px`;
@@ -62,6 +66,7 @@ export function mountTypewriterPaper({ pageEl, mode }) {
         inkTimer = setTimeout(clearInk, 170);
     }
     function advance(isReturn) {
+        carriage.advance(isReturn);
         if (reducedMotion.matches) return;
         motion?.cancel();
         motion = pageEl.animate([
@@ -110,6 +115,7 @@ export function mountTypewriterPaper({ pageEl, mode }) {
         enabled = value === 'typewriter';
         pageEl.classList.toggle('is-typewriter-paper', enabled);
         root.classList.toggle('has-typewriter-paper', enabled);
+        carriage.setEnabled(enabled);
         if (enabled) schedule();
         else {
             cancelAnimationFrame(frame);

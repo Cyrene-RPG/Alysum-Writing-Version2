@@ -1,0 +1,54 @@
+.writer-carriage {
+    position: relative;
+    flex: 0 0 auto;
+    height: clamp(48px, 9vw, 96px);
+    width: 100%;
+    isolation: isolate;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+    background: linear-gradient(#201d1800, #242321 65%);
+    overflow: hidden;
+}
+.writer-carriage[hidden] { display: none !important; }
+.writer-carriage svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0 auto;
+    width: min(100%, 900px);
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 3px 2px #0008);
+}
+.writer-carriage-paper {
+    position: absolute;
+    top: 0;
+    bottom: 40%;
+    width: min(82%, 46rem);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #f4eedf url('/applications/editor/assets/quill/paper.svg');
+    box-shadow: inset 0 -14px 12px -10px #55402166;
+}
+.writer-carriage-track {
+    transform: translateX(var(--carriage-shift, 0px));
+    transition: transform 55ms linear;
+}
+.writer-carriage.is-returning .writer-carriage-track { transition-duration: 220ms; transition-timing-function: cubic-bezier(.16, .7, .2, 1); }
+.writer-carriage.is-returning .writer-carriage-paper { animation: carriage-feed 220ms ease-out; }
+@keyframes carriage-feed {
+    from { background-position-y: 5px; }
+    to { background-position-y: 0; }
+}
+@media (max-width: 720px) {
+    .writer-carriage { height: 52px; }
+}
+@media (max-height: 500px) {
+    .writer-carriage { height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .writer-carriage-track { transform: none; transition: none !important; }
+    .writer-carriage-paper { animation: none !important; }
+}
+@media print { .writer-carriage { display: none !important; } }

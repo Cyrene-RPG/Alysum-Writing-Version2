@@ -11,7 +11,9 @@ export function mountQuillColors({ button, storageKey, onColor }) {
     trigger.textContent = 'Feather color';
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
-    button.after(trigger);
+    const modePanel = button.closest('.writer-mode-panel');
+    if (modePanel) modePanel.append(trigger);
+    else button.after(trigger);
     const panel = document.createElement('div');
     panel.className = 'quill-color-panel';
     panel.id = 'quillColorPanel';
