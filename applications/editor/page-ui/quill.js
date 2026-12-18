@@ -1,3 +1,7 @@
+import { editorScroller } from "./page/typing-position.js";
+import { createQuillFeather } from "./quill-feather.js";
+import { mountQuillColors } from "./quill-colors.js";
+
 // The feather lives outside the editable document, so it never enters a save/export.
 export function mountQuill({ pageEl, button, userId = 'device' }) {
     if (!pageEl || !button) return;
@@ -7,11 +11,9 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     feather.className = 'writer-quill';
     feather.hidden = true;
     feather.setAttribute('aria-hidden', 'true');
-    const image = document.createElement('img');
-    image.src = '/applications/editor/assets/quill/feather.svg';
-    image.alt = '';
-    image.draggable = false;
-    feather.append(image);
+    const artwork = createQuillFeather();
+    feather.append(artwork.element);
+    const colors = mountQuillColors({ button, storageKey: `${storageKey}:color`, onColor: artwork.setColor });
     document.body.append(feather);
     let isEnabled = false;
     let frame = 0;
@@ -20,6 +22,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     let lastX = null;
     let lastY = null;
     let settleTimer;
+    let retries = 0;
     let inkTimer;
     function clearInk() {
         clearTimeout(inkTimer);
@@ -65,23 +68,36 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
         const style = getComputedStyle(block);
         const inset = block === pageEl ? parseFloat(style.paddingLeft) : parseFloat(style.textIndent) || 0;
         const top = rect.top + (block === pageEl ? parseFloat(style.paddingTop) : 0);
-        return { left: rect.left + inset, top, bottom: top + parseFloat(style.lineHeight), height: parseFloat(style.lineHeight) };
+        const height = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.65 || 32;
+        return { left: rect.left + inset, top, bottom: top + height, height };
     }
 
     function update() {
         frame = 0;
         const selection = document.getSelection();
-        if (!isEnabled || isComposing || document.activeElement !== pageEl ||
-            !selection?.rangeCount || !selection.isCollapsed || !pageEl.contains(selection.focusNode) ||
-            !pageEl.getClientRects().length) { hide(); return; }
+        if (!isEnabled || !pageEl.contains(document.activeElement) || !pageEl.getClientRects().length) { hide(); return; }
+        // IME keyboards can select the composing word, or briefly clear the
+        // selection between updates. Keep the nib visible through those phases.
+        if (!selection?.rangeCount || !pageEl.contains(selection.focusNode)) {
+            if (retries++ < 6) schedule();
+            return;
+        }
+        if (!selection.isCollapsed && !isComposing) { hide(); return; }
         const rect = caretRect(selection);
         const viewport = window.visualViewport;
-        const pane = pageEl.closest('.writer-main-scroll')?.getBoundingClientRect() || pageEl.getBoundingClientRect();
+        const pane = editorScroller(pageEl)?.getBoundingClientRect() || pageEl.getBoundingClientRect();
         const x = rect.left;
         const y = rect.bottom - rect.height * 0.22;
         const top = Math.max(pane.top, viewport?.offsetTop || 0);
         const bottom = Math.min(pane.bottom, (viewport?.offsetTop || 0) + (viewport?.height || innerHeight));
-        if (!Number.isFinite(x + y) || y < top || y > bottom || x < pane.left || x > pane.right) { hide(); return; }
+        if (!Number.isFinite(x + y)) { if (retries++ < 6) schedule(); return; }
+        // A font/layout/keyboard change may precede the browser's caret scroll.
+        // Retry after layout rather than making the feather blink on each input.
+        if (y < top - rect.height || y > bottom + rect.height || x < pane.left - 2 || x > pane.right + 2) {
+            if (performance.now() - lastInput < 220) { schedule(); return; }
+            hide(); return;
+        }
+        retries = 0;
         const isWriting = performance.now() - lastInput < 160;
         const isLineReturn = lastY !== null && Math.abs(y - lastY) > rect.height * 0.7;
         feather.classList.toggle('is-writing', isWriting && !reducedMotion.matches);
@@ -107,6 +123,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
         pageEl.classList.toggle('is-quill-page', on);
         root.classList.toggle('is-quill-mode', on);
         button.setAttribute('aria-pressed', String(on));
+        colors.setEnabled(on);
         button.textContent = on ? 'Quill mode: On' : 'Quill mode';
         try { localStorage.setItem(storageKey, on ? '1' : '0'); } catch { /* Private storage may be unavailable. */ }
         if (on) {
@@ -123,16 +140,17 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     button.addEventListener('mousedown', event => event.preventDefault());
     button.addEventListener('click', () => setEnabled(!isEnabled, true));
     pageEl.addEventListener('input', event => {
-        if (event.isComposing) return;
         lastInput = performance.now();
-        showFreshInk(event);
+        if (!event.isComposing) showFreshInk(event);
         clearTimeout(settleTimer);
         schedule();
         settleTimer = setTimeout(schedule, 180);
     });
-    pageEl.addEventListener('compositionstart', () => { isComposing = true; hide(); });
+    pageEl.addEventListener('compositionstart', () => { isComposing = true; schedule(); });
+    pageEl.addEventListener('compositionupdate', schedule);
     pageEl.addEventListener('compositionend', () => { isComposing = false; schedule(); });
     pageEl.addEventListener('focus', schedule);
+    pageEl.addEventListener('keyup', schedule);
     pageEl.addEventListener('blur', hide);
     document.addEventListener('selectionchange', schedule);
     document.addEventListener('scroll', schedule, true);
