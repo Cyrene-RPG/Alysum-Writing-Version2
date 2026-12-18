@@ -10,6 +10,7 @@ const fixture = source.replace(/<script[\s\S]*?<\/script>/g, '')
     .replace('</head>', importMap + '</head>')
     .replace('</body>', `<script type="module">
 import {mountDocument} from '/applications/editor/page-ui/document.js';
+import {mountToolbar} from '/applications/editor/page-ui/toolbar.js';
 import {mountWriterChrome} from '/applications/editor/page-ui/page/chrome.js';
 import {mountTypewriter} from '/applications/editor/page-ui/page/typewriter.js';
 import {mountTypewriterSound} from '/applications/editor/page-ui/typewriter-sound.js';
@@ -29,6 +30,7 @@ window.chrome=mountWriterChrome({...args,shell:document.getElementById('writerSh
 window.keyboard={sync:window.chrome.syncKeyboardViewport};
 window.focusMode = mountTypewriter({pageEl,editor,typewriterExit:document.querySelector('#typewriterExit')});
 mountTypewriterSound(pageEl);
+window.toolbar = mountToolbar({mount:window.originalToolbar, editor, pageEl});
 window.ready = true;
 </script></body>`);
 const server = createServer(async (req, res) => {
