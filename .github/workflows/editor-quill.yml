@@ -3,8 +3,11 @@ on:
   pull_request:
     paths:
       - 'applications/editor/pages/editor.html'
-      - 'applications/editor/page-ui/quill.js'
+      - 'applications/editor/page-ui/quill*.js'
       - 'applications/editor/editor-css/quill.css'
+      - 'applications/editor/page-ui/page/typing-position.js'
+      - 'applications/editor/page-ui/page/keyboard-viewport.js'
+      - 'applications/editor/page-ui/document.js'
       - 'applications/editor/assets/quill/**'
       - 'applications/editor/tests/quill.mjs'
       - '.github/workflows/editor-quill.yml'
