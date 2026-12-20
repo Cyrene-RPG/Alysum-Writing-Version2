@@ -1,3 +1,4 @@
+import { writingModeFor } from './writing-mode-state.js';
 const preferenceKey = 'alysum-typewriter-sounds';
 
 // A short hammer strike followed by the softer rebound of the key.
@@ -50,8 +51,12 @@ export function mountTypewriterSound(editor) {
         context?.close().catch(() => {});
         context = strike = bell = null;
     }
+    writingModeFor(editor).subscribe(value => {
+        toggle.hidden = value === 'quill';
+        if (value === 'quill') stop();
+    });
     function prepareAudio() {
-        if (!enabled) return;
+        if (!enabled || root.documentElement.classList.contains('is-quill-mode')) return;
         try {
             if (!context || context.state === 'closed') {
                 context = new Audio({ latencyHint: 'interactive' });
@@ -66,6 +71,7 @@ export function mountTypewriterSound(editor) {
     // A restored preference may need a fresh tap before mobile browsers allow audio.
     editor.addEventListener('click', prepareAudio);
     function play(carriage, speed) {
+        if (root.documentElement.classList.contains('is-quill-mode')) return;
         prepareAudio();
         if (!context) return;
         try {
