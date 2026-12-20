@@ -1,3 +1,5 @@
+import { isQuillDeletion } from './quill-actions.js';
+
 const PREFERENCE = 'alysum:editor:quill-sound';
 
 const RECORDING = new URL('../assets/quill/ink-pen.mp3', import.meta.url);
@@ -58,7 +60,8 @@ export function mountQuillSound({ pageEl, mode, host }) {
     }
     function stroke(event) {
         if (isPasting) return;
-        if (!['insertText', 'insertCompositionText', 'insertReplacementText'].includes(event.inputType) || !event.data?.trim()) return;
+        const erasing = isQuillDeletion(event.inputType);
+        if (!erasing && (!['insertText', 'insertCompositionText', 'insertReplacementText'].includes(event.inputType) || !event.data?.trim())) return;
         if (!pageEl.isContentEditable || !prepare()) return;
         const now = context.currentTime;
         if (now - lastStroke < 0.035 || voices.size >= 3) return;
@@ -66,17 +69,25 @@ export function mountQuillSound({ pageEl, mode, host }) {
         try {
             const source = context.createBufferSource();
             const gain = context.createGain();
-            const duration = 0.13 + Math.random() * 0.08;
+            const duration = (erasing ? 0.17 : 0.13) + Math.random() * 0.08;
+            const level = erasing ? 0.4 : 0.7;
             source.buffer = buffer;
-            source.playbackRate.value = 0.97 + Math.random() * 0.06;
+            // Slower, muffled paper friction accompanies the eraser.
+            source.playbackRate.value = (erasing ? 0.68 : 0.97) + Math.random() * 0.06;
             gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.7, now + 0.012);
-            gain.gain.setValueAtTime(0.7, now + duration - 0.045);
+            gain.gain.linearRampToValueAtTime(level, now + 0.012);
+            gain.gain.setValueAtTime(level, now + duration - 0.045);
             gain.gain.linearRampToValueAtTime(0, now + duration);
             source.connect(gain);
-            gain.connect(master);
+            const filter = erasing ? context.createBiquadFilter() : null;
+            if (filter) {
+                filter.type = 'lowpass';
+                filter.frequency.value = 1400;
+                gain.connect(filter);
+                filter.connect(master);
+            } else gain.connect(master);
             voices.add(source);
-            source.onended = () => { voices.delete(source); source.disconnect(); gain.disconnect(); };
+            source.onended = () => { voices.delete(source); source.disconnect(); gain.disconnect(); filter?.disconnect(); };
             source.start(now, Math.random() * Math.max(0, buffer.duration - duration * 1.04));
             source.stop(now + duration);
         } catch { stop(); }
