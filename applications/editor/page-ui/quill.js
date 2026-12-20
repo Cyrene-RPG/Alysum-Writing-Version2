@@ -2,6 +2,7 @@ import { writingModeFor } from "./writing-mode-state.js";
 import { writingCaretRect } from "./writing-caret.js";
 import { editorScroller } from "./page/typing-position.js";
 import { createQuillFeather } from "./quill-feather.js";
+import { isQuillDeletion } from "./quill-actions.js";
 import { mountQuillColors } from "./quill-colors.js";
 
 // The feather lives outside the editable document, so it never enters a save/export.
@@ -19,7 +20,9 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     feather.hidden = true;
     feather.setAttribute('aria-hidden', 'true');
     const artwork = createQuillFeather();
-    feather.append(artwork.element);
+    const eraser = document.createElement('span');
+    eraser.className = 'writer-quill-eraser';
+    feather.append(artwork.element, eraser);
     const colors = mountQuillColors({ button, storageKey: `${storageKey}:color`, onColor: artwork.setColor });
     document.body.append(feather);
     let isEnabled = false;
@@ -31,6 +34,11 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     let settleTimer;
     let retries = 0;
     let inkTimer;
+    let eraserTimer;
+    function resetEraser() {
+        clearTimeout(eraserTimer);
+        feather.classList.remove('is-erasing');
+    }
     function clearInk() {
         clearTimeout(inkTimer);
         CSS.highlights?.delete("alysum-quill-ink");
@@ -50,6 +58,7 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     function hide() {
+        resetEraser();
         feather.hidden = true;
         lastX = lastY = null;
     }
@@ -127,7 +136,12 @@ export function mountQuill({ pageEl, button, userId = 'device' }) {
     button.addEventListener('click', () => setEnabled(!isEnabled, true));
     pageEl.addEventListener('input', event => {
         lastInput = performance.now();
-        if (!event.isComposing) showFreshInk(event);
+        resetEraser();
+        if (isEnabled && isQuillDeletion(event.inputType)) {
+            clearInk();
+            feather.classList.add('is-erasing');
+            eraserTimer = setTimeout(() => { resetEraser(); schedule(); }, 550);
+        } else if (!event.isComposing) showFreshInk(event);
         clearTimeout(settleTimer);
         schedule();
         settleTimer = setTimeout(schedule, 180);

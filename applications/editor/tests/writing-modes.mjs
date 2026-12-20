@@ -167,6 +167,12 @@ try {
         const beforeScratch = await page.evaluate(() => window.soundStarts);
         await page.keyboard.type(' Pen', {delay:60});
         assert.ok(await page.evaluate(() => window.soundStarts) > beforeScratch, 'Native typing plays scratching strokes');
+        await page.waitForTimeout(250);
+        const beforeRub = await page.evaluate(() => window.soundStarts);
+        await page.keyboard.press('Backspace');
+        assert.ok(await page.evaluate(() => window.soundStarts) > beforeRub, 'Native deletion plays paper rubbing with Quill sound enabled');
+        await page.keyboard.press('Control+z');
+        assert.equal(await page.evaluate(() => window.soundStarts), beforeRub + 1, 'Undo is silent');
         await page.keyboard.press('Control+z');
         const beforePaste = await page.evaluate(() => window.soundStarts);
         await page.locator('#pageEditor').dispatchEvent('input', {inputType:'insertFromPaste',data:'Pasted paragraph'});
@@ -181,6 +187,9 @@ try {
         const beforeOff = await page.evaluate(() => window.soundStarts);
         await page.keyboard.type(' Quiet');
         assert.equal(await page.evaluate(() => window.soundStarts), beforeOff, 'The off switch mutes quill strokes');
+        await page.keyboard.press('Backspace');
+        assert.equal(await page.evaluate(() => window.soundStarts), beforeOff, 'The same off switch mutes erasing');
+        await page.keyboard.press('Control+z');
         await page.keyboard.press('Control+z');
         await choose(regular);
         assert.match(await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
