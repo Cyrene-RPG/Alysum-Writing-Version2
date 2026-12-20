@@ -67,10 +67,10 @@ body {
     height: 100%;
     justify-self: center;
     width: 100%;
-    max-width: 68rem;
+    max-width: none;
 }
 .writer-shell:not(.is-tree-collapsed):not(.is-rail-collapsed) .writer-main {
-    max-width: 56rem;
+    max-width: none;
 }
 .writer-shell.is-preview .writer-main {
     max-width: none;
