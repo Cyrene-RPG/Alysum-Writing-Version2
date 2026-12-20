@@ -17,6 +17,14 @@ import {mountTypewriterSound} from '/applications/editor/page-ui/typewriter-soun
 import '/applications/editor/page-ui/quill.js';
 import '/applications/editor/page-ui/writing-modes.js';
 window.soundStarts = 0;
+window.penDecoded = false;
+const decode = AudioContext.prototype.decodeAudioData;
+AudioContext.prototype.decodeAudioData = function(...args) {
+ return decode.apply(this,args).then(buffer => {
+  if (buffer.duration > 10) window.penDecoded = true;
+  return buffer;
+ });
+};
 const originalSource = AudioContext.prototype.createBufferSource;
 AudioContext.prototype.createBufferSource = function() {
  const source = originalSource.call(this), start=source.start.bind(source);
@@ -48,7 +56,7 @@ const server = createServer(async (req, res) => {
             .replace(/^\/css\/library\//, '/applications/library/library-css/').replace(/^\/css\//, '/applications/main-site/pages-css/');
         const path = resolve(root, '.' + publicPath);
         if (!path.startsWith(root + '/')) throw Error('Outside root');
-        res.setHeader('Content-Type', {'.css':'text/css','.svg':'image/svg+xml','.ttf':'font/ttf','.png':'image/png','.woff2':'font/woff2'}[extname(path)] || 'text/javascript');
+        res.setHeader('Content-Type', {'.mp3':'audio/mpeg','.css':'text/css','.svg':'image/svg+xml','.ttf':'font/ttf','.png':'image/png','.woff2':'font/woff2'}[extname(path)] || 'text/javascript');
         res.end(await readFile(path));
     } catch { res.statusCode=404; res.end(); }
 });
@@ -155,6 +163,7 @@ try {
         await openTools(); await scratch.click(); await closeTools();
         assert.equal(await scratch.getAttribute('aria-pressed'), 'true');
         assert.equal(await page.evaluate(() => localStorage.getItem('alysum:editor:quill-sound')), 'on');
+        await page.waitForFunction(() => window.penDecoded);
         const beforeScratch = await page.evaluate(() => window.soundStarts);
         await page.keyboard.type(' Pen', {delay:60});
         assert.ok(await page.evaluate(() => window.soundStarts) > beforeScratch, 'Native typing plays scratching strokes');

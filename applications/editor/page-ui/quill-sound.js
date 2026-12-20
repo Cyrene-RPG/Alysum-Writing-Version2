@@ -1,19 +1,6 @@
 const PREFERENCE = 'alysum:editor:quill-sound';
 
-// Short filtered-noise strokes: the dry rasp of a nib moving across paper.
-function makeScratch(context) {
-    const length = Math.ceil(context.sampleRate * 0.18);
-    const buffer = context.createBuffer(1, length, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    let previous = 0;
-    for (let i = 0; i < length; i++) {
-        const noise = Math.random() * 2 - 1;
-        previous = previous * 0.32 + noise * 0.68;
-        const grain = 0.55 + 0.45 * Math.sin(i / context.sampleRate * 2 * Math.PI * 83);
-        samples[i] = previous * grain;
-    }
-    return buffer;
-}
+const RECORDING = new URL('../assets/quill/ink-pen.mp3', import.meta.url);
 
 export function mountQuillSound({ pageEl, mode, host }) {
     const doc = pageEl.ownerDocument;
@@ -28,7 +15,7 @@ export function mountQuillSound({ pageEl, mode, host }) {
     let active = false;
     let context;
     let buffer;
-    let filter;
+    let loading;
     let master;
     let lastStroke = -Infinity;
     let isPasting = false;
@@ -43,7 +30,7 @@ export function mountQuillSound({ pageEl, mode, host }) {
         for (const source of voices) { try { source.stop(); } catch { /* Already ended. */ } }
         voices.clear();
         context?.close().catch(() => {});
-        context = buffer = filter = master = null;
+        context = master = null;
         lastStroke = -Infinity;
     }
     function prepare() {
@@ -51,18 +38,22 @@ export function mountQuillSound({ pageEl, mode, host }) {
         try {
             if (!context || context.state === 'closed') {
                 context = new Audio({ latencyHint: 'interactive' });
-                buffer = makeScratch(context);
-                filter = context.createBiquadFilter();
-                filter.type = 'bandpass';
-                filter.frequency.value = 2300;
-                filter.Q.value = 0.65;
                 master = context.createGain();
-                master.gain.value = 0.22;
-                filter.connect(master);
+                master.gain.value = 0.65;
                 master.connect(context.destination);
             }
             if (context.state !== 'running') context.resume().catch(() => {});
-            return true;
+            if (!buffer && !loading) {
+                const decoder = context;
+                loading = fetch(RECORDING).then(response => {
+                    if (!response.ok) throw new Error('Pen recording unavailable');
+                    return response.arrayBuffer();
+                }).then(bytes => decoder.decodeAudioData(bytes)).then(decoded => {
+                    buffer = decoded;
+                }).catch(() => { /* A later gesture retries; writing stays available. */ })
+                    .finally(() => { loading = null; });
+            }
+            return Boolean(buffer);
         } catch { stop(); return false; }
     }
     function stroke(event) {
@@ -75,17 +66,18 @@ export function mountQuillSound({ pageEl, mode, host }) {
         try {
             const source = context.createBufferSource();
             const gain = context.createGain();
-            const duration = 0.065 + Math.random() * 0.055;
+            const duration = 0.13 + Math.random() * 0.08;
             source.buffer = buffer;
-            source.playbackRate.value = 0.85 + Math.random() * 0.35;
+            source.playbackRate.value = 0.97 + Math.random() * 0.06;
             gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.7, now + 0.008);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            gain.gain.linearRampToValueAtTime(0.7, now + 0.012);
+            gain.gain.setValueAtTime(0.7, now + duration - 0.045);
+            gain.gain.linearRampToValueAtTime(0, now + duration);
             source.connect(gain);
-            gain.connect(filter);
+            gain.connect(master);
             voices.add(source);
             source.onended = () => { voices.delete(source); source.disconnect(); gain.disconnect(); };
-            source.start(now, Math.random() * 0.02);
+            source.start(now, Math.random() * Math.max(0, buffer.duration - duration * 1.04));
             source.stop(now + duration);
         } catch { stop(); }
     }

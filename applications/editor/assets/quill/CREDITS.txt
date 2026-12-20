@@ -1,0 +1,7 @@
+ink-pen.mp3
+Source: Writing with inkpen.ogg, by stephan (2007-04-22).
+https://commons.wikimedia.org/wiki/File:Writing_with_inkpen.ogg
+Original: http://www.pdsounds.org/audio/download/179/pen01.mp3
+Released into the public domain worldwide by its author.
+Adaptation: trimmed to seconds 2-18, filtered below 180 Hz and above 10 kHz,
+normalized, and encoded as mono 80 kbps MP3.
