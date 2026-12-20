@@ -86,3 +86,5 @@
 .writer-mobile-actions .writer-mode-panel .writer-mode-sound .quote-button,
 .writer-mobile-actions .writer-mode-panel > .quill-color-trigger { min-height: 44px; }
 @media print { .writer-mode-panel { display: none !important; } }
+
+.writer-mode-sound .quote-button[hidden] { display: none !important; }

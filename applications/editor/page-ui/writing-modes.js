@@ -1,3 +1,4 @@
+import { mountQuillSound } from './quill-sound.js';
 import { writingModeFor } from './writing-mode-state.js';
 import { mountTypewriterPaper } from './typewriter-paper.js';
 
@@ -47,6 +48,7 @@ export function mountWritingModes({ pageEl, quillButton, userId = 'device' }) {
         typewriter.textContent = 'Typewriter';
     });
     mountTypewriterPaper({ pageEl, mode });
+    mountQuillSound({ pageEl, mode, host: soundSlot });
     return mode;
 }
 
