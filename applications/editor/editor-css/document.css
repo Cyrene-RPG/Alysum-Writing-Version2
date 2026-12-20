@@ -67,3 +67,8 @@
 /* XP "already scored" is tracked in localStorage now, not in the document.
    Any legacy [data-xp-reviewed] span left in an old book renders as a plain,
    style-free inline span and is stripped on the next load / save. */
+
+/* Desktop drafting uses the available pane; paper modes retain their own sizing. */
+@media (min-width: 721px) {
+    .writer-page { max-width: none; }
+}
