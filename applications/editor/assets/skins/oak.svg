@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+  <filter id="g" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".015 .7" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer>
+  </filter>
+  <rect width="120" height="120" fill="#6b4a2a"/>
+  <rect width="120" height="120" fill="#2a160c" opacity=".55" filter="url(#g)"/>
+</svg>

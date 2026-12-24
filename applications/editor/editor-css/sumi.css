@@ -1,19 +1,20 @@
 @media screen {
 html .writer-main .writer-page.is-sumi-page {
-    background-color: #f4eee0;
+    background-color: #f3ece0;
     background-image:
-        repeating-linear-gradient(87deg, #d8d0bc55 0 1px, transparent 1px 9px),
-        repeating-linear-gradient(3deg, #ece4d255 0 1px, transparent 1px 13px),
-        radial-gradient(ellipse at 70% 20%, #fff8 0, transparent 45%);
-    color: #16110c;
+        url('/applications/editor/assets/skins/kozo.svg'),
+        radial-gradient(ellipse at 68% 14%, #fffaf0aa, transparent 46%),
+        radial-gradient(ellipse at 12% 88%, #d4c8b022, transparent 50%);
+    background-size: 220px 220px, 100% 100%, 100% 100%;
+    color: #14100c;
     caret-color: #2a2118;
     font-family: 'Cormorant Garamond', Palatino, Georgia, serif !important;
     font-size: 26px !important;
     font-style: italic;
     line-height: 1.72;
-    text-shadow: 0 0 0.6px #1a120c55;
+    text-shadow: 0.2px 0.4px 0.8px #1a120c3a;
     border: 1px solid #b9ad9340;
-    box-shadow: 0 8px 28px #2a21181a, inset 0 0 40px #cbbfa814;
+    box-shadow: 0 10px 32px #2a21181c, inset 0 0 50px #cbbfa812;
     padding-top: 44px;
     padding-bottom: 80px;
 }
@@ -23,27 +24,31 @@ html .writer-main .writer-page.is-sumi-page {
     font-style: italic;
 }
 .writer-page.is-sumi-page blockquote { border-color: #8d8168; }
-::highlight(alysum-sumi-bloom) { color: #0b0907; }
-.writer-sumi {
-    width: 48px;
-    height: 200px;
-    margin-top: -200px;
-    margin-left: -6px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(var(--sumi-lean, -12deg));
-    transform-origin: 12px 100%;
+::highlight(alysum-sumi-bloom) {
+    color: #090806;
+    background-color: #16110c18;
 }
-.writer-sumi svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(6px 10px 3px #38281040); }
+.writer-sumi {
+    width: 78px;
+    height: 268px;
+    margin-top: -268px;
+    margin-left: -10px;
+    transform: scale(var(--skin-scale, 0.88)) rotate(var(--sumi-lean, -12deg));
+    transform-origin: 18px 100%;
+    filter: drop-shadow(8px 12px 5px #38281038);
+}
+.writer-sumi svg { width: 100%; height: 100%; overflow: visible; }
 .writer-sumi-wash {
     display: none;
     position: absolute;
-    left: -10px; bottom: -4px;
-    width: 36px; height: 18px;
+    left: -14px; bottom: -6px;
+    width: 48px; height: 22px;
     border-radius: 50%;
-    background: radial-gradient(circle, #9aa4aa88, transparent 70%);
+    background: radial-gradient(circle, #7a868e66, transparent 70%);
 }
 .writer-sumi.is-writing .writer-sumi-brush { animation: sumi-stroke 180ms ease-in-out infinite alternate; }
 .writer-sumi.is-returning .writer-sumi-brush { animation: sumi-lift 150ms ease-out; }
-.writer-sumi.is-erasing .writer-sumi-brush { opacity: 0.2; }
+.writer-sumi.is-erasing .writer-sumi-brush { opacity: 0.18; }
 .writer-sumi.is-erasing .writer-sumi-wash { display: block; animation: sumi-wash 280ms ease-out; }
 @keyframes sumi-stroke {
     from { transform: rotate(-1deg); }

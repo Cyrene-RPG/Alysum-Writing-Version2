@@ -1,22 +1,23 @@
 @media screen {
 html .writer-main .writer-page.is-papyrus-page {
     position: relative;
-    background-color: #e6d2a8;
+    background-color: #e4cc9e;
     background-image:
-        repeating-linear-gradient(90deg, #c9b07a55 0 2px, transparent 2px 18px),
-        repeating-linear-gradient(0deg, #d8c09033 0 1px, transparent 1px 7px),
-        linear-gradient(#ead9b0, #d4bc8a);
-    color: #3a2a14;
+        url('/applications/editor/assets/skins/pith.svg'),
+        radial-gradient(ellipse at 30% 8%, #f4e4bc55, transparent 48%),
+        linear-gradient(#ead9b0, #c9ae78);
+    background-size: 200px 200px, 100% 100%, 100% 100%;
+    color: #3a2812;
     caret-color: #5a3a18;
     font-family: 'Eagle Lake', MedievalSharp, Palatino, serif !important;
     font-size: 22px !important;
     line-height: 1.78;
-    text-shadow: 0.3px 0.4px 0 #8a623244;
+    text-shadow: 0.35px 0.5px 0 #8a623244;
     border: 1px solid #b0894a55;
-    box-shadow: 0 10px 28px #3a2a1418, inset 0 0 40px #8a623214;
+    box-shadow: 0 12px 32px #3a2a141a, inset 0 0 50px #8a623214;
     padding-top: 44px;
     padding-bottom: 80px;
-    padding-inline: 36px;
+    padding-inline: 42px;
 }
 .writer-page.is-papyrus-page :is(p, span, li, blockquote, h1, h2, h3, font) {
     font-family: 'Eagle Lake', MedievalSharp, Palatino, serif !important;
@@ -25,14 +26,15 @@ html .writer-main .writer-page.is-papyrus-page {
 .writer-page.is-papyrus-page blockquote { border-color: #8a6232; }
 ::highlight(alysum-papyrus-grit) { color: #241808; }
 .writer-papyrus {
-    width: 28px;
-    height: 200px;
-    margin-top: -200px;
-    margin-left: -4px;
+    width: 44px;
+    height: 240px;
+    margin-top: -240px;
+    margin-left: -8px;
     transform: scale(var(--skin-scale, 0.88)) rotate(-8deg);
-    transform-origin: 8px 100%;
+    transform-origin: 12px 100%;
+    filter: drop-shadow(6px 10px 4px #38281040);
 }
-.writer-papyrus svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 8px 3px #38281040); }
+.writer-papyrus svg { width: 100%; height: 100%; overflow: visible; }
 .writer-papyrus.is-writing .writer-papyrus-reed { animation: papyrus-stroke 170ms ease-in-out infinite alternate; }
 .writer-papyrus.is-returning .writer-papyrus-reed { animation: papyrus-lift 150ms ease-out; }
 @keyframes papyrus-stroke {
@@ -47,12 +49,18 @@ html .writer-main .writer-page.is-papyrus-page {
 .writer-page.is-papyrus-page::after {
     content: '';
     position: absolute;
-    top: 10px;
-    bottom: 10px;
-    width: 18px;
-    border-radius: 9px;
-    background: repeating-linear-gradient(#c9a36a 0 6px, #8a6232 6px 8px);
-    box-shadow: inset 0 0 0 2px #5a3a18, 2px 0 6px #0004;
+    top: 12px;
+    bottom: 12px;
+    width: 22px;
+    border-radius: 11px;
+    background:
+        url('/applications/editor/assets/skins/oak.svg'),
+        repeating-linear-gradient(#c9a36a 0 7px, #8a6232 7px 9px);
+    background-size: 120px 120px, 100% 16px;
+    box-shadow:
+        inset 0 0 0 2px #5a3a18,
+        inset 2px 0 4px #fff3,
+        3px 0 8px #0004;
     pointer-events: none;
 }
 .writer-page.is-papyrus-page::before { left: 8px; }
@@ -60,7 +68,7 @@ html .writer-main .writer-page.is-papyrus-page {
 .writer-page.is-papyrus-page.is-ratcheting::before,
 .writer-page.is-papyrus-page.is-ratcheting::after { animation: papyrus-ratchet 180ms ease-out; }
 @keyframes papyrus-ratchet {
-    from { background-position-y: 6px; }
+    from { background-position-y: 8px; }
     to { background-position-y: 0; }
 }
 html.is-typewriter.is-papyrus-mode .writer-main { background: #1c1610; }

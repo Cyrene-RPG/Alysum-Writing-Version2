@@ -1,19 +1,25 @@
 @media screen {
 html .writer-main .writer-page.is-chalkboard-page {
-    background-color: #1c2a22;
+    background-color: #1a2620;
     background-image:
-        radial-gradient(#ffffff14 0.6px, transparent 0.8px),
-        linear-gradient(180deg, #24332a, #152019);
-    background-size: 5px 5px, 100% 100%;
-    color: #f4f0e4;
-    caret-color: #f4f0e4;
+        url('/applications/editor/assets/skins/slate.svg'),
+        radial-gradient(ellipse at 40% 20%, #2a3a32, transparent 55%),
+        linear-gradient(180deg, #24332a, #121a16);
+    background-size: 180px 180px, 100% 100%, 100% 100%;
+    color: #f3eee0;
+    caret-color: #f3eee0;
     font-family: 'Chalkboard SE', 'Comic Sans MS', 'Segoe Print', cursive !important;
     font-size: 24px !important;
     line-height: 1.7;
-    text-shadow: 0.5px 0.5px 0 #0006;
-    border: 10px solid #5a4632;
-    border-radius: 4px;
-    box-shadow: inset 0 0 40px #0006, 0 8px 28px #0005;
+    text-shadow: 0.4px 0.6px 0 #0005, 0 0 0.4px #fff8;
+    border: 16px solid #6a4a2a;
+    border-image: url('/applications/editor/assets/skins/oak.svg') 18;
+    border-radius: 3px;
+    box-shadow:
+        inset 0 0 55px #0008,
+        inset 0 0 0 3px #2a1a10,
+        0 0 0 1px #1a1008,
+        0 14px 36px #0006;
     padding-top: 40px;
     padding-bottom: 72px;
 }
@@ -24,38 +30,51 @@ html .writer-main .writer-page.is-chalkboard-page {
 .writer-page.is-chalkboard-page blockquote { border-color: #d9d2c0; }
 ::highlight(alysum-chalkboard-mark) { color: #ffffff; }
 .writer-chalkboard {
-    width: 70px;
-    height: 18px;
-    margin-left: -4px;
-    margin-top: -14px;
+    width: 92px;
+    height: 36px;
+    margin-left: -6px;
+    margin-top: -28px;
     transform: scale(var(--skin-scale, 0.88)) rotate(var(--chalk-lean, -18deg));
-    transform-origin: 0 80%;
+    transform-origin: 4px 80%;
+    filter: drop-shadow(3px 4px 2px #0006);
 }
+.writer-chalkboard svg { width: 100%; height: 100%; overflow: visible; }
 .writer-chalkboard-stick {
     position: absolute;
-    left: 0; bottom: 2px;
-    width: 54px; height: 10px;
-    border-radius: 3px 6px 6px 3px;
-    background: linear-gradient(#f7f2e4, #d9d0bc);
-    box-shadow: 1px 2px 2px #0005;
+    left: 0; bottom: 0;
+    width: 88px;
+    height: 28px;
 }
 .writer-chalkboard-eraser,
 .writer-chalkboard-dust { display: none; }
 .writer-chalkboard-eraser {
     position: absolute;
     left: 0; bottom: 0;
-    width: 42px; height: 16px;
-    border-radius: 3px;
-    background: linear-gradient(#6a3a32, #3e221e);
+    width: 54px; height: 22px;
+    border-radius: 3px 4px 3px 3px;
+    background:
+        linear-gradient(#8a5044 0 18%, #6a3a32 20% 70%, #3e221e 74%),
+        repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 4px);
     border: 1px solid #2a1614;
+    box-shadow: inset 0 1px 1px #fff4, 2px 3px 3px #0005;
+}
+.writer-chalkboard-eraser::after {
+    content: '';
+    position: absolute;
+    inset: 3px 4px auto 4px;
+    height: 7px;
+    border-radius: 2px;
+    background: linear-gradient(#d8c4a0, #9a8060);
+    box-shadow: inset 0 1px 0 #fff6;
 }
 .writer-chalkboard-dust {
     position: absolute;
-    left: 8px; bottom: 12px;
-    width: 40px; height: 22px;
+    left: 10px; bottom: 16px;
+    width: 52px; height: 28px;
     background:
-        radial-gradient(circle at 20% 60%, #fff8, transparent 40%),
-        radial-gradient(circle at 70% 40%, #fff6, transparent 38%);
+        radial-gradient(circle at 18% 62%, #fff9, transparent 38%),
+        radial-gradient(circle at 62% 38%, #fff7, transparent 36%),
+        radial-gradient(circle at 88% 70%, #fff5, transparent 32%);
 }
 .writer-chalkboard.is-writing .writer-chalkboard-stick { animation: chalk-squeak 110ms ease-in-out infinite alternate; }
 .writer-chalkboard.is-erasing .writer-chalkboard-stick { display: none; }

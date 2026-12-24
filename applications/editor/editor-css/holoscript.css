@@ -1,18 +1,19 @@
 @media screen {
 html .writer-main .writer-page.is-holoscript-page {
-    background-color: #05060c;
+    background-color: #04060e;
     background-image:
-        repeating-linear-gradient(#ffffff06 0 1px, transparent 1px 4px),
-        radial-gradient(ellipse at 50% 30%, #14204a, #05060c 70%);
-    color: #7ef0ff;
+        repeating-linear-gradient(#ffffff08 0 1px, transparent 1px 5px),
+        radial-gradient(ellipse at 50% 28%, #1a2c62, #04060e 68%),
+        radial-gradient(ellipse at 50% 100%, #4fd8ff12, transparent 42%);
+    color: #8ef4ff;
     caret-color: transparent;
     font-family: Orbitron, Rajdhani, sans-serif !important;
     font-size: 20px !important;
     line-height: 1.75;
     letter-spacing: 0.08em;
-    text-shadow: 1px 0 #ff4fd844, -1px 0 #4fd8ff66, 0 0 12px #4fd8ff88;
+    text-shadow: 1px 0 #ff4fd855, -1px 0 #4fd8ff77, 0 0 14px #4fd8ff99;
     border: 1px solid #4fd8ff33;
-    box-shadow: 0 0 40px #4fd8ff22, inset 0 0 50px #4fd8ff12;
+    box-shadow: 0 0 48px #4fd8ff22, inset 0 0 60px #4fd8ff14;
     padding-top: 44px;
     padding-bottom: 80px;
 }
@@ -23,18 +24,28 @@ html .writer-main .writer-page.is-holoscript-page {
 .writer-page.is-holoscript-page blockquote { border-color: #ff4fd866; }
 ::highlight(alysum-holoscript-scan) { color: #ffffff; }
 .writer-holoscript-bar {
-    width: 3px;
-    background: #e8ffff;
-    box-shadow: 2px 0 0 #ff4fd8, -2px 0 0 #4fd8ff, 0 0 12px #7ef0ff;
+    width: 4px;
+    background: linear-gradient(#fff, #8ef4ff);
+    box-shadow: 2px 0 0 #ff4fd8, -2px 0 0 #4fd8ff, 0 0 16px #7ef0ff, 0 0 28px #4fd8ff66;
+    border-radius: 1px;
 }
 .writer-holoscript-bar::before {
     content: '';
     position: absolute;
-    left: -18px; right: -18px;
-    top: 40%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #7ef0ff, transparent);
-    opacity: 0.7;
+    left: -28px; right: -28px;
+    top: 38%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #7ef0ffcc, transparent);
+    box-shadow: 0 0 10px #7ef0ff;
+    opacity: 0.8;
+}
+.writer-holoscript-bar::after {
+    content: '';
+    position: absolute;
+    left: -10px; right: -10px;
+    top: -8px; bottom: -8px;
+    background: linear-gradient(#4fd8ff22, transparent 40%, #ff4fd812);
+    filter: blur(4px);
 }
 .writer-holoscript-bar.is-writing { animation: holo-scan 120ms linear; }
 .writer-holoscript-bar.is-erasing { filter: hue-rotate(80deg) saturate(2); }
@@ -47,8 +58,10 @@ html .writer-main .writer-page.is-holoscript-page {
     inset: 0;
     z-index: 3;
     pointer-events: none;
-    background: radial-gradient(ellipse at 50% 80%, transparent 40%, #000a);
-    box-shadow: inset 0 0 80px #4fd8ff22;
+    background:
+        radial-gradient(ellipse at 50% 82%, transparent 38%, #000b),
+        linear-gradient(180deg, #4fd8ff08, transparent 18%);
+    box-shadow: inset 0 0 90px #4fd8ff22;
 }
 html.is-typewriter.is-holoscript-mode .writer-main { background: #02030a; }
 html.is-typewriter.is-holoscript-mode .writer-main .writer-page {
