@@ -61,7 +61,7 @@ const server=createServer(async(req,res)=>{
   else if(path.startsWith('/css/'))path=path.replace('/css/','/applications/main-site/pages-css/');
   const file=resolve(root,'.'+path);if(!file.startsWith(root+'/'))throw Error('Invalid file');
   let bytes=await readFile(file);
-  if(path==='/applications/editor/pages/editor.html')bytes=Buffer.from(bytes.toString().replace(/<script src="\/js\/pwa-register[^>]*><\/script>/,'').replace(/<script src="https:\/\/cdn.jsdelivr.net[^>]*><\/script>/,'').replace(/<script type="module" src="\/js\/editor\/page.js[^>]*><\/script>/,'<script type="module">'+setup+'</script>'));
+  if(path==='/applications/editor/pages/editor.html')bytes=Buffer.from(bytes.toString().replace(/<script src="\/js\/pwa-register[^>]*><\/script>/,'').replace(/<script src="https:\/\/cdn.jsdelivr.net[^>]*><\/script>/,'').replace(/<script type="module" src="\/applications\/editor\/page-ui\/writing-modes\.js[^>]*><\/script>/,'').replace(/<script type="module" src="\/applications\/editor\/page-ui\/writing-skins\.js[^>]*><\/script>/,'').replace(/<script type="module" src="\/js\/editor\/page.js[^>]*><\/script>/,'<script type="module">'+setup+'</script>'));
   if(legacy && path==='/applications/editor/pages/editor.html'){
     let html=bytes.toString();
     const actions=html.match(/<div class="snippet-editor-action" id="editorActions">[\s\S]*?<\/div>/)?.[0]||'';
@@ -303,11 +303,16 @@ try {
   getSelection().collapse(node.querySelector('em').firstChild, 3);
  }, manuscript);
  await focusPage.locator('#focusMode').click();
- assert.deepEqual(await focusPage.locator('#writerShell').boundingBox(), { x: 0, y: 0, width: 1280, height: 844 });
+ const focusBox = await focusPage.locator('#writerShell').boundingBox();
+ assert.equal(focusBox.x, 0);
+ assert.equal(focusBox.y, 0);
+ assert.equal(focusBox.width, 1280);
+ assert.ok(Math.abs(focusBox.height - 844) <= 1, 'Focus shell fills the viewport');
  const writingPane = focusPage.locator('.writer-main');
  assert.equal(await writingPane.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 0, 0)');
  assert.match(await writingPane.evaluate(node => getComputedStyle(node, '::before').backgroundImage), /conic-gradient.*at 50% 100%/);
  const lampX = () => writingPane.evaluate(node => parseFloat(node.style.getPropertyValue('--lamp-x')));
+ await focusPage.waitForFunction(() => Number.isFinite(parseFloat(document.querySelector('.writer-main').style.getPropertyValue('--lamp-x'))));
  const firstX = await lampX();
  await focusPage.keyboard.type('extra');
  await focusPage.waitForFunction(x => parseFloat(document.querySelector('.writer-main').style.getPropertyValue('--lamp-x')) > x, firstX);

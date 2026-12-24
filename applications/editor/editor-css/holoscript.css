@@ -1,0 +1,65 @@
+@media screen {
+html .writer-main .writer-page.is-holoscript-page {
+    background-color: #05060c;
+    background-image:
+        repeating-linear-gradient(#ffffff06 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 50% 30%, #14204a, #05060c 70%);
+    color: #7ef0ff;
+    caret-color: transparent;
+    font-family: Orbitron, Rajdhani, sans-serif !important;
+    font-size: 20px !important;
+    line-height: 1.75;
+    letter-spacing: 0.08em;
+    text-shadow: 1px 0 #ff4fd844, -1px 0 #4fd8ff66, 0 0 12px #4fd8ff88;
+    border: 1px solid #4fd8ff33;
+    box-shadow: 0 0 40px #4fd8ff22, inset 0 0 50px #4fd8ff12;
+    padding-top: 44px;
+    padding-bottom: 80px;
+}
+.writer-page.is-holoscript-page :is(p, span, li, blockquote, h1, h2, h3, font) {
+    font-family: Orbitron, Rajdhani, sans-serif !important;
+    color: inherit;
+}
+.writer-page.is-holoscript-page blockquote { border-color: #ff4fd866; }
+::highlight(alysum-holoscript-scan) { color: #ffffff; }
+.writer-holoscript-bar {
+    width: 3px;
+    background: #e8ffff;
+    box-shadow: 2px 0 0 #ff4fd8, -2px 0 0 #4fd8ff, 0 0 12px #7ef0ff;
+}
+.writer-holoscript-bar::before {
+    content: '';
+    position: absolute;
+    left: -18px; right: -18px;
+    top: 40%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #7ef0ff, transparent);
+    opacity: 0.7;
+}
+.writer-holoscript-bar.is-writing { animation: holo-scan 120ms linear; }
+.writer-holoscript-bar.is-erasing { filter: hue-rotate(80deg) saturate(2); }
+@keyframes holo-scan {
+    from { transform: scaleY(1.4); opacity: 0.4; }
+    to { transform: none; opacity: 1; }
+}
+.writer-holoscript-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 80%, transparent 40%, #000a);
+    box-shadow: inset 0 0 80px #4fd8ff22;
+}
+html.is-typewriter.is-holoscript-mode .writer-main { background: #02030a; }
+html.is-typewriter.is-holoscript-mode .writer-main .writer-page {
+    padding-top: calc(var(--focus-viewport-height, 100dvh) * 0.65);
+    padding-bottom: 35vh;
+}
+@media (max-width: 720px) {
+    html .writer-main .writer-page.is-holoscript-page { font-size: 17px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .writer-holoscript-bar { animation: none !important; }
+}
+}
+@media print { .writer-holoscript-bar, .writer-holoscript-stage { display: none !important; } }

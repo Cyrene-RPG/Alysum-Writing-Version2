@@ -51,12 +51,15 @@ export function mountTypewriterSound(editor) {
         context?.close().catch(() => {});
         context = strike = bell = null;
     }
+    function showsTypewriterSound(value) {
+        return value === 'regular' || value === 'typewriter';
+    }
     writingModeFor(editor).subscribe(value => {
-        toggle.hidden = value === 'quill';
-        if (value === 'quill') stop();
+        toggle.hidden = !showsTypewriterSound(value);
+        if (toggle.hidden) stop();
     });
     function prepareAudio() {
-        if (!enabled || root.documentElement.classList.contains('is-quill-mode')) return;
+        if (!enabled || !showsTypewriterSound(writingModeFor(editor).getMode())) return;
         try {
             if (!context || context.state === 'closed') {
                 context = new Audio({ latencyHint: 'interactive' });
@@ -71,7 +74,7 @@ export function mountTypewriterSound(editor) {
     // A restored preference may need a fresh tap before mobile browsers allow audio.
     editor.addEventListener('click', prepareAudio);
     function play(carriage, speed) {
-        if (root.documentElement.classList.contains('is-quill-mode')) return;
+        if (!showsTypewriterSound(writingModeFor(editor).getMode())) return;
         prepareAudio();
         if (!context) return;
         try {

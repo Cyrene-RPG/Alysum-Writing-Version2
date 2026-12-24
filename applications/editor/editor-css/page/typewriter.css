@@ -170,8 +170,34 @@ html.is-typewriter .writer-main-scroll::-webkit-scrollbar {
 html.is-typewriter .draft-workspace {
     grid-template-columns: minmax(0, 1fr);
 }
+html.is-typewriter .writer-shell.is-draft-comparison .draft-reference {
+    display: flex !important;
+}
+html.is-typewriter .writer-shell.is-draft-comparison .draft-divider {
+    display: block !important;
+}
+html.is-typewriter .writer-shell.is-draft-comparison .draft-mode-bar:not([hidden]) {
+    display: flex !important;
+}
+html.is-typewriter .writer-shell.is-draft-comparison .draft-workspace {
+    grid-template-columns: minmax(0, var(--draft-writing-width, 60fr)) 10px minmax(0, var(--draft-reference-width, 40fr));
+}
 html.is-typewriter .draft-workspace[data-pane] > .writer-main-scroll {
     display: flex;
+}
+@media (max-width: 720px) {
+    html.is-typewriter .writer-shell.is-draft-comparison .draft-divider {
+        display: none !important;
+    }
+    html.is-typewriter .writer-shell.is-draft-comparison .draft-workspace[data-pane="write"] > .draft-reference {
+        display: none !important;
+    }
+    html.is-typewriter .writer-shell.is-draft-comparison .draft-workspace[data-pane="reference"] > .draft-reference {
+        display: flex !important;
+    }
+    html.is-typewriter .writer-shell.is-draft-comparison .draft-workspace[data-pane="reference"] > .writer-main-scroll {
+        display: none !important;
+    }
 }
 html.is-typewriter .writer-main .writer-page {
     width: 100%;

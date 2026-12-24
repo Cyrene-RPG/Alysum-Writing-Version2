@@ -1,0 +1,71 @@
+@import url('./letterpress.css');
+@import url('./sumi.css');
+@import url('./arcane.css');
+@import url('./dotmatrix.css');
+@import url('./chalkboard.css');
+@import url('./watercolor.css');
+@import url('./phosphor.css');
+@import url('./firebrand.css');
+@import url('./clay.css');
+@import url('./goldwork.css');
+@import url('./holoscript.css');
+@import url('./papyrus.css');
+
+.writer-skin-tool {
+    position: fixed;
+    pointer-events: none;
+    user-select: none;
+    z-index: 65;
+    contain: layout style;
+}
+.writer-skin-tool[hidden] { display: none !important; }
+.writer-skin-dock[hidden] { display: none !important; }
+.writer-page[data-skin-caret='1'] { caret-color: transparent; }
+
+html.is-typewriter:is(
+    .is-letterpress-mode,
+    .is-sumi-mode,
+    .is-arcane-mode,
+    .is-dotmatrix-mode,
+    .is-chalkboard-mode,
+    .is-watercolor-mode,
+    .is-phosphor-mode,
+    .is-firebrand-mode,
+    .is-clay-mode,
+    .is-goldwork-mode,
+    .is-holoscript-mode,
+    .is-papyrus-mode
+) .writer-main-scroll { mask-image: none; }
+html.is-typewriter:is(
+    .is-letterpress-mode,
+    .is-sumi-mode,
+    .is-arcane-mode,
+    .is-dotmatrix-mode,
+    .is-chalkboard-mode,
+    .is-watercolor-mode,
+    .is-phosphor-mode,
+    .is-firebrand-mode,
+    .is-clay-mode,
+    .is-goldwork-mode,
+    .is-holoscript-mode,
+    .is-papyrus-mode
+) .writer-main::before,
+html.is-typewriter:is(
+    .is-letterpress-mode,
+    .is-sumi-mode,
+    .is-arcane-mode,
+    .is-dotmatrix-mode,
+    .is-chalkboard-mode,
+    .is-watercolor-mode,
+    .is-phosphor-mode,
+    .is-firebrand-mode,
+    .is-clay-mode,
+    .is-goldwork-mode,
+    .is-holoscript-mode,
+    .is-papyrus-mode
+) .writer-main::after { display: none; }
+
+@media print {
+    .writer-skin-tool,
+    .writer-skin-dock { display: none !important; }
+}

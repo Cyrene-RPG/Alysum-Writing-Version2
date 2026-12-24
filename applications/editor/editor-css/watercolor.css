@@ -1,0 +1,67 @@
+@media screen {
+html .writer-main .writer-page.is-watercolor-page {
+    background-color: #f4f1ea;
+    background-image:
+        radial-gradient(#d9d2c433 1px, transparent 1.4px),
+        radial-gradient(#cfc6b622 1.2px, transparent 1.8px),
+        linear-gradient(90deg, #c8bca822, transparent 8%, transparent 92%, #c8bca822);
+    background-size: 9px 11px, 13px 17px, 100% 100%;
+    color: #2c241c;
+    caret-color: var(--watercolor-pigment, #2f5da8);
+    font-family: Lobster, 'Segoe Script', 'Apple Chancery', cursive !important;
+    font-size: 28px !important;
+    line-height: 1.62;
+    border: 1px solid #b7aa9233;
+    border-radius: 3px 8px 4px 6px;
+    box-shadow: 0 10px 30px #2c241c18, inset 0 0 40px #9aa8c012;
+    padding-top: 46px;
+    padding-bottom: 84px;
+}
+.writer-page.is-watercolor-page :is(p, span, li, blockquote, h1, h2, h3, font) {
+    font-family: Lobster, 'Segoe Script', 'Apple Chancery', cursive !important;
+    color: inherit;
+}
+.writer-page.is-watercolor-page blockquote { border-color: var(--watercolor-pigment, #2f5da8); }
+::highlight(alysum-watercolor-bloom) { color: var(--watercolor-pigment, #2f5da8); }
+.writer-watercolor {
+    width: 40px;
+    height: 190px;
+    margin-top: -190px;
+    transform: scale(var(--skin-scale, 0.88)) rotate(-18deg);
+    transform-origin: 8px 100%;
+}
+.writer-watercolor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 8px 3px #38281033); }
+.writer-watercolor.is-writing .writer-watercolor-brush { animation: watercolor-stroke 220ms ease-in-out infinite alternate; }
+.writer-watercolor.is-returning .writer-watercolor-brush { animation: watercolor-rinse 180ms ease-out; }
+@keyframes watercolor-stroke {
+    from { transform: rotate(-1deg); }
+    to { transform: rotate(1.4deg); }
+}
+@keyframes watercolor-rinse {
+    45% { transform: translate(4px, -12px) rotate(8deg); }
+    to { transform: none; }
+}
+.skin-swatch-trigger::before {
+    content: '';
+    display: inline-block;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--feather-color, #2f5da8);
+    border: 1px solid #8888;
+    margin-right: 7px;
+    vertical-align: -2px;
+}
+.skin-swatch-trigger[hidden] { display: none !important; }
+html.is-typewriter.is-watercolor-mode .writer-main { background: #1c1a18; }
+html.is-typewriter.is-watercolor-mode .writer-main .writer-page {
+    padding-top: calc(var(--focus-viewport-height, 100dvh) * 0.65);
+    padding-bottom: 35vh;
+}
+@media (max-width: 720px) {
+    html .writer-main .writer-page.is-watercolor-page { font-size: 24px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .writer-watercolor-brush { animation: none !important; }
+}
+}
+@media print { .writer-watercolor, .skin-swatch-trigger { display: none !important; } }

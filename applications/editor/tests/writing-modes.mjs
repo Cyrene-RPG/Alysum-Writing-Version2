@@ -16,6 +16,7 @@ import {mountTypewriter} from '/applications/editor/page-ui/page/typewriter.js';
 import {mountTypewriterSound} from '/applications/editor/page-ui/typewriter-sound.js';
 import '/applications/editor/page-ui/quill.js';
 import '/applications/editor/page-ui/writing-modes.js';
+import '/applications/editor/page-ui/writing-skins.js';
 window.soundStarts = 0;
 window.penDecoded = false;
 const decode = AudioContext.prototype.decodeAudioData;
@@ -89,13 +90,52 @@ try {
         const sound = page.getByRole('button', {name:'Typewriter sounds',exact:true});
         assert.equal(await regular.getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('.writer-mode-panel [aria-label="Typewriter sounds"]').count(), 1, 'Related sound control shares one mode card');
-        const buttons = await page.locator('.writer-mode-buttons button').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
-        assert.ok(Math.max(...buttons) - Math.min(...buttons) < 2, 'Three mode choices fit in one compact row');
+        const buttonTops = await page.locator('.writer-mode-buttons button').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+        assert.ok(buttonTops.length >= 15, 'All exclusive skins appear in the writing-mode panel');
+        assert.ok(new Set(buttonTops).size > 1, 'Mode choices wrap onto more than one row');
         await sound.click();
         await closeTools();
         const soundPreference = await page.evaluate(() => localStorage.getItem('alysum-typewriter-sounds'));
         await page.locator('#pageEditor p').first().click();
         await page.keyboard.press('End');
+        const skins = [
+            ['Letterpress', 'is-letterpress-page', 'is-letterpress-mode', '.writer-letterpress'],
+            ['Sumi', 'is-sumi-page', 'is-sumi-mode', '.writer-sumi'],
+            ['Arcane', 'is-arcane-page', 'is-arcane-mode', '.writer-arcane'],
+            ['Dot matrix', 'is-dotmatrix-page', 'is-dotmatrix-mode', '.writer-dotmatrix-caret'],
+            ['Chalkboard', 'is-chalkboard-page', 'is-chalkboard-mode', '.writer-chalkboard'],
+            ['Watercolor', 'is-watercolor-page', 'is-watercolor-mode', '.writer-watercolor'],
+            ['Phosphor', 'is-phosphor-page', 'is-phosphor-mode', '.writer-phosphor-caret'],
+            ['Firebrand', 'is-firebrand-page', 'is-firebrand-mode', '.writer-firebrand'],
+            ['Clay', 'is-clay-page', 'is-clay-mode', '.writer-clay'],
+            ['Goldwork', 'is-goldwork-page', 'is-goldwork-mode', '.writer-goldwork'],
+            ['Holoscript', 'is-holoscript-page', 'is-holoscript-mode', '.writer-holoscript-bar'],
+            ['Papyrus', 'is-papyrus-page', 'is-papyrus-mode', '.writer-papyrus'],
+        ];
+        for (const [name, pageClass, htmlClass, overlay] of skins) {
+            await choose(page.getByRole('button', { name, exact: true }));
+            assert.equal(await page.locator('#pageEditor').evaluate((el, cls) => el.classList.contains(cls), pageClass), true, `${name} paints the page`);
+            assert.equal(await page.evaluate(cls => document.documentElement.classList.contains(cls), htmlClass), true, `${name} flags the document`);
+            assert.equal(await page.locator('#pageEditor').innerHTML(), original, `${name} does not mutate chapter HTML`);
+            assert.equal(await page.evaluate(() => window.savedHtml), originalSaved);
+            assert.equal(await page.locator(`#pageEditor ${overlay}`).count(), 0, `${name} overlay stays outside the manuscript`);
+            await page.waitForFunction(sel => {
+                const el = document.querySelector(sel);
+                return Boolean(el) && !el.hidden;
+            }, overlay);
+            assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
+            assert.equal(await quill.getAttribute('aria-pressed'), 'false');
+        }
+        await choose(page.getByRole('button', { name: 'Phosphor', exact: true }));
+        await page.evaluate(() => window.focusMode.setTypewriter(true));
+        assert.equal(await page.locator('.writer-main-scroll').evaluate(el => getComputedStyle(el).maskImage), 'none', 'Focus keeps phosphor readable');
+        await page.locator('#typewriterExit').click();
+        await choose(regular);
+        assert.equal(await page.locator('#pageEditor').evaluate(el => [
+            'is-quill-page', 'is-typewriter-paper', 'is-letterpress-page', 'is-sumi-page', 'is-arcane-page',
+            'is-dotmatrix-page', 'is-chalkboard-page', 'is-watercolor-page', 'is-phosphor-page', 'is-firebrand-page',
+            'is-clay-page', 'is-goldwork-page', 'is-holoscript-page', 'is-papyrus-page',
+        ].some(cls => el.classList.contains(cls))), false, 'Regular restores chapter typography classes');
         await choose(typewriter);
         await page.waitForFunction(() => !document.querySelector('.writer-carriage-caret').hidden);
         await page.evaluate(() => document.fonts.ready);
