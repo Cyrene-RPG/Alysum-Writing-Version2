@@ -23,13 +23,18 @@ function ensureActionsHost(rail) {
     const mobile = document.getElementById("writerMobileActions");
     const parent = mobile || rail;
     if (!parent) return null;
-    let actions = document.getElementById("editorActions");
+    const copies = [...document.querySelectorAll("#editorActions")];
+    let actions = copies.reduce((best, node) => (!best || node.childElementCount > best.childElementCount ? node : best), null);
     if (!actions) {
         actions = document.createElement("div");
         actions.id = "editorActions";
         actions.className = "snippet-editor-action";
         parent.prepend(actions);
         return actions;
+    }
+    for (const extra of copies) {
+        if (extra === actions) continue;
+        extra.remove();
     }
     if (actions.parentNode !== parent) parent.prepend(actions);
     return actions;

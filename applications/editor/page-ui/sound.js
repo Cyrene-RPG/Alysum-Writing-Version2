@@ -77,6 +77,9 @@ export function mountEditorSound({
             node.setAttribute('aria-controls', 'editorSoundPanel');
             node.textContent = 'Sound';
         }
+        for (const extra of [...root.querySelectorAll('#editorSound')]) {
+            if (extra !== node) extra.remove();
+        }
         placeOnBar(node);
         return node;
     }

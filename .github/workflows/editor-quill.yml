@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'applications/editor/pages/editor.html'
+      - 'applications/editor/page-ui/page/chrome.js'
+      - 'applications/editor/page-ui/page/rail-groups.js'
       - 'applications/editor/page-ui/quill*.js'
       - 'applications/editor/page-ui/writing-*.js'
       - 'applications/editor/page-ui/letterpress.js'

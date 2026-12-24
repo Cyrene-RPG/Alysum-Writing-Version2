@@ -66,6 +66,7 @@ const server=createServer(async(req,res)=>{
     let html=bytes.toString();
     const actions=html.match(/<div class="snippet-editor-action" id="editorActions">[\s\S]*?<\/div>/)?.[0]||'';
     const sound=html.match(/<button type="button" id="editorSound"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
+    html=html.replace(/<div class="snippet-editor-action" id="editorActions">[\s\S]*?<\/div>/,'');
     html=html.replace(/<div class="writer-editor-actions" id="editorActionRow">[\s\S]*?<div class="writer-toolbar"/,actions+sound+'<div class="writer-toolbar"');
     bytes=Buffer.from(html);
   }
@@ -163,25 +164,28 @@ try {
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
   await page.goto(base+'/fixture'+(legacy?'?legacy=1':''));await page.waitForFunction(()=>window.toolsReady);
-  const inDrawer=()=>page.locator('#editorActions').evaluate(node=>node.parentElement.id);
+  const inDrawer=()=>page.evaluate(()=>document.getElementById('editorActions')?.parentElement?.id);
+  assert.equal(await page.evaluate(()=>document.querySelectorAll('#editorActions').length),1,'one editor actions host');
   assert.equal(await inDrawer(),'writerMobileActions');
-  assert.equal(await page.locator('#editorSound').evaluate(n=>n.parentElement.id),width<=720?'editorActionRow':'writerMobileActions');
+  assert.equal(await page.evaluate(()=>document.getElementById('editorSound')?.closest('[data-rail-group]')?.dataset.railGroup),'atmosphere');
+  assert.ok(await page.evaluate(()=>document.getElementById('editorSound')?.closest('#writerMobileActions')));
+  assert.equal(await page.evaluate(()=>document.getElementById('focusMode')?.closest('[data-rail-group]')?.dataset.railGroup),'session');
   assert.ok(await page.evaluate(()=>document.getElementById('editorActions')===window.originalActions));
   const actionIds=['open-story-bible','compare-drafts','share-snippet','break-reminders'];
   for(const id of actionIds)assert.equal(await page.locator('#'+id).count(),1);
   if(width<=720){
    assert.equal(await page.locator('#writerWritePane > .snippet-editor-action').count(),0,'no action row above formatting on phones');
    assert.equal(await page.locator('#writerMobileActions').evaluate(n=>n.inert),true,'closed drawer actions are inert');
-   const title=await page.locator('#writerMobileTitlebar').boundingBox(),focus=await page.locator('#focusMode').boundingBox(),toolbar=await page.locator('#writerToolbar').boundingBox();
+   const title=await page.locator('#writerMobileTitlebar').boundingBox(),toolbar=await page.locator('#writerToolbar').boundingBox();
    const goal=await page.locator('.writer-daily-goal').boundingBox();
-   assert.ok(focus.y>=title.y+title.height && focus.y+focus.height<=goal.y && goal.y+goal.height<=toolbar.y,'daily goal sits beneath Focus and above formatting');
+   assert.ok(goal.y>=title.y+title.height && goal.y+goal.height<=toolbar.y,'daily goal sits beneath the title and above formatting');
    assert.equal(await page.locator('#focusMode').evaluate((node)=>node.classList.contains('quote-primary')),true);
    assert.equal(await page.evaluate(()=>document.getElementById('editorActionRow').firstElementChild.id),'editorPrimaryActions');
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),false);
    await page.evaluate(()=>window.writerChrome.syncKeyboardViewport({visualHeight:480}));
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),true);
    assert.equal(await page.locator('.wd-welcome-bar').evaluate(n=>getComputedStyle(n).display),'none');
-   assert.equal(await page.locator('#focusMode').isVisible(),false);
+   assert.equal(await page.locator('#writerWritePane #focusMode').count(),0,'Focus stays in the tools rail while typing');
    assert.equal(await page.locator('#writerToolbar').isVisible(),true,'formatting stays so Font/More still work');
    assert.equal(await page.evaluate(()=>{const card=document.createElement('aside');card.className='bible-selection-touch';document.body.append(card);const display=getComputedStyle(card).display;card.remove();return display;}),'none','Story Bible card stays off the page while typing');
    const typed=await page.locator('#writerPageScroll').boundingBox();
@@ -191,7 +195,7 @@ try {
    await page.screenshot({path:out+'/'+name+'-'+width+'-keyboard.png',fullPage:true});
    await page.evaluate(()=>window.writerChrome.syncKeyboardViewport({visualHeight:844}));
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),false);
-   assert.equal(await page.locator('#focusMode').isVisible(),true,'closing the keyboard restores Focus');
+   assert.equal(await page.locator('.writer-daily-goal').isVisible(),true,'closing the keyboard restores the daily goal');
    await page.evaluate(()=>window.writerChrome.syncKeyboardViewport({visualHeight:480,innerHeight:480}));
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),true,'Android layout-viewport shrink still hides chrome');
    assert.equal(await page.locator('.wd-welcome-bar').evaluate(n=>getComputedStyle(n).display),'none');
@@ -224,7 +228,7 @@ try {
    await page.evaluate(()=>document.getElementById('pageEditor').blur());
    await page.evaluate(()=>window.writerChrome.syncKeyboardViewport({visualHeight:844,innerHeight:844}));
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),false);
-   assert.equal(await page.locator('#focusMode').isVisible(),true,'closing the keyboard restores Focus');
+   assert.equal(await page.locator('.writer-daily-goal').isVisible(),true,'closing the keyboard restores the daily goal');
    await page.screenshot({path:out+'/'+name+'-'+width+'-editor.png',fullPage:true});
    for(const id of actionIds){
     await page.locator('#mobileRailOpen').tap();
@@ -239,9 +243,11 @@ try {
    assert.deepEqual(await page.evaluate(()=>window.actionCalls),actionIds,'existing button listeners still fire once');
    await page.locator('#mobileRailOpen').tap();await page.keyboard.press('Escape');
    assert.equal(await page.locator('#mobileRailOpen').getAttribute('aria-expanded'),'false');
+   await page.locator('#mobileRailOpen').tap();
+   await page.waitForFunction(()=>document.getElementById('mobileRailOpen').getAttribute('aria-expanded')==='true');
    await page.locator('#focusMode').tap();
    assert.equal(await page.locator('html').evaluate(n=>n.classList.contains('is-typewriter')),true,'Focus mode enters the existing distraction-free view');
-   await page.waitForFunction(()=>document.getElementById('editorActions').parentElement.id==='editorActionRow');
+   assert.equal(await inDrawer(),'writerMobileActions');
    for(const id of actionIds)assert.equal(await page.locator('#'+id).isVisible(),false,'Focus hides '+id);
    await page.locator('#typewriterExit').tap();
    await page.waitForFunction(()=>document.getElementById('editorActions').parentElement.id==='writerMobileActions');
@@ -271,6 +277,10 @@ try {
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('is-editor-keyboard')),false,'desktop ignores a short visual viewport');
    assert.equal(await page.locator('#open-story-bible').isVisible(),true);
    await page.screenshot({path:out+'/'+name+'-'+width+'-desktop.png',fullPage:true});
+  }
+  if(width<=720){
+   await page.locator('#mobileRailOpen').tap();
+   await page.waitForFunction(()=>document.getElementById('mobileRailOpen').getAttribute('aria-expanded')==='true');
   }
   assert.equal(await page.locator('#focusMode').textContent(),'Focus mode');
   assert.equal(await page.locator('#focusMode').isVisible(),true);
@@ -392,7 +402,7 @@ try {
  await breakDesk.goto(base+'/fixture?breaks=on');await breakDesk.waitForFunction(()=>window.toolsReady);
  assert.equal(await breakDesk.locator('#break-reminders').isVisible(),true);
  assert.equal(await breakDesk.locator('#break-reminders').textContent(),'Break in 2h');
- assert.equal(await breakDesk.locator('#break-reminder-status').isVisible(),false,'desktop uses the action-row timer');
+ assert.equal(await breakDesk.locator('#break-reminder-status').isVisible(),false,'desktop uses the rail timer');
  await breakDesk.screenshot({path:out+'/'+name+'-1280-break-timer.png',fullPage:true});
  await breakDesk.close();
  console.log(name+': editor tools move at phone widths, preserve desktop/Typewriter behavior and button listeners, close on selection/Escape and survive resize without replacing manuscript DOM.');

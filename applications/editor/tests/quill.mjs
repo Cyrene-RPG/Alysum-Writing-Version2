@@ -25,7 +25,7 @@ const integratedFixture = editorSource.replace(/<script[\s\S]*?<\/script>/g, '')
     .replace('</head>', importMap + '</head>')
     .replace('</body>', `<script type="module">
 import {mountDocument} from '/applications/editor/page-ui/document.js';
-import {mountKeyboardViewport} from '/applications/editor/page-ui/page/keyboard-viewport.js';
+import {mountWriterChrome} from '/applications/editor/page-ui/page/chrome.js';
 import {mountTypewriter} from '/applications/editor/page-ui/page/typewriter.js';
 import '/applications/editor/page-ui/quill.js';
 const pageEl = document.querySelector('#pageEditor');
@@ -33,7 +33,10 @@ document.querySelector('#writerShell').classList.remove('hidden');
 document.querySelector('#loadingPanel').classList.add('hidden');
 window.editor = mountDocument({pageEl, onInput: html => { window.savedHtml = html; }});
 editor.setHtml(Array.from({length:25}, (_,i) => '<p>Paragraph '+i+'. A letter arrived without a return address, written by the light of a candle.</p>').join(''));
-window.keyboard = mountKeyboardViewport({pageEl});
+const ids=['treeToggle','settingsCollapse','railToggle','tabChapters','tabBook','chaptersPane','bookPane','bookTree','settingsPane','settingsTopbar','writerTabs','bookFootSettings','tabSettings','settingsBackTop','mobileTreeOpen','mobileRailOpen'];
+const args=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+window.chrome=mountWriterChrome({...args,shell:document.getElementById('writerShell'),tree:document.getElementById('chapterTree'),backdrop:document.getElementById('writerShellBackdrop')});
+window.keyboard={sync:window.chrome.syncKeyboardViewport};
 mountTypewriter({pageEl,editor,typewriterExit:document.querySelector('#typewriterExit')});
 window.ready = true;
 </script></body>`);
@@ -162,7 +165,16 @@ try {
         await page.waitForFunction(() => window.ready);
         await page.locator('#pageEditor p').first().click();
         await page.keyboard.press('End');
+        if (width <= 720) {
+            await page.locator('#mobileRailOpen').click();
+            await page.waitForFunction(() => document.getElementById('writerShell').classList.contains('is-rail-drawer-open'));
+        }
+        await page.locator('#quillMode').scrollIntoViewIfNeeded();
         await page.locator('#quillMode').click();
+        if (width <= 720 && await page.locator('#writerShell').evaluate(el => el.classList.contains('is-rail-drawer-open'))) {
+            await page.locator('#railToggle').click();
+        }
+        await page.locator('#pageEditor p').first().click();
         await page.waitForFunction(() => !document.querySelector('.writer-quill').hidden);
         await page.waitForFunction(() => document.querySelector('.writer-quill image')?.href.baseVal.endsWith('feather-real.png'));
         if (width === 390) {
