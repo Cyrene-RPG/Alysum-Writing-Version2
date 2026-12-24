@@ -1,22 +1,42 @@
 @media screen {
 html .writer-main .writer-page.is-phosphor-page {
     position: relative;
-    background-color: #031406;
+    background-color: #031206;
     background-image:
-        repeating-linear-gradient(#06240a00 0 2px, #0006 2px 3px),
-        radial-gradient(ellipse at 50% 40%, #0a3a14, #031406 70%);
-    color: #7dff8a;
+        url('/applications/editor/assets/skins/crt.svg'),
+        repeating-linear-gradient(#06240a00 0 2px, #00000055 2px 3px),
+        radial-gradient(ellipse at 50% 42%, #0c3e16, #021005 72%);
+    background-size: 160px 160px, 100% 3px, 100% 100%;
+    color: #86ff90;
     caret-color: transparent;
     font-family: 'Share Tech Mono', 'IBM Plex Mono', Consolas, monospace !important;
     font-size: 20px !important;
     line-height: 1.7;
     letter-spacing: 0.03em;
-    text-shadow: 0 0 6px #7dff8aaa, 0 0 18px #33ff88;
-    border: 14px solid #121812;
-    border-radius: 18px;
-    box-shadow: inset 0 0 50px #7dff8a22, 0 0 30px #041a08;
+    text-shadow: 0 0 6px #7dff8acc, 0 0 18px #33ff8888, 0 1px 0 #031206;
+    border: 22px solid #1a221a;
+    border-radius: 28px / 22px;
+    box-shadow:
+        inset 0 0 70px #7dff8a28,
+        inset 0 0 0 4px #2e382e,
+        inset 0 0 0 8px #0c140c,
+        0 0 0 2px #4a5448,
+        0 0 0 5px #121812,
+        0 0 48px #041a08,
+        0 16px 40px #000a;
     padding-top: 40px;
     padding-bottom: 72px;
+}
+.writer-page.is-phosphor-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(125deg, #ffffff2a 0 9%, transparent 22%),
+        radial-gradient(ellipse at 50% 120%, #0008, transparent 55%);
+    box-shadow: inset 0 0 90px #041a0888;
 }
 .writer-page.is-phosphor-page :is(p, span, li, blockquote, h1, h2, h3, font) {
     font-family: 'Share Tech Mono', 'IBM Plex Mono', Consolas, monospace !important;
@@ -25,8 +45,8 @@ html .writer-main .writer-page.is-phosphor-page {
 .writer-page.is-phosphor-page blockquote { border-color: #7dff8a66; }
 ::highlight(alysum-phosphor-bloom) { color: #e8ffe8; }
 .writer-phosphor-caret {
-    background: #b6ffbc;
-    box-shadow: 0 0 8px #7dff8a, 0 0 18px #3f8;
+    background: #c8ffce;
+    box-shadow: 0 0 8px #7dff8a, 0 0 18px #3f8, 0 0 2px #fff;
     border-radius: 1px;
 }
 .writer-phosphor-caret.is-writing { animation: phosphor-bloom 160ms ease-out; }
@@ -35,13 +55,7 @@ html .writer-main .writer-page.is-phosphor-page {
     to { transform: none; opacity: 0.85; }
 }
 .writer-phosphor-glass {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(135deg, #ffffff1a 0 14%, transparent 32%);
-    box-shadow: inset 0 0 80px #041a0888;
+    display: none;
 }
 html.is-typewriter.is-phosphor-mode .writer-main { background: #010604; }
 html.is-typewriter.is-phosphor-mode .writer-main .writer-page {

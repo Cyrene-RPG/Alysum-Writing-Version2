@@ -1,19 +1,20 @@
 @media screen {
 html .writer-main .writer-page.is-firebrand-page {
-    background-color: #2a1a12;
+    background-color: #26160f;
     background-image:
-        radial-gradient(ellipse at 10% 0%, #5a2a12aa, transparent 40%),
-        radial-gradient(ellipse at 90% 100%, #1a0c08, transparent 45%),
-        repeating-linear-gradient(12deg, #0000 0 10px, #0002 10px 11px),
-        linear-gradient(#3a2218, #1a100c);
-    color: #f0d2a8;
+        url('/applications/editor/assets/skins/char.svg'),
+        radial-gradient(ellipse at 8% 0%, #7a2e12aa, transparent 42%),
+        radial-gradient(ellipse at 92% 100%, #120806, transparent 48%),
+        linear-gradient(#3a2218, #160e0a);
+    background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%;
+    color: #f2d4aa;
     caret-color: #ffb060;
     font-family: 'IM Fell English SC', 'IM Fell English', Palatino, Georgia, serif !important;
     font-size: 22px !important;
     line-height: 1.7;
-    text-shadow: 0 0 6px #ff6a2033;
+    text-shadow: 0 0 8px #ff6a2038, 0 1px 0 #1a0c0888;
     border: 1px solid #5a2a1288;
-    box-shadow: inset 0 0 60px #0008, 0 10px 30px #0006;
+    box-shadow: inset 0 0 70px #0009, 0 12px 34px #0007;
     padding-top: 44px;
     padding-bottom: 80px;
 }
@@ -22,43 +23,33 @@ html .writer-main .writer-page.is-firebrand-page {
     color: inherit;
 }
 .writer-page.is-firebrand-page blockquote { border-color: #c4842a; }
-::highlight(alysum-firebrand-char) { color: #1a0c08; }
+::highlight(alysum-firebrand-char) {
+    color: #1a0c08;
+    background-color: #ff6a2020;
+}
 .writer-firebrand {
-    width: 36px;
-    height: 54px;
-    margin-left: -10px;
-    margin-top: -48px;
+    width: 64px;
+    height: 150px;
+    margin-left: -20px;
+    margin-top: -144px;
     transform: scale(var(--skin-scale, 0.88));
     transform-origin: 50% 100%;
+    filter: drop-shadow(0 0 8px #ff6a2066) drop-shadow(6px 10px 4px #0006);
 }
-.writer-firebrand-iron {
-    position: absolute;
-    left: 12px; top: 0;
-    width: 10px; height: 36px;
-    border-radius: 2px;
-    background: linear-gradient(#6a6e72, #2a2c2e);
-}
-.writer-firebrand-ember {
-    position: absolute;
-    left: 6px; bottom: 0;
-    width: 22px; height: 16px;
-    border-radius: 3px 3px 1px 1px;
-    background: radial-gradient(circle at 50% 70%, #fff2c8, #ff6a20 55%, #5a1208);
-    box-shadow: 0 0 10px #ff6a20cc;
-}
+.writer-firebrand svg { width: 100%; height: 100%; overflow: visible; }
 .writer-firebrand-smoke {
     position: absolute;
-    left: 8px; top: -10px;
-    width: 18px; height: 22px;
+    left: 12px; top: -8px;
+    width: 22px; height: 28px;
     border-radius: 50%;
-    background: radial-gradient(circle, #bbb6, transparent 70%);
+    background: radial-gradient(circle, #bbb8, transparent 70%);
     opacity: 0;
 }
-.writer-firebrand.is-writing .writer-firebrand-ember { animation: firebrand-glow 160ms ease-out; }
+.writer-firebrand.is-writing .writer-firebrand-iron { animation: firebrand-glow 160ms ease-out; }
 .writer-firebrand.is-writing .writer-firebrand-smoke { animation: firebrand-smoke 420ms ease-out; }
-.writer-firebrand.is-erasing .writer-firebrand-ember { filter: grayscale(1); }
+.writer-firebrand.is-erasing .writer-firebrand-iron { filter: grayscale(1); }
 @keyframes firebrand-glow {
-    from { transform: scale(1.25); filter: brightness(1.5); }
+    from { transform: scale(1.08); filter: brightness(1.45); }
     to { transform: none; }
 }
 @keyframes firebrand-smoke {
@@ -74,7 +65,7 @@ html.is-typewriter.is-firebrand-mode .writer-main .writer-page {
     html .writer-main .writer-page.is-firebrand-page { font-size: 19px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .writer-firebrand-ember, .writer-firebrand-smoke { animation: none !important; }
+    .writer-firebrand-iron, .writer-firebrand-smoke { animation: none !important; }
 }
 }
 @media print { .writer-firebrand { display: none !important; } }

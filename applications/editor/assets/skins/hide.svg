@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">
+  <filter id="g" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".55 .28" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="p" color-interpolation-filters="sRGB">
+    <feTurbulence type="turbulence" baseFrequency=".9" numOctaves="1" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 0 .4 0 0 1"/></feComponentTransfer>
+  </filter>
+  <rect width="180" height="180" fill="#5a3a18" opacity=".4" filter="url(#g)"/>
+  <rect width="180" height="180" fill="#c9a227" opacity=".12" filter="url(#p)"/>
+</svg>

@@ -1,35 +1,40 @@
 @media screen {
 html .writer-main .writer-page.is-dotmatrix-page {
     position: relative;
-    background-color: #f3f7ee;
+    background-color: #eef4e8;
     background-image:
-        repeating-linear-gradient(#d7ebcf 0 28px, #f7fbf2 28px 56px);
-    color: #1c2a1c;
+        url('/applications/editor/assets/skins/cotton.svg'),
+        repeating-linear-gradient(#d3ebc8 0 28px, #f4faf0 28px 56px);
+    background-size: 180px 180px, 100% 56px;
+    color: #1a281a;
     caret-color: transparent;
     font-family: 'Share Tech Mono', 'VT323', 'Courier New', monospace !important;
     font-size: 20px !important;
     line-height: 1.75;
     letter-spacing: 0.04em;
+    text-shadow: 0.3px 0 0 #1c2a1c33;
     border: 1px solid #8aa67a66;
     border-radius: 1px;
-    box-shadow: 0 8px 24px #0002;
+    box-shadow: 0 10px 28px #00000022, inset 0 0 40px #6a8a5a10;
     padding-top: 40px;
     padding-bottom: 72px;
-    padding-inline: 28px;
+    padding-inline: 32px;
 }
 .writer-page.is-dotmatrix-page::before,
 .writer-page.is-dotmatrix-page::after {
     content: '';
     position: absolute;
     top: 0; bottom: 0;
-    width: 16px;
+    width: 22px;
     background:
-        repeating-linear-gradient(#c9c2b0 0 10px, #efe8d8 10px 12px),
-        radial-gradient(circle at 50% 6px, #1c1c1c 2px, transparent 2.2px);
-    background-size: 100% 12px, 16px 12px;
+        radial-gradient(circle at 50% 7px, #1a1814 2.4px, transparent 2.6px),
+        linear-gradient(90deg, #cfc6b4, #efe8d6 40%, #b8ae9a);
+    background-size: 22px 14px, 100% 100%;
+    box-shadow: inset 0 0 6px #0003;
+    pointer-events: none;
 }
-.writer-page.is-dotmatrix-page::before { left: 0; }
-.writer-page.is-dotmatrix-page::after { right: 0; }
+.writer-page.is-dotmatrix-page::before { left: 0; border-right: 1px dashed #8a807044; }
+.writer-page.is-dotmatrix-page::after { right: 0; border-left: 1px dashed #8a807044; }
 .writer-page.is-dotmatrix-page :is(p, span, li, blockquote, h1, h2, h3, font) {
     font-family: 'Share Tech Mono', 'VT323', 'Courier New', monospace !important;
     color: inherit;
@@ -39,36 +44,41 @@ html .writer-main .writer-page.is-dotmatrix-page {
 .writer-dotmatrix-caret {
     width: 9px;
     background: #1d3a1d;
-    box-shadow: 0 0 0 1px #9dcc9d88;
+    box-shadow: 0 0 0 1px #9dcc9d88, 0 1px 0 #fff4;
 }
 .writer-dotmatrix {
     position: relative;
     flex: 0 0 auto;
-    height: 36px;
+    height: 52px;
     width: 100%;
-    background: linear-gradient(#3a3f3c, #1b1e1c);
-    box-shadow: inset 0 1px 0 #fff2;
+    background:
+        linear-gradient(#4a504c, #1a1e1c 55%, #0e100f);
+    box-shadow: inset 0 1px 0 #fff2, 0 -6px 12px #0004;
+}
+.writer-dotmatrix svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0 auto;
+    width: min(100%, 920px);
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 3px 2px #0007);
 }
 .writer-dotmatrix-rail {
     position: absolute;
-    left: 6%; right: 6%;
-    top: 10px;
-    height: 16px;
-    border-radius: 8px;
-    background: linear-gradient(#8b9088, #4a4e4a);
+    inset: 0;
+    pointer-events: none;
 }
 .writer-dotmatrix-head {
     position: absolute;
-    top: -6px;
-    width: 28px;
-    height: 28px;
-    margin-left: -14px;
-    border-radius: 3px;
-    background: linear-gradient(#d7ddd4, #6a706c);
-    border: 1px solid #222;
-    box-shadow: 0 2px 3px #0006;
+    top: 8px;
+    width: 54px;
+    height: 36px;
+    margin-left: -27px;
     transition: left 55ms linear;
 }
+.writer-dotmatrix-head svg { width: 100%; height: 100%; overflow: visible; }
 .writer-dotmatrix.is-feeding .writer-dotmatrix-rail { animation: dotmatrix-feed 180ms ease-out; }
 @keyframes dotmatrix-feed {
     from { transform: translateY(3px); }
