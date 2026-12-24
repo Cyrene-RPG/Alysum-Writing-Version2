@@ -180,13 +180,8 @@
                 </div>
                 <div class="writer-editor-actions" id="editorActionRow">
                     <div class="writer-editor-primary" id="editorPrimaryActions">
-                    <button type="button" id="focusMode" class="quote-button quote-primary" title="Focus mode" aria-label="Focus mode">Focus mode</button>
                     <button type="button" id="forceEditorSync" class="quote-button quote-primary" hidden>Force sync</button>
                     </div>
-                <div class="snippet-editor-action" id="editorActions"><button type="button" id="open-story-bible" class="quote-button" aria-expanded="false">Story Bible</button><button type="button" id="compare-drafts" class="quote-button" aria-haspopup="dialog" aria-expanded="false">Drafts / Reference</button><button type="button" id="share-snippet" class="quote-button" aria-haspopup="dialog">Share excerpt</button><button type="button" id="break-reminders" class="quote-button" aria-haspopup="dialog">Break reminders</button><button type="button" id="writer-background" class="quote-button" aria-haspopup="dialog" aria-expanded="false">Background</button><button type="button" id="custom-dictionaries" class="quote-button" aria-haspopup="dialog">Dictionaries</button><button type="button" id="writing-companion" class="quote-button" aria-haspopup="dialog">Writing Companion</button><button type="button" id="quillMode" class="quote-button" aria-pressed="false" title="Write on parchment with a feather quill">Quill mode</button>
-                    <button type="button" id="writing-timer" class="quote-button" aria-haspopup="dialog">Timer</button>
-                </div>
-                    <button type="button" id="editorSound" class="quote-button" aria-expanded="false" aria-controls="editorSoundPanel">Sound</button>
                 </div>
                 <div class="writer-toolbar" id="writerToolbar" role="toolbar" aria-label="Formatting">
                     <span class="writer-wordcount" aria-live="polite">
@@ -197,12 +192,40 @@
                 </div>
                 <div class="lib-preview hidden" id="libraryPreviewPane"></div>
             </section>
-            <aside class="writer-rail" id="writerRail" aria-label="Tools">
+            <aside class="writer-rail" id="writerRail" aria-label="Editor tools">
                 <div class="writer-rail-head">
-                    <p class="writer-rail-title">Listing look</p>
+                    <p class="writer-rail-title">Editor tools</p>
                     <button type="button" class="writer-tree-toggle" id="railToggle" aria-expanded="true" title="Hide sidebar">›</button>
                 </div>
-                <div class="writer-mobile-actions" id="writerMobileActions" aria-label="Editor tools"></div>
+                <div class="writer-mobile-actions" id="writerMobileActions" aria-label="Editor tools">
+                    <div class="snippet-editor-action" id="editorActions">
+                        <section class="writer-rail-group" data-rail-group="session" aria-labelledby="rail-session-title">
+                            <h3 class="writer-rail-heading" id="rail-session-title">Session</h3>
+                            <button type="button" id="focusMode" class="quote-button quote-primary" title="Focus mode" aria-label="Focus mode">Focus mode</button>
+                            <button type="button" id="writing-timer" class="quote-button" aria-haspopup="dialog">Timer</button>
+                            <button type="button" id="break-reminders" class="quote-button" aria-haspopup="dialog">Break reminders</button>
+                        </section>
+                        <section class="writer-rail-group writer-rail-group--mode" data-rail-group="mode">
+                            <button type="button" id="quillMode" class="quote-button" aria-pressed="false" title="Write on parchment with a feather quill">Quill</button>
+                        </section>
+                        <section class="writer-rail-group" data-rail-group="atmosphere" aria-labelledby="rail-atmosphere-title">
+                            <h3 class="writer-rail-heading" id="rail-atmosphere-title">Atmosphere</h3>
+                            <button type="button" id="editorSound" class="quote-button" aria-expanded="false" aria-controls="editorSoundPanel">Sound</button>
+                            <button type="button" id="writer-background" class="quote-button" aria-haspopup="dialog" aria-expanded="false">Background</button>
+                        </section>
+                        <section class="writer-rail-group" data-rail-group="references" aria-labelledby="rail-references-title">
+                            <h3 class="writer-rail-heading" id="rail-references-title">References</h3>
+                            <button type="button" id="open-story-bible" class="quote-button" aria-expanded="false">Story Bible</button>
+                            <button type="button" id="compare-drafts" class="quote-button" aria-haspopup="dialog" aria-expanded="false" title="Drafts / Reference">Drafts</button>
+                            <button type="button" id="writing-companion" class="quote-button" aria-haspopup="dialog">Writing Companion</button>
+                        </section>
+                        <section class="writer-rail-group" data-rail-group="tools" aria-labelledby="rail-tools-title">
+                            <h3 class="writer-rail-heading" id="rail-tools-title">Tools</h3>
+                            <button type="button" id="custom-dictionaries" class="quote-button" aria-haspopup="dialog">Dictionaries</button>
+                            <button type="button" id="share-snippet" class="quote-button" aria-haspopup="dialog">Share excerpt</button>
+                        </section>
+                    </div>
+                </div>
             </aside>
             <div class="writer-shell-backdrop" id="writerShellBackdrop" hidden aria-hidden="true"></div>
         </div>
