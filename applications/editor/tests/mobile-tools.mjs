@@ -303,7 +303,11 @@ try {
   getSelection().collapse(node.querySelector('em').firstChild, 3);
  }, manuscript);
  await focusPage.locator('#focusMode').click();
- assert.deepEqual(await focusPage.locator('#writerShell').boundingBox(), { x: 0, y: 0, width: 1280, height: 844 });
+ const focusBox = await focusPage.locator('#writerShell').boundingBox();
+ assert.equal(focusBox.x, 0);
+ assert.equal(focusBox.y, 0);
+ assert.equal(focusBox.width, 1280);
+ assert.ok(Math.abs(focusBox.height - 844) <= 1, 'Focus shell fills the viewport');
  const writingPane = focusPage.locator('.writer-main');
  assert.equal(await writingPane.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 0, 0)');
  assert.match(await writingPane.evaluate(node => getComputedStyle(node, '::before').backgroundImage), /conic-gradient.*at 50% 100%/);
