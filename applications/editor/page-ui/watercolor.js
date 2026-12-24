@@ -1,5 +1,6 @@
 import { createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { INK_PEN_RECORDING, mountSkinSound } from './writing-skin-sound.js';
+import { playWatercolor } from './writing-skin-voices.js';
 import { mountSkinSwatches } from './skin-swatches.js';
 
 const BRUSH = `
@@ -39,7 +40,6 @@ export function mountWatercolor({ pageEl, mode, host }) {
             if (isTyping) flash('alysum-watercolor-bloom', 720);
         },
     });
-    const swirl = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -47,12 +47,8 @@ export function mountWatercolor({ pageEl, mode, host }) {
         id: 'watercolor',
         label: 'Watercolor swirl',
         preference: 'alysum:editor:watercolor-sound',
-        play(context, { kind }) {
-            if (!swirl.get(context)) swirl.set(context, noiseBuffer(context, 0.24, 10));
-            if (kind === 'return') {
-                playTone(context, { frequency: 980, duration: 0.08, gain: 0.05, slide: 320 });
-                playTone(context, { frequency: 520, duration: 0.1, gain: 0.04 });
-            } else playNoise(context, swirl.get(context), { gain: 0.12, filterType: 'lowpass', frequency: 1200 });
-        },
+        sample: INK_PEN_RECORDING,
+        gap: 0.045,
+        play: playWatercolor,
     });
 }

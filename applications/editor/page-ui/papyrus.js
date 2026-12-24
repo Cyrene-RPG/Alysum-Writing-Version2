@@ -1,5 +1,6 @@
 import { createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { INK_PEN_RECORDING, mountSkinSound } from './writing-skin-sound.js';
+import { playPapyrus } from './writing-skin-voices.js';
 
 const REED = `
 <svg viewBox="0 0 28 200" aria-hidden="true" focusable="false">
@@ -39,7 +40,6 @@ export function mountPapyrus({ pageEl, mode, host }) {
             }
         },
     });
-    const sand = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -47,12 +47,7 @@ export function mountPapyrus({ pageEl, mode, host }) {
         id: 'papyrus',
         label: 'Reed grit',
         preference: 'alysum:editor:papyrus-sound',
-        play(context, { kind }) {
-            if (!sand.get(context)) sand.set(context, noiseBuffer(context, 0.16, 18));
-            if (kind === 'return') {
-                playTone(context, { frequency: 160, duration: 0.09, type: 'square', gain: 0.07 });
-                playNoise(context, sand.get(context), { gain: 0.16, rate: 0.5, filterType: 'lowpass', frequency: 700 });
-            } else playNoise(context, sand.get(context), { gain: 0.14, filterType: 'bandpass', frequency: 1300 });
-        },
+        sample: INK_PEN_RECORDING,
+        play: playPapyrus,
     });
 }

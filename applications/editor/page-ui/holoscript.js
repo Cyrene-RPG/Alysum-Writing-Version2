@@ -1,5 +1,6 @@
 import { createSkinDock, createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, playTone } from './writing-skin-sound.js';
+import { mountSkinSound } from './writing-skin-sound.js';
+import { playHoloscript } from './writing-skin-voices.js';
 
 export function mountHoloscript({ pageEl, mode, host }) {
     const overlay = createSkinOverlay('writer-holoscript-bar');
@@ -28,10 +29,6 @@ export function mountHoloscript({ pageEl, mode, host }) {
         id: 'holoscript',
         label: 'Holo tick',
         preference: 'alysum:editor:holoscript-sound',
-        play(context, { kind }) {
-            if (kind === 'delete') playTone(context, { frequency: 720, duration: 0.09, type: 'square', gain: 0.05, slide: 140 });
-            else if (kind === 'return') playTone(context, { frequency: 240, duration: 0.1, type: 'triangle', gain: 0.06 });
-            else playTone(context, { frequency: 1480, duration: 0.03, type: 'square', gain: 0.04 });
-        },
+        play: playHoloscript,
     });
 }
