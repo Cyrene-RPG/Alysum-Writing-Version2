@@ -1,15 +1,4 @@
-function caretRect(pageEl) {
-    const selection = document.getSelection();
-    if (!selection?.rangeCount || !pageEl.contains(selection.focusNode)) return null;
-    const range = document.createRange();
-    range.setStart(selection.focusNode, selection.focusOffset);
-    range.collapse(true);
-    const rect = range.getBoundingClientRect();
-    if (rect.height) return rect;
-    const node = selection.focusNode;
-    const block = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-    return block !== pageEl ? block.getBoundingClientRect() : null;
-}
+import { writingCaretRect } from "../writing-caret.js";
 
 export function mountTypewriter({ pageEl, editor, typewriterExit, focusMode = document.getElementById("focusMode") }) {
     const root = document.documentElement;
@@ -31,7 +20,7 @@ export function mountTypewriter({ pageEl, editor, typewriterExit, focusMode = do
         if (!writingPane || !scroller) return;
         const pane = writingPane.getBoundingClientRect();
         const page = pageEl.getBoundingClientRect();
-        const caret = caretRect(pageEl);
+        const caret = writingCaretRect(pageEl);
         const style = getComputedStyle(pageEl);
         const x = caret?.left ?? page.left + parseFloat(style.paddingLeft);
         const bottom = caret?.bottom ?? page.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight);
