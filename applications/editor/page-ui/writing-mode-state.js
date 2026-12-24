@@ -1,5 +1,11 @@
 const states = new WeakMap();
-const modes = new Set(['regular', 'quill', 'typewriter']);
+export const WRITING_MODES = [
+    'regular', 'quill', 'typewriter',
+    'letterpress', 'sumi', 'arcane', 'dotmatrix',
+    'chalkboard', 'watercolor', 'phosphor', 'firebrand',
+    'clay', 'goldwork', 'holoscript', 'papyrus',
+];
+const modes = new Set(WRITING_MODES);
 
 // One state owns the visual mode. Sound and saved chapter typography are separate.
 export function writingModeFor(pageEl, userId = 'device') {

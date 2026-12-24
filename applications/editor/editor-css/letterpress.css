@@ -1,0 +1,81 @@
+@media screen {
+html .writer-main .writer-page.is-letterpress-page {
+    background-color: #efe4cc;
+    background-image:
+        radial-gradient(#cbb89633 0.6px, transparent 0.8px),
+        repeating-linear-gradient(0deg, #d7c7a428 0 1px, transparent 1px 4px),
+        linear-gradient(90deg, #b0894a22, transparent 7%, transparent 93%, #b0894a22);
+    background-size: 7px 7px, 100% 5px, 100% 100%;
+    color: #2a2118;
+    caret-color: #3c2c1c;
+    font-family: 'Playfair Display', 'Libre Baskerville', Palatino, Georgia, serif !important;
+    font-size: 22px !important;
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+    text-shadow: 0.4px 0.5px 0 #7a624433;
+    border: 1px solid #b2946844;
+    border-radius: 2px;
+    box-shadow: 0 10px 28px #20140728, inset 0 0 50px #97723b14;
+    padding-top: 44px;
+    padding-bottom: 80px;
+}
+.writer-page.is-letterpress-page :is(p, span, li, blockquote, h1, h2, h3, font) {
+    font-family: 'Playfair Display', 'Libre Baskerville', Palatino, Georgia, serif !important;
+    color: inherit;
+}
+.writer-page.is-letterpress-page blockquote { border-color: #9a7a4e; }
+::highlight(alysum-letterpress-impression) { color: #120e0a; }
+.writer-letterpress {
+    width: 54px;
+    height: 70px;
+    margin-left: -18px;
+    margin-top: -70px;
+    transform: scale(var(--skin-scale, 0.88));
+    transform-origin: 50% 100%;
+}
+.writer-letterpress-slug {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+}
+.writer-letterpress-wood {
+    position: absolute;
+    left: 8px; right: 8px; top: 0; height: 46px;
+    border-radius: 3px 3px 2px 2px;
+    background:
+        repeating-linear-gradient(90deg, #6b3f1c 0 3px, #8a5628 3px 6px, #5a3316 6px 8px),
+        linear-gradient(#a56b34, #5c3318);
+    border: 1px solid #3a1f0d;
+    box-shadow: 2px 4px 5px #0004, inset 0 1px 0 #fff3;
+}
+.writer-letterpress-type {
+    position: absolute;
+    left: 14px; right: 14px; bottom: 0; height: 26px;
+    border-radius: 1px;
+    background: linear-gradient(#9aa0a4, #4a5054 55%, #2b3033);
+    box-shadow: inset 0 1px 0 #fff6, 0 2px 0 #1a1c1e;
+}
+.writer-letterpress.is-writing .writer-letterpress-slug { animation: letterpress-slam 90ms ease-out; }
+.writer-letterpress.is-returning .writer-letterpress-slug { animation: letterpress-lock 160ms ease-out; }
+@keyframes letterpress-slam {
+    from { transform: translateY(-14px); }
+    55% { transform: translateY(2px); }
+    to { transform: none; }
+}
+@keyframes letterpress-lock {
+    40% { transform: translateY(-8px) rotate(-4deg); }
+    to { transform: none; }
+}
+html.is-typewriter.is-letterpress-mode .writer-main { background: #211c16; }
+html.is-typewriter.is-letterpress-mode .writer-main .writer-page {
+    padding-top: calc(var(--focus-viewport-height, 100dvh) * 0.65);
+    padding-bottom: 35vh;
+}
+@media (max-width: 720px) {
+    html .writer-main .writer-page.is-letterpress-page { font-size: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .writer-letterpress-slug { animation: none !important; }
+}
+}
+@media print { .writer-letterpress { display: none !important; } }

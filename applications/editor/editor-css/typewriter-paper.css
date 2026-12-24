@@ -71,6 +71,7 @@
 .writer-mode-panel .writer-mode-buttons {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
     padding: 3px; background: #0003; border-radius: 8px;
+    max-height: min(16.5rem, 42vh); overflow-y: auto;
 }
 .writer-mode-panel .writer-mode-buttons .quote-button {
     width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 5px 3px;
@@ -79,12 +80,14 @@
 }
 .writer-mobile-actions .writer-mode-panel .writer-mode-buttons .quote-button { min-height: 44px; text-align: center; }
 .writer-mode-panel .writer-mode-sound .quote-button,
-.writer-mode-panel > .quill-color-trigger {
+.writer-mode-panel > .quill-color-trigger,
+.writer-mode-panel > .skin-swatch-trigger {
     min-height: 44px; width: 100%; margin: 0; padding: 7px 10px;
     border-radius: 7px; font-size: 12px; text-align: left;
 }
 .writer-mobile-actions .writer-mode-panel .writer-mode-sound .quote-button,
-.writer-mobile-actions .writer-mode-panel > .quill-color-trigger { min-height: 44px; }
+.writer-mobile-actions .writer-mode-panel > .quill-color-trigger,
+.writer-mobile-actions .writer-mode-panel > .skin-swatch-trigger { min-height: 44px; }
 @media print { .writer-mode-panel { display: none !important; } }
 
 .writer-mode-sound .quote-button[hidden] { display: none !important; }

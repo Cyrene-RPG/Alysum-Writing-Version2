@@ -1,0 +1,67 @@
+@media screen {
+html .writer-main .writer-page.is-arcane-page {
+    background-color: #140e0a;
+    background-image:
+        linear-gradient(32deg, #c9a22714 0 1px, transparent 1px 22px),
+        linear-gradient(148deg, #e8c37a10 0 1px, transparent 1px 26px),
+        radial-gradient(circle at 18% 24%, #3a241888 0 1px, transparent 2px),
+        radial-gradient(ellipse at 50% 0%, #5a3a1818, transparent 55%);
+    background-size: 28px 28px, 34px 34px, 16px 16px, 100% 100%;
+    color: #e8c37a;
+    caret-color: #ffefc0;
+    font-family: Cinzel, Palatino, Georgia, serif !important;
+    font-size: 21px !important;
+    line-height: 1.75;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 8px #c4842a55;
+    border: 1px solid #c9a22733;
+    box-shadow: 0 12px 40px #0008, inset 0 0 70px #0008;
+    padding-top: 48px;
+    padding-bottom: 80px;
+}
+.writer-page.is-arcane-page :is(p, span, li, blockquote, h1, h2, h3, font) {
+    font-family: Cinzel, Palatino, Georgia, serif !important;
+    color: inherit;
+}
+.writer-page.is-arcane-page blockquote { border-color: #c9a22766; }
+::highlight(alysum-arcane-flare) { color: #fff4c8; }
+.writer-arcane {
+    width: 72px;
+    height: 72px;
+    margin-left: -18px;
+    margin-top: -54px;
+    transform: scale(var(--skin-scale, 0.88));
+    filter: drop-shadow(0 0 8px #e8c37a88);
+}
+.writer-arcane svg { width: 100%; height: 100%; }
+.writer-arcane-sparks {
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    box-shadow:
+        8px -16px 0 -6px #ffd978,
+        -14px 4px 0 -7px #ffefc0,
+        18px 10px 0 -7px #e8c37a;
+    opacity: 0.15;
+}
+.writer-arcane.is-writing .writer-arcane-sigil { animation: arcane-spin 900ms linear infinite; }
+.writer-arcane.is-writing .writer-arcane-sparks { opacity: 1; animation: arcane-spark 180ms ease-out; }
+.writer-arcane.is-erasing { filter: grayscale(1) brightness(0.5); }
+@keyframes arcane-spin { to { transform: rotate(360deg); } }
+@keyframes arcane-spark {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: scale(1.4); opacity: 0; }
+}
+html.is-typewriter.is-arcane-mode .writer-main { background: #070504; }
+html.is-typewriter.is-arcane-mode .writer-main .writer-page {
+    padding-top: calc(var(--focus-viewport-height, 100dvh) * 0.65);
+    padding-bottom: 35vh;
+}
+@media (max-width: 720px) {
+    html .writer-main .writer-page.is-arcane-page { font-size: 18px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .writer-arcane-sigil, .writer-arcane-sparks { animation: none !important; }
+}
+}
+@media print { .writer-arcane { display: none !important; } }
