@@ -1,5 +1,6 @@
 import { createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { mountSkinSound } from './writing-skin-sound.js';
+import { playArcane } from './writing-skin-voices.js';
 
 const SIGIL = `
 <svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">
@@ -28,7 +29,6 @@ export function mountArcane({ pageEl, mode, host }) {
             if (isDelete) flash('alysum-arcane-flare', 240);
         },
     });
-    const ember = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -36,15 +36,6 @@ export function mountArcane({ pageEl, mode, host }) {
         id: 'arcane',
         label: 'Ember crackle',
         preference: 'alysum:editor:arcane-sound',
-        play(context, { kind }) {
-            if (!ember.get(context)) ember.set(context, noiseBuffer(context, 0.2, 22));
-            playNoise(context, ember.get(context), {
-                gain: kind === 'delete' ? 0.1 : 0.18,
-                rate: kind === 'return' ? 0.55 : 1.1,
-                filterType: 'bandpass',
-                frequency: kind === 'return' ? 480 : 1600,
-            });
-            if (kind === 'type') playTone(context, { frequency: 520, duration: 0.04, gain: 0.03 });
-        },
+        play: playArcane,
     });
 }

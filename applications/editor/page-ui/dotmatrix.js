@@ -1,5 +1,6 @@
 import { createSkinDock, createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { mountSkinSound } from './writing-skin-sound.js';
+import { playDotmatrix } from './writing-skin-voices.js';
 
 const RAIL = `
 <div class="writer-dotmatrix-rail">
@@ -36,7 +37,6 @@ export function mountDotmatrix({ pageEl, mode, host }) {
             }
         },
     });
-    const pins = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -44,15 +44,7 @@ export function mountDotmatrix({ pageEl, mode, host }) {
         id: 'dotmatrix',
         label: 'Print-head buzz',
         preference: 'alysum:editor:dotmatrix-sound',
-        play(context, { kind }) {
-            if (!pins.get(context)) pins.set(context, noiseBuffer(context, 0.08, 40));
-            if (kind === 'return') {
-                playTone(context, { frequency: 140, duration: 0.12, type: 'sawtooth', gain: 0.08 });
-                playNoise(context, pins.get(context), { gain: 0.2, rate: 0.5, filterType: 'lowpass', frequency: 600 });
-            } else {
-                playNoise(context, pins.get(context), { gain: 0.16, filterType: 'bandpass', frequency: 2400 });
-                playTone(context, { frequency: 1900, duration: 0.03, type: 'square', gain: 0.04 });
-            }
-        },
+        gap: 0.018,
+        play: playDotmatrix,
     });
 }

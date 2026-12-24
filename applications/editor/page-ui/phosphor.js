@@ -1,7 +1,6 @@
 import { createSkinDock, createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, playTone } from './writing-skin-sound.js';
-
-let drone;
+import { mountSkinSound } from './writing-skin-sound.js';
+import { playPhosphor, startPhosphorDrone } from './writing-skin-voices.js';
 
 export function mountPhosphor({ pageEl, mode, host }) {
     const overlay = createSkinOverlay('writer-phosphor-caret');
@@ -30,30 +29,8 @@ export function mountPhosphor({ pageEl, mode, host }) {
         id: 'phosphor',
         label: 'CRT whine',
         preference: 'alysum:editor:phosphor-sound',
-        startAmbient(context) {
-            if (drone) return;
-            const osc = context.createOscillator();
-            const amp = context.createGain();
-            const filter = context.createBiquadFilter();
-            osc.type = 'sawtooth';
-            osc.frequency.value = 58;
-            filter.type = 'lowpass';
-            filter.frequency.value = 240;
-            amp.gain.value = 0.018;
-            osc.connect(filter);
-            filter.connect(amp);
-            amp.connect(context.destination);
-            osc.start();
-            drone = osc;
-        },
-        stopAmbient() {
-            try { drone?.stop(); } catch { /* already ended */ }
-            drone = null;
-        },
-        play(context, { kind }) {
-            if (kind === 'return') playTone(context, { frequency: 880, duration: 0.12, type: 'square', gain: 0.06 });
-            else if (kind === 'delete') playTone(context, { frequency: 220, duration: 0.07, type: 'square', gain: 0.05, slide: 90 });
-            else playTone(context, { frequency: 1240, duration: 0.04, type: 'square', gain: 0.045 });
-        },
+        gap: 0.024,
+        startAmbient: startPhosphorDrone,
+        play: playPhosphor,
     });
 }

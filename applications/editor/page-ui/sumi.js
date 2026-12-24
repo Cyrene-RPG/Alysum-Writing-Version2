@@ -1,5 +1,6 @@
 import { createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { INK_PEN_RECORDING, mountSkinSound } from './writing-skin-sound.js';
+import { playSumi } from './writing-skin-voices.js';
 
 const BRUSH = `
 <svg viewBox="0 0 48 200" aria-hidden="true" focusable="false">
@@ -29,7 +30,6 @@ export function mountSumi({ pageEl, mode, host }) {
             if (isDelete) flash('alysum-sumi-bloom', 280);
         },
     });
-    const water = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -37,14 +37,8 @@ export function mountSumi({ pageEl, mode, host }) {
         id: 'sumi',
         label: 'Sumi water',
         preference: 'alysum:editor:sumi-sound',
-        play(context, { kind }) {
-            if (!water.get(context)) water.set(context, noiseBuffer(context, 0.22, 14));
-            if (kind === 'return') playTone(context, { frequency: 680, duration: 0.09, type: 'sine', gain: 0.07, slide: 220 });
-            else if (kind === 'delete') playNoise(context, water.get(context), { gain: 0.16, rate: 0.55, filterType: 'lowpass', frequency: 900 });
-            else {
-                playNoise(context, water.get(context), { gain: 0.14, filterType: 'highpass', frequency: 1400 });
-                playTone(context, { frequency: 240, duration: 0.05, gain: 0.03 });
-            }
-        },
+        sample: INK_PEN_RECORDING,
+        gap: 0.04,
+        play: playSumi,
     });
 }

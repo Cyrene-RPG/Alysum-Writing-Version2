@@ -126,6 +126,44 @@ try {
             assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
             assert.equal(await quill.getAttribute('aria-pressed'), 'false');
         }
+        async function checkExclusiveSound(name, aria, key) {
+            await choose(page.getByRole('button', { name, exact: true }));
+            const toggle = page.locator(`[aria-label="${aria}"]`);
+            assert.equal(await toggle.evaluate(el => !el.hidden), true, `${name} sound toggle is gated to that skin`);
+            assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+            const quiet = await page.evaluate(() => window.soundStarts);
+            await page.keyboard.type(' Silent');
+            assert.equal(await page.evaluate(() => window.soundStarts), quiet, `${name} is quiet until the toggle is on`);
+            await openTools(); await toggle.click(); await closeTools();
+            assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.evaluate(storageKey => localStorage.getItem(storageKey), key), 'on');
+            const before = await page.evaluate(() => window.soundStarts);
+            await page.keyboard.type(' Loud', { delay: 50 });
+            assert.ok(await page.evaluate(() => window.soundStarts) > before, `${name} plays while enabled`);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            const reduced = await page.evaluate(() => window.soundStarts);
+            await page.keyboard.type(' Still', { delay: 50 });
+            assert.ok(await page.evaluate(() => window.soundStarts) > reduced, `${name} still plays under reduced motion`);
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await page.evaluate(() => document.getElementById('pageEditor').blur());
+            const afterBlur = await page.evaluate(() => window.soundStarts);
+            await page.waitForTimeout(40);
+            assert.equal(await page.evaluate(() => window.soundStarts), afterBlur, `${name} stops voices on blur`);
+            await page.locator('#pageEditor p').first().click();
+            await page.keyboard.press('End');
+            await openTools(); await toggle.click(); await closeTools();
+            const muted = await page.evaluate(() => window.soundStarts);
+            await page.keyboard.type(' Mute');
+            assert.equal(await page.evaluate(() => window.soundStarts), muted, `${name} off switch mutes`);
+            await page.evaluate(html => { window.editor.setHtml(html); window.savedHtml = html; }, original);
+            await page.locator('#pageEditor p').first().click();
+            await page.keyboard.press('End');
+            return toggle;
+        }
+        const letterpressSound = await checkExclusiveSound('Letterpress', 'Letterpress clank', 'alysum:editor:letterpress-sound');
+        await choose(page.getByRole('button', { name: 'Chalkboard', exact: true }));
+        assert.equal(await letterpressSound.evaluate(el => el.hidden), true, 'Leaving a skin hides its sound toggle');
+        await checkExclusiveSound('Chalkboard', 'Chalk squeak', 'alysum:editor:chalkboard-sound');
         await choose(page.getByRole('button', { name: 'Phosphor', exact: true }));
         await page.evaluate(() => window.focusMode.setTypewriter(true));
         assert.equal(await page.locator('.writer-main-scroll').evaluate(el => getComputedStyle(el).maskImage), 'none', 'Focus keeps phosphor readable');

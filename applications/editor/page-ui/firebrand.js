@@ -1,5 +1,6 @@
 import { createSkinOverlay, mountWritingSkin } from './writing-skin.js';
-import { mountSkinSound, noiseBuffer, playNoise, playTone } from './writing-skin-sound.js';
+import { mountSkinSound } from './writing-skin-sound.js';
+import { playFirebrand } from './writing-skin-voices.js';
 
 export function mountFirebrand({ pageEl, mode, host }) {
     const overlay = createSkinOverlay('writer-firebrand', `
@@ -22,7 +23,6 @@ export function mountFirebrand({ pageEl, mode, host }) {
             if (isDelete) flash('alysum-firebrand-char', 220);
         },
     });
-    const hiss = new WeakMap();
     mountSkinSound({
         pageEl,
         mode,
@@ -30,14 +30,6 @@ export function mountFirebrand({ pageEl, mode, host }) {
         id: 'firebrand',
         label: 'Ember hiss',
         preference: 'alysum:editor:firebrand-sound',
-        play(context, { kind }) {
-            if (!hiss.get(context)) hiss.set(context, noiseBuffer(context, 0.2, 12));
-            playNoise(context, hiss.get(context), {
-                gain: kind === 'return' ? 0.22 : 0.16,
-                filterType: 'highpass',
-                frequency: kind === 'delete' ? 400 : 900,
-            });
-            if (kind === 'type') playTone(context, { frequency: 180, duration: 0.05, type: 'sawtooth', gain: 0.04 });
-        },
+        play: playFirebrand,
     });
 }
