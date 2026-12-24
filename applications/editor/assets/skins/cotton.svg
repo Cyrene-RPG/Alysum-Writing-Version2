@@ -1,14 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">
   <filter id="g" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="4" stitchTiles="stitch"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="5" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer>
   </filter>
   <filter id="p" color-interpolation-filters="sRGB">
-    <feTurbulence type="turbulence" baseFrequency=".08" numOctaves="2" stitchTiles="stitch"/>
+    <feTurbulence type="turbulence" baseFrequency=".07 .22" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".07"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer>
   </filter>
-  <rect width="180" height="180" fill="#c4a87a" opacity=".42" filter="url(#g)"/>
-  <rect width="180" height="180" fill="#8a6a3a" opacity=".22" filter="url(#p)"/>
+  <filter id="f" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 0 .6 0 0 1"/></feComponentTransfer>
+  </filter>
+  <rect width="180" height="180" fill="#c4a87a" opacity=".55" filter="url(#g)"/>
+  <rect width="180" height="180" fill="#8a6a3a" opacity=".28" filter="url(#p)"/>
+  <rect width="180" height="180" fill="#6a4a22" opacity=".16" filter="url(#f)"/>
 </svg>

@@ -3,9 +3,9 @@ html .writer-main .writer-page.is-watercolor-page {
     background-color: #f3efe6;
     background-image:
         url('/applications/editor/assets/skins/rag.svg'),
-        radial-gradient(ellipse at 28% 8%, #ffffff88, transparent 42%),
-        radial-gradient(ellipse at 78% 94%, #c8bca828, transparent 48%),
-        linear-gradient(90deg, #c8bca822, transparent 8%, transparent 92%, #c8bca822);
+        radial-gradient(ellipse at 28% 8%, #ffffffaa, transparent 42%),
+        radial-gradient(ellipse at 78% 94%, #c8bca832, transparent 48%),
+        linear-gradient(90deg, #c8bca830, transparent 8%, transparent 92%, #c8bca830);
     background-size: 200px 200px, 100% 100%, 100% 100%, 100% 100%;
     color: #2a221a;
     caret-color: var(--watercolor-pigment, #2f5da8);
@@ -14,8 +14,8 @@ html .writer-main .writer-page.is-watercolor-page {
     line-height: 1.62;
     text-shadow: 0 0 1.2px color-mix(in srgb, var(--watercolor-pigment, #2f5da8) 35%, transparent);
     border: 1px solid #b7aa9233;
-    border-radius: 3px 10px 4px 8px;
-    box-shadow: 0 12px 34px #2c241c1a, inset 0 0 48px #9aa8c014;
+    border-radius: 3px 12px 4px 10px;
+    box-shadow: 0 14px 38px #2c241c1e, inset 0 0 56px #9aa8c016, inset 0 1px 0 #fff8;
     padding-top: 46px;
     padding-bottom: 84px;
 }
@@ -29,15 +29,15 @@ html .writer-main .writer-page.is-watercolor-page {
     background-color: color-mix(in srgb, var(--watercolor-pigment, #2f5da8) 18%, transparent);
 }
 .writer-watercolor {
-    width: 70px;
-    height: 248px;
-    margin-top: -248px;
-    margin-left: -8px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(-18deg);
-    transform-origin: 14px 100%;
-    filter: drop-shadow(7px 11px 4px #38281033);
+    width: 96px;
+    height: 310px;
+    margin-top: -310px;
+    margin-left: -18px;
+    transform: scale(var(--skin-scale, 0.88)) rotate(-12deg);
+    transform-origin: 22px 100%;
+    filter: drop-shadow(8px 12px 5px #38281038);
 }
-.writer-watercolor svg { width: 100%; height: 100%; overflow: visible; }
+.writer-watercolor-brush { width: 100%; height: 100%; transform-origin: 22px 100%; }
 .writer-watercolor.is-writing .writer-watercolor-brush { animation: watercolor-stroke 220ms ease-in-out infinite alternate; }
 .writer-watercolor.is-returning .writer-watercolor-brush { animation: watercolor-rinse 180ms ease-out; }
 @keyframes watercolor-stroke {

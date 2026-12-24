@@ -15,7 +15,7 @@ html .writer-main .writer-page.is-dotmatrix-page {
     text-shadow: 0.3px 0 0 #1c2a1c33;
     border: 1px solid #8aa67a66;
     border-radius: 1px;
-    box-shadow: 0 10px 28px #00000022, inset 0 0 40px #6a8a5a10;
+    box-shadow: 0 12px 32px #00000028, inset 0 0 44px #6a8a5a14;
     padding-top: 40px;
     padding-bottom: 72px;
     padding-inline: 32px;
@@ -49,11 +49,11 @@ html .writer-main .writer-page.is-dotmatrix-page {
 .writer-dotmatrix {
     position: relative;
     flex: 0 0 auto;
-    height: 52px;
+    height: 88px;
     width: 100%;
     background:
-        linear-gradient(#4a504c, #1a1e1c 55%, #0e100f);
-    box-shadow: inset 0 1px 0 #fff2, 0 -6px 12px #0004;
+        linear-gradient(#5a605c, #1a1e1c 55%, #0e100f);
+    box-shadow: inset 0 1px 0 #fff2, 0 -8px 16px #0005;
 }
 .writer-dotmatrix svg {
     display: block;
@@ -72,13 +72,14 @@ html .writer-main .writer-page.is-dotmatrix-page {
 }
 .writer-dotmatrix-head {
     position: absolute;
-    top: 8px;
-    width: 54px;
-    height: 36px;
-    margin-left: -27px;
+    top: 6px;
+    width: 128px;
+    height: 78px;
+    margin-left: -64px;
     transition: left 55ms linear;
+    filter: drop-shadow(4px 6px 4px #0008);
 }
-.writer-dotmatrix-head svg { width: 100%; height: 100%; overflow: visible; }
+.writer-dotmatrix-head .writer-skin-photo { object-position: center; }
 .writer-dotmatrix.is-feeding .writer-dotmatrix-rail { animation: dotmatrix-feed 180ms ease-out; }
 @keyframes dotmatrix-feed {
     from { transform: translateY(3px); }

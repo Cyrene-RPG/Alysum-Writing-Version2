@@ -14,16 +14,18 @@ html .writer-main .writer-page.is-phosphor-page {
     line-height: 1.7;
     letter-spacing: 0.03em;
     text-shadow: 0 0 6px #7dff8acc, 0 0 18px #33ff8888, 0 1px 0 #031206;
-    border: 22px solid #1a221a;
-    border-radius: 28px / 22px;
+    border: 28px solid #161e16;
+    border-radius: 36px / 28px;
     box-shadow:
-        inset 0 0 70px #7dff8a28,
-        inset 0 0 0 4px #2e382e,
-        inset 0 0 0 8px #0c140c,
-        0 0 0 2px #4a5448,
-        0 0 0 5px #121812,
-        0 0 48px #041a08,
-        0 16px 40px #000a;
+        inset 0 0 80px #7dff8a28,
+        inset 0 0 0 5px #2a342a,
+        inset 0 0 0 10px #0c140c,
+        inset 0 0 0 13px #3a4438,
+        0 0 0 3px #4a5448,
+        0 0 0 8px #121812,
+        0 0 0 11px #2a3228,
+        0 0 56px #041a08,
+        0 18px 44px #000a;
     padding-top: 40px;
     padding-bottom: 72px;
 }
@@ -34,9 +36,10 @@ html .writer-main .writer-page.is-phosphor-page {
     pointer-events: none;
     border-radius: inherit;
     background:
-        linear-gradient(125deg, #ffffff2a 0 9%, transparent 22%),
-        radial-gradient(ellipse at 50% 120%, #0008, transparent 55%);
-    box-shadow: inset 0 0 90px #041a0888;
+        linear-gradient(125deg, #ffffff33 0 8%, transparent 20%),
+        radial-gradient(ellipse at 18% 12%, #ffffff18, transparent 28%),
+        radial-gradient(ellipse at 50% 120%, #0009, transparent 55%);
+    box-shadow: inset 0 0 110px #041a0888;
 }
 .writer-page.is-phosphor-page :is(p, span, li, blockquote, h1, h2, h3, font) {
     font-family: 'Share Tech Mono', 'IBM Plex Mono', Consolas, monospace !important;

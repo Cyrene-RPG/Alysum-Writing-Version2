@@ -14,6 +14,10 @@ export function isTypingInput(event) {
         && event.data && !/^[\r\n]+$/.test(event.data);
 }
 
+export function skinPhoto(src) {
+    return `<img class="writer-skin-photo" src="${src}" alt="" draggable="false">`;
+}
+
 export function createSkinOverlay(className, html = '') {
     const el = document.createElement('div');
     el.className = `writer-skin-tool ${className}`;

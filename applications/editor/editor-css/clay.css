@@ -3,8 +3,9 @@ html .writer-main .writer-page.is-clay-page {
     background-color: #b05a30;
     background-image:
         url('/applications/editor/assets/skins/clay.svg'),
+        radial-gradient(ellipse at 22% 12%, #e8a07066, transparent 42%),
         linear-gradient(118deg, #c97a4a, #9a4e28 52%, #6e3216);
-    background-size: 180px 180px, 100% 100%;
+    background-size: 180px 180px, 100% 100%, 100% 100%;
     color: #241208;
     caret-color: #3a1c10;
     font-family: Almendra, Palatino, Georgia, serif !important;
@@ -16,10 +17,10 @@ html .writer-main .writer-page.is-clay-page {
     border-image: url('/applications/editor/assets/skins/oak.svg') 20;
     border-radius: 5px;
     box-shadow:
-        inset 10px 0 22px #0004,
-        inset -12px 0 18px #fff2,
-        inset 0 8px 16px #fff1,
-        0 12px 32px #0005;
+        inset 12px 0 24px #0005,
+        inset -14px 0 20px #fff3,
+        inset 0 10px 18px #fff2,
+        0 14px 36px #0006;
     padding-top: 40px;
     padding-bottom: 72px;
 }
@@ -30,19 +31,18 @@ html .writer-main .writer-page.is-clay-page {
 .writer-page.is-clay-page blockquote { border-color: #5a2a16; }
 ::highlight(alysum-clay-wedge) { color: #140804; }
 .writer-clay {
-    width: 28px;
-    height: 148px;
-    margin-left: -8px;
-    margin-top: -142px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(-8deg);
+    width: 120px;
+    height: 268px;
+    margin-left: -28px;
+    margin-top: -258px;
+    transform: scale(var(--skin-scale, 0.88));
     transform-origin: 50% 100%;
-    filter: drop-shadow(5px 8px 3px #3a160844);
+    filter: drop-shadow(6px 10px 4px #3a160855);
 }
-.writer-clay svg { width: 100%; height: 100%; overflow: visible; }
 .writer-clay.is-writing { animation: clay-press 90ms ease-out; }
 @keyframes clay-press {
-    from { transform: translateY(-6px) rotate(-8deg); }
-    to { transform: rotate(-8deg); }
+    from { transform: translateY(-6px); }
+    to { transform: none; }
 }
 html.is-typewriter.is-clay-mode .writer-main { background: #2a160e; }
 html.is-typewriter.is-clay-mode .writer-main .writer-page {

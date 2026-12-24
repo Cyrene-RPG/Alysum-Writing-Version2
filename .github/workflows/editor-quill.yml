@@ -45,6 +45,7 @@ on:
       - 'applications/editor/page-ui/document.js'
       - 'applications/editor/assets/quill/**'
       - 'applications/editor/assets/typewriter/**'
+      - 'applications/editor/assets/skins/**'
       - 'applications/editor/tests/quill.mjs'
       - 'applications/editor/tests/writing-modes.mjs'
       - '.github/workflows/editor-quill.yml'

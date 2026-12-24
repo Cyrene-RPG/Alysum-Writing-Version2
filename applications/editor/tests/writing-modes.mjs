@@ -119,10 +119,17 @@ try {
             assert.equal(await page.locator('#pageEditor').innerHTML(), original, `${name} does not mutate chapter HTML`);
             assert.equal(await page.evaluate(() => window.savedHtml), originalSaved);
             assert.equal(await page.locator(`#pageEditor ${overlay}`).count(), 0, `${name} overlay stays outside the manuscript`);
+            assert.equal(await page.locator(overlay).evaluate(el => el.parentElement === document.body || el.closest('.writer-main') !== null), true, `${name} overlay lives on body or the writing pane`);
             await page.waitForFunction(sel => {
                 const el = document.querySelector(sel);
                 return Boolean(el) && !el.hidden;
             }, overlay);
+            const photoHost = overlay === '.writer-dotmatrix-caret' ? '.writer-dotmatrix-head' : overlay;
+            if (!['.writer-phosphor-caret', '.writer-holoscript-bar'].includes(overlay)) {
+                const photo = page.locator(`${photoHost} img.writer-skin-photo`);
+                assert.ok(await photo.count() >= 1, `${name} uses a photographed tool`);
+                assert.match(await photo.first().getAttribute('src'), /\.png$/);
+            }
             assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
             assert.equal(await quill.getAttribute('aria-pressed'), 'false');
         }

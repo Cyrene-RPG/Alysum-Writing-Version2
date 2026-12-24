@@ -4,7 +4,7 @@ html .writer-main .writer-page.is-holoscript-page {
     background-image:
         repeating-linear-gradient(#ffffff08 0 1px, transparent 1px 5px),
         radial-gradient(ellipse at 50% 28%, #1a2c62, #04060e 68%),
-        radial-gradient(ellipse at 50% 100%, #4fd8ff12, transparent 42%);
+        radial-gradient(ellipse at 50% 100%, #4fd8ff18, transparent 42%);
     color: #8ef4ff;
     caret-color: transparent;
     font-family: Orbitron, Rajdhani, sans-serif !important;
@@ -12,8 +12,11 @@ html .writer-main .writer-page.is-holoscript-page {
     line-height: 1.75;
     letter-spacing: 0.08em;
     text-shadow: 1px 0 #ff4fd855, -1px 0 #4fd8ff77, 0 0 14px #4fd8ff99;
-    border: 1px solid #4fd8ff33;
-    box-shadow: 0 0 48px #4fd8ff22, inset 0 0 60px #4fd8ff14;
+    border: 1px solid #4fd8ff44;
+    box-shadow:
+        0 0 56px #4fd8ff28,
+        inset 0 0 80px #4fd8ff18,
+        inset 0 0 0 1px #8ef4ff22;
     padding-top: 44px;
     padding-bottom: 80px;
 }
@@ -60,8 +63,10 @@ html .writer-main .writer-page.is-holoscript-page {
     pointer-events: none;
     background:
         radial-gradient(ellipse at 50% 82%, transparent 38%, #000b),
-        linear-gradient(180deg, #4fd8ff08, transparent 18%);
-    box-shadow: inset 0 0 90px #4fd8ff22;
+        linear-gradient(180deg, #4fd8ff10, transparent 18%);
+    box-shadow:
+        inset 0 0 110px #4fd8ff28,
+        inset 0 18px 40px #4fd8ff14;
 }
 html.is-typewriter.is-holoscript-mode .writer-main { background: #02030a; }
 html.is-typewriter.is-holoscript-mode .writer-main .writer-page {
