@@ -32,7 +32,7 @@ html .writer-main .writer-page.is-firebrand-page {
     height: 300px;
     margin-left: -28px;
     margin-top: -286px;
-    transform: scale(var(--skin-scale, 0.88));
+    transform: scale(var(--skin-scale, 0.88)) rotate(16deg);
     transform-origin: 50% 100%;
     filter: drop-shadow(0 0 12px #ff6a2066) drop-shadow(8px 12px 5px #0007);
 }

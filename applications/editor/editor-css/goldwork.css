@@ -29,7 +29,7 @@ html .writer-main .writer-page.is-goldwork-page {
     height: 280px;
     margin-left: -16px;
     margin-top: -268px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(8deg);
+    transform: scale(var(--skin-scale, 0.88)) rotate(28deg);
     transform-origin: 50% 100%;
     filter: drop-shadow(4px 10px 4px #3a2a1040);
 }
