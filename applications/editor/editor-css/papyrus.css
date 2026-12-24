@@ -30,7 +30,7 @@ html .writer-main .writer-page.is-papyrus-page {
     height: 300px;
     margin-top: -300px;
     margin-left: -16px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(-4deg);
+    transform: scale(var(--skin-scale, 0.88)) rotate(32deg);
     transform-origin: 18px 100%;
     filter: drop-shadow(7px 11px 4px #38281044);
 }

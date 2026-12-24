@@ -35,7 +35,7 @@ html .writer-main .writer-page.is-sumi-page {
     height: 310px;
     margin-top: -310px;
     margin-left: -18px;
-    transform: scale(var(--skin-scale, 0.88)) rotate(var(--sumi-lean, -8deg));
+    transform: scale(var(--skin-scale, 0.88)) rotate(calc(32deg + var(--sumi-lean, 0deg)));
     transform-origin: 22px 100%;
     filter: drop-shadow(8px 12px 5px #38281040);
 }

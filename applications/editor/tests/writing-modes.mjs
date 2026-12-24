@@ -130,6 +130,17 @@ try {
                 assert.ok(await photo.count() >= 1, `${name} uses a photographed tool`);
                 assert.match(await photo.first().getAttribute('src'), /\.png$/);
             }
+            if (!['.writer-phosphor-caret', '.writer-holoscript-bar', '.writer-dotmatrix-caret'].includes(overlay)) {
+                const deg = await page.locator(overlay).evaluate(el => {
+                    const matrix = new DOMMatrix(getComputedStyle(el).transform);
+                    return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
+                });
+                assert.ok(Math.abs(deg) >= 9, `${name} sits at a writing angle, not hanging vertical (${deg.toFixed(1)}deg)`);
+            }
+            if (name === 'Clay') {
+                const borderImage = await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).borderImageSource);
+                assert.equal(borderImage, 'none', 'Clay is a tablet, not an oak picture frame');
+            }
             assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
             assert.equal(await quill.getAttribute('aria-pressed'), 'false');
         }

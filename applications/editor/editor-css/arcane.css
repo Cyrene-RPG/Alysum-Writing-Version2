@@ -37,7 +37,7 @@ html .writer-main .writer-page.is-arcane-page {
     height: 340px;
     margin-left: -62px;
     margin-top: -318px;
-    transform: scale(var(--skin-scale, 0.88));
+    transform: scale(var(--skin-scale, 0.88)) rotate(10deg);
     transform-origin: 50% 94%;
     filter: drop-shadow(0 0 14px #e8c37a66) drop-shadow(10px 16px 8px #0008);
 }
