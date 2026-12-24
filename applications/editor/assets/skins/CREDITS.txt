@@ -1,0 +1,2 @@
+Exclusive-skin tool photographs are original generated cutouts for Alysum
+writing-mode overlays. They sit on document.body, never inside chapter HTML.

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160">
   <filter id="g" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".9 .12" numOctaves="2" stitchTiles="stitch"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".85 .1" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
   </filter>
   <filter id="v" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".12 .9" numOctaves="2" stitchTiles="stitch"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".1 .85" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".26"/></feComponentTransfer>
   </filter>
-  <rect width="160" height="160" fill="#c9b894" opacity=".2" filter="url(#g)"/>
-  <rect width="160" height="160" fill="#bba67e" opacity=".16" filter="url(#v)"/>
+  <rect width="160" height="160" fill="#c9b894" opacity=".38" filter="url(#g)"/>
+  <rect width="160" height="160" fill="#bba67e" opacity=".3" filter="url(#v)"/>
 </svg>

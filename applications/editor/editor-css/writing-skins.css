@@ -18,6 +18,15 @@
     z-index: 65;
     contain: layout style;
 }
+.writer-skin-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom center;
+    pointer-events: none;
+    user-select: none;
+}
 .writer-skin-tool[hidden] { display: none !important; }
 .writer-skin-dock[hidden] { display: none !important; }
 .writer-page[data-skin-caret='1'] { caret-color: transparent; }

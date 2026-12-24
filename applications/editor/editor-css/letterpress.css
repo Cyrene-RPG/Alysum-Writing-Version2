@@ -3,9 +3,9 @@ html .writer-main .writer-page.is-letterpress-page {
     background-color: #efe3c8;
     background-image:
         url('/applications/editor/assets/skins/cotton.svg'),
-        radial-gradient(ellipse at 32% 10%, #fff8e860, transparent 58%),
-        radial-gradient(ellipse at 86% 92%, #c9a56a28, transparent 48%),
-        linear-gradient(90deg, #a1772528, transparent 8%, transparent 92%, #8d611f2a);
+        radial-gradient(ellipse at 32% 10%, #fff8e888, transparent 58%),
+        radial-gradient(ellipse at 86% 92%, #c9a56a32, transparent 48%),
+        linear-gradient(90deg, #8a611f40, transparent 7%, transparent 93%, #7a541c38);
     background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%;
     color: #221910;
     caret-color: #3c2c1c;
@@ -15,11 +15,12 @@ html .writer-main .writer-page.is-letterpress-page {
     letter-spacing: 0.012em;
     text-shadow: 0.55px 0.7px 0 #7a62442e;
     border: 1px solid #b2946848;
-    border-radius: 1px;
+    border-radius: 1px 4px 2px 1px;
     box-shadow:
-        0 12px 34px #2014072e,
-        inset 0 0 70px #97723b16,
-        inset 0 1px 0 #fff8;
+        0 14px 38px #20140733,
+        inset 0 0 80px #97723b1c,
+        inset 0 1px 0 #fff9,
+        inset 0 -18px 28px #8a6a3a12;
     padding-top: 44px;
     padding-bottom: 80px;
 }
@@ -33,15 +34,14 @@ html .writer-main .writer-page.is-letterpress-page {
     background-color: #2a1c1020;
 }
 .writer-letterpress {
-    width: 72px;
-    height: 108px;
-    margin-left: -26px;
-    margin-top: -108px;
+    width: 128px;
+    height: 236px;
+    margin-left: -48px;
+    margin-top: -236px;
     transform: scale(var(--skin-scale, 0.88));
     transform-origin: 50% 100%;
-    filter: drop-shadow(7px 10px 4px #20140740);
+    filter: drop-shadow(10px 14px 6px #20140755);
 }
-.writer-letterpress svg { width: 100%; height: 100%; overflow: visible; }
 .writer-letterpress-slug {
     position: absolute;
     inset: 0;

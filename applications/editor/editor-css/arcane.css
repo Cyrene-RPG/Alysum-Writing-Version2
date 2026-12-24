@@ -1,12 +1,12 @@
 @media screen {
 html .writer-main .writer-page.is-arcane-page {
-    background-color: #120c08;
+    background-color: #1a100a;
     background-image:
         url('/applications/editor/assets/skins/hide.svg'),
-        radial-gradient(ellipse at 50% 0%, #5a3a1822, transparent 52%),
-        radial-gradient(ellipse at 18% 80%, #000a, transparent 48%),
-        linear-gradient(32deg, #c9a22710 0 1px, transparent 1px 28px);
-    background-size: 180px 180px, 100% 100%, 100% 100%, 28px 28px;
+        radial-gradient(ellipse at 28% 8%, #7a542822, transparent 46%),
+        radial-gradient(ellipse at 82% 88%, #000c, transparent 52%),
+        linear-gradient(118deg, #3a241488, transparent 22%, transparent 78%, #0a0604cc);
+    background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%;
     color: #efd08a;
     caret-color: #ffefc0;
     font-family: Cinzel, Palatino, Georgia, serif !important;
@@ -14,8 +14,12 @@ html .writer-main .writer-page.is-arcane-page {
     line-height: 1.75;
     letter-spacing: 0.04em;
     text-shadow: 0 0 10px #c4842a55, 0 1px 0 #3a241888;
-    border: 1px solid #c9a22733;
-    box-shadow: 0 14px 44px #000a, inset 0 0 80px #0009, inset 0 0 0 1px #c9a22714;
+    border: 1px solid #c9a22744;
+    box-shadow:
+        0 16px 48px #000a,
+        inset 0 0 90px #0008,
+        inset 0 1px 0 #c9a22722,
+        inset 0 -24px 40px #0006;
     padding-top: 48px;
     padding-bottom: 80px;
 }
@@ -29,28 +33,36 @@ html .writer-main .writer-page.is-arcane-page {
     background-color: #c9a22722;
 }
 .writer-arcane {
-    width: 86px;
-    height: 86px;
-    margin-left: -22px;
-    margin-top: -62px;
+    width: 168px;
+    height: 340px;
+    margin-left: -62px;
+    margin-top: -318px;
     transform: scale(var(--skin-scale, 0.88));
-    filter: drop-shadow(0 0 10px #e8c37a99) drop-shadow(0 8px 6px #0006);
+    transform-origin: 50% 94%;
+    filter: drop-shadow(0 0 14px #e8c37a66) drop-shadow(10px 16px 8px #0008);
 }
-.writer-arcane svg { width: 100%; height: 100%; overflow: visible; }
+.writer-arcane-sigil { width: 100%; height: 100%; transform-origin: 50% 94%; }
 .writer-arcane-sparks {
     position: absolute;
-    inset: 12px;
+    left: 28%; right: 28%;
+    bottom: 4%;
+    height: 28%;
     border-radius: 50%;
     box-shadow:
         10px -18px 2px -5px #ffd978,
         -16px 6px 2px -6px #ffefc0,
         20px 12px 2px -6px #e8c37a;
     opacity: 0.12;
+    pointer-events: none;
 }
-.writer-arcane.is-writing .writer-arcane-sigil { animation: arcane-spin 900ms linear infinite; }
+.writer-arcane.is-writing .writer-arcane-sigil { animation: arcane-stamp 140ms ease-out; }
 .writer-arcane.is-writing .writer-arcane-sparks { opacity: 1; animation: arcane-spark 180ms ease-out; }
-.writer-arcane.is-erasing { filter: grayscale(1) brightness(0.5); }
-@keyframes arcane-spin { to { transform: rotate(360deg); } }
+.writer-arcane.is-erasing { filter: grayscale(1) brightness(0.55); }
+@keyframes arcane-stamp {
+    from { transform: translateY(-18px) rotate(-5deg); }
+    58% { transform: translateY(3px); }
+    to { transform: none; }
+}
 @keyframes arcane-spark {
     from { transform: scale(0.4); opacity: 1; }
     to { transform: scale(1.4); opacity: 0; }
