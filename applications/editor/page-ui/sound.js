@@ -7,6 +7,7 @@ import {
     youtubeEmbedUrl,
 } from '/core/atmosphere/model.js';
 import { bindYoutubePlayer, withPlayerOrigin } from '/js/editor/sound-youtube.js';
+import { atmosphereGroup } from './page/rail-groups.js';
 
 export function mountEditorSound({
     root = document,
@@ -50,10 +51,17 @@ export function mountEditorSound({
     function writeStored() {
         try { store?.setItem(SOUND_STORAGE_KEY, JSON.stringify(prefs)); } catch { /* ignore quota */ }
     }
+    function railHost() {
+        return atmosphereGroup(root) || sidebar || root.getElementById('editorActionRow');
+    }
     function placeOnBar(node) {
-        const row = (!phone.matches && sidebar) || root.getElementById('editorActionRow');
+        const row = railHost();
         if (row) {
-            if (node.parentNode !== row) row.append(node);
+            if (node.parentNode !== row) {
+                const background = row.querySelector('#writer-background');
+                if (background) background.before(node);
+                else row.append(node);
+            }
             return;
         }
         if (!node.parentNode) (actions || root.body).append(node);
@@ -87,9 +95,12 @@ export function mountEditorSound({
             <button type="button" class="quote-button" id="editorSoundHide" hidden>Hide video</button>
             <p class="writer-sound-error" data-sound-error role="alert" hidden></p>
         `;
-        const row = root.getElementById('editorActionRow');
-        if (row) row.after(node);
-        else (actions || root.body).after(node);
+        const host = railHost();
+        if (host) {
+            const background = host.querySelector('#writer-background');
+            if (background) background.before(node);
+            else host.append(node);
+        } else (actions || root.body).after(node);
         return node;
     }
     function ensureControls() {
@@ -114,7 +125,7 @@ export function mountEditorSound({
             if (host.parentNode !== root.body) root.body.append(host);
             return;
         }
-        const row = root.getElementById('editorActionRow');
+        const row = railHost();
         if (row) {
             placeOnBar(host);
             return;

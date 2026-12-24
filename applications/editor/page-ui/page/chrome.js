@@ -1,4 +1,5 @@
 import { mountKeyboardViewport } from "./keyboard-viewport.js";
+import { arrangeRailGroups, watchRailGroups } from "./rail-groups.js";
 
 const TREE_COLLAPSE_KEY = "alysum:editor:chapters-collapsed";
 const RAIL_COLLAPSE_KEY = "alysum:editor:rail-collapsed";
@@ -48,27 +49,18 @@ export function mountWriterChrome({
         actionRow.id = "editorActionRow";
         actionRow.className = "writer-editor-actions";
         toolbar.before(actionRow);
-        const existingActions = document.getElementById("editorActions");
-        if (existingActions) actionRow.append(existingActions);
     }
-    if (actionRow && !document.getElementById("focusMode")) {
+    if (!document.getElementById("focusMode")) {
         const focus = document.createElement("button");
         focus.type = "button";
         focus.id = "focusMode";
         focus.className = "quote-button quote-primary";
         focus.textContent = "Focus mode";
         focus.title = "Focus mode";
-        actionRow.append(focus);
+        focus.setAttribute("aria-label", "Focus mode");
+        (document.getElementById("editorActions") || actionRow)?.append(focus);
     }
     ensurePrimaryActions(actionRow);
-    const soundBtn = document.getElementById("editorSound");
-    const soundControls = document.getElementById("editorSoundControls");
-    if (actionRow && soundBtn && soundBtn.parentElement !== actionRow) {
-        actionRow.append(soundBtn);
-    }
-    if (actionRow && soundControls && !document.documentElement.classList.contains("is-typewriter")) {
-        if (soundControls.parentElement !== actionRow) actionRow.append(soundControls);
-    }
     function ensurePrimaryActions(row) {
         if (!row) return null;
         let primaryNode = document.getElementById("editorPrimaryActions");
@@ -78,12 +70,7 @@ export function mountWriterChrome({
             primaryNode.className = "writer-editor-primary";
         }
         if (row.firstElementChild !== primaryNode) row.prepend(primaryNode);
-        const focus = document.getElementById("focusMode");
         const sync = document.getElementById("forceEditorSync");
-        if (focus) {
-            focus.classList.add("quote-primary");
-            if (focus.parentElement !== primaryNode) primaryNode.append(focus);
-        }
         if (sync) {
             sync.classList.add("quote-primary");
             if (sync.parentElement !== primaryNode) primaryNode.append(sync);
@@ -93,23 +80,22 @@ export function mountWriterChrome({
     const editorActions = document.getElementById("editorActions");
     const mobileActions = document.getElementById("writerMobileActions");
     const railTitle = document.querySelector("#writerRail .writer-rail-title");
-    const desktopRailTitle = railTitle?.textContent;
-    const actionsAnchor = editorActions ? document.createComment("Editor action row") : null;
-    if (actionsAnchor) editorActions.before(actionsAnchor);
     function syncEditorActions() {
-        const inDrawer = !document.documentElement.classList.contains("is-typewriter");
-        if (editorActions && mobileActions && actionsAnchor?.parentNode) {
-            if (inDrawer && editorActions.parentNode !== mobileActions) mobileActions.prepend(editorActions);
-            else if (!inDrawer && editorActions.parentNode !== actionsAnchor.parentNode) actionsAnchor.after(editorActions);
+        if (editorActions && mobileActions && editorActions.parentNode !== mobileActions) {
+            mobileActions.prepend(editorActions);
         }
-        if (railTitle) railTitle.textContent = !mobileQuery.matches && shell?.classList.contains("is-preview") ? desktopRailTitle : "Editor tools";
+        arrangeRailGroups(document.getElementById("writerRail"));
+        if (railTitle) {
+            const preview = !mobileQuery.matches && shell?.classList.contains("is-preview");
+            railTitle.textContent = preview ? "Listing look" : "Editor tools";
+        }
     }
     syncEditorActions();
-    // Typewriter hides the sidebars; keep the existing action row available there.
+    watchRailGroups(document.getElementById("writerRail"));
     const actionObserver = new MutationObserver(syncEditorActions);
     actionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     mobileActions?.addEventListener("click", (event) => {
-        if (mobileQuery.matches && event.target.closest("#open-story-bible, #compare-drafts, #share-snippet, #break-reminders, #writer-background, #writing-companion, #writing-timer")) setRailDrawerOpen(false);
+        if (mobileQuery.matches && event.target.closest("#open-story-bible, #compare-drafts, #share-snippet, #break-reminders, #writer-background, #writing-companion, #writing-timer, #focusMode, #custom-dictionaries")) setRailDrawerOpen(false);
     }, true);
 
     function syncBackdrop() {
