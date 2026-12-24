@@ -1,4 +1,4 @@
-import { createSkinOverlay, mountWritingSkin, skinPhoto } from './writing-skin.js';
+import { createSkinOverlay, mountWritingSkin, placeSkinTool, skinPhoto } from './writing-skin.js';
 import { mountSkinSound } from './writing-skin-sound.js';
 import { playFirebrand } from './writing-skin-voices.js';
 
@@ -12,10 +12,7 @@ export function mountFirebrand({ pageEl, mode, host }) {
         id: 'firebrand',
         overlay,
         onCaret(rect, { scale }) {
-            if (!rect) return;
-            overlay.style.left = `${rect.left}px`;
-            overlay.style.top = `${rect.bottom}px`;
-            overlay.style.setProperty('--skin-scale', scale);
+            placeSkinTool(overlay, rect, { scale });
         },
         onInput(event, { flash, isTyping, isDelete }) {
             if (isTyping) flash('alysum-firebrand-char', 480);

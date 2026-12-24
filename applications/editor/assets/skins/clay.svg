@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360">
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220">
   <filter id="lumps" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" stitchTiles="stitch"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".042" numOctaves="3" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".48"/></feComponentTransfer>
   </filter>
   <filter id="pits" color-interpolation-filters="sRGB">
-    <feTurbulence type="turbulence" baseFrequency=".32" numOctaves="2" stitchTiles="stitch"/>
+    <feTurbulence type="turbulence" baseFrequency=".16" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="discrete" tableValues="0 0 .12 0 .4 0 0 .75 0"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 .28 0 0 .65 0 0"/></feComponentTransfer>
   </filter>
-  <filter id="grit" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+  <filter id="slick" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+    <feComponentTransfer><feFuncA type="linear" slope=".22"/></feComponentTransfer>
   </filter>
-  <rect width="360" height="360" fill="#4a2c18" opacity=".5" filter="url(#lumps)"/>
-  <rect width="360" height="360" fill="#1c1008" opacity=".28" filter="url(#pits)"/>
-  <rect width="360" height="360" fill="#2a1810" opacity=".16" filter="url(#grit)"/>
+  <rect width="220" height="220" fill="#4a1c0c" opacity=".58" filter="url(#lumps)"/>
+  <rect width="220" height="220" fill="#100604" opacity=".5" filter="url(#pits)"/>
+  <rect width="220" height="220" fill="#8a3a14" opacity=".2" filter="url(#slick)"/>
 </svg>

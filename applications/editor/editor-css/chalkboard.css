@@ -32,12 +32,11 @@ html .writer-main .writer-page.is-chalkboard-page {
 .writer-page.is-chalkboard-page blockquote { border-color: #d9d2c0; }
 ::highlight(alysum-chalkboard-mark) { color: #ffffff; }
 .writer-chalkboard {
+    --tip-x: 3px;
+    --tip-y: 42px;
     width: 196px;
     height: 64px;
-    margin-left: -10px;
-    margin-top: -40px;
     transform: scale(var(--skin-scale, 0.88)) rotate(calc(-32deg + var(--chalk-lean, 0deg)));
-    transform-origin: 10px 80%;
     filter: drop-shadow(4px 6px 3px #0007);
 }
 .writer-chalkboard-stick {

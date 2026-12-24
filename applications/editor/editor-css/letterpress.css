@@ -34,18 +34,16 @@ html .writer-main .writer-page.is-letterpress-page {
     background-color: #2a1c1020;
 }
 .writer-letterpress {
+    --tip-x: 95px;
+    --tip-y: 231px;
     width: 128px;
     height: 236px;
-    margin-left: -48px;
-    margin-top: -236px;
     transform: scale(var(--skin-scale, 0.88)) rotate(14deg);
-    transform-origin: 50% 100%;
     filter: drop-shadow(10px 14px 6px #20140755);
 }
 .writer-letterpress-slug {
     position: absolute;
     inset: 0;
-    transform-origin: 50% 100%;
 }
 .writer-letterpress.is-writing .writer-letterpress-slug { animation: letterpress-slam 90ms ease-out; }
 .writer-letterpress.is-returning .writer-letterpress-slug { animation: letterpress-lock 160ms ease-out; }

@@ -1,4 +1,4 @@
-import { createSkinDock, createSkinOverlay, mountWritingSkin, skinPhoto } from './writing-skin.js';
+import { createSkinDock, createSkinOverlay, mountWritingSkin, placeSkinTool, skinPhoto } from './writing-skin.js';
 import { mountSkinSound } from './writing-skin-sound.js';
 import { playGoldwork } from './writing-skin-voices.js';
 
@@ -37,10 +37,7 @@ export function mountGoldwork({ pageEl, mode, host }) {
         overlay,
         dock,
         onCaret(rect, { scale }) {
-            if (!rect) return;
-            overlay.style.left = `${rect.left}px`;
-            overlay.style.top = `${rect.bottom}px`;
-            overlay.style.setProperty('--skin-scale', scale);
+            placeSkinTool(overlay, rect, { scale });
         },
         onInput(event, { flash, isTyping, isDelete }) {
             if (isTyping) flash('alysum-goldwork-stitch', 340);

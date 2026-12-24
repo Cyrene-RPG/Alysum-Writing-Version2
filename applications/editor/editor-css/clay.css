@@ -1,30 +1,34 @@
 @media screen {
 html .writer-main .writer-page.is-clay-page {
-    background-color: #9a6840;
+    background-color: #7a3e1c;
     background-image:
         url('/applications/editor/assets/skins/clay.svg'),
-        radial-gradient(ellipse at 16% 8%, #f0d2a855, transparent 34%),
-        radial-gradient(ellipse at 78% 92%, #3a201488, transparent 48%),
-        linear-gradient(168deg, #c4a070 0%, #9a6640 46%, #6a4024 100%);
-    background-repeat: no-repeat;
-    background-size: cover, 100% 100%, 100% 100%, 100% 100%;
+        radial-gradient(ellipse at 22% 10%, #c4844a44, transparent 38%),
+        radial-gradient(ellipse at 80% 88%, #1a0808aa, transparent 52%),
+        linear-gradient(165deg, #a85a2e 0%, #7a3e1c 44%, #5a2814 78%, #3a180c 100%);
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-size: 220px 220px, 100% 100%, 100% 100%, 100% 100%;
     background-origin: border-box;
     background-clip: border-box;
-    color: #241408;
-    caret-color: #3a1c10;
+    color: #4a2814;
+    caret-color: #2a140c;
     font-family: Almendra, Palatino, Georgia, serif !important;
     font-size: 23px !important;
     line-height: 1.68;
-    letter-spacing: 0.03em;
-    text-shadow: 0.6px 1.2px 0 #5a301866, 0 -0.4px 0 #e8c49a22;
-    border: 18px solid #5a301855;
-    border-radius: 18px 22px 16px 20px;
+    letter-spacing: 0.04em;
+    text-shadow:
+        0 -1px 0 #1a0804cc,
+        0 1px 0 #d4a070aa,
+        1px 1px 1px #1a080466;
+    border: 22px solid #6a3218;
+    border-radius: 22px 28px 18px 24px;
     box-shadow:
-        inset 0 1px 0 #f0d8b055,
-        inset 0 0 0 11px #4a281433,
-        inset 18px 22px 36px #f4dcb838,
-        inset -22px -26px 42px #24100866,
-        0 18px 40px #0007;
+        inset 0 1px 0 #e8c49a66,
+        inset 0 0 0 10px #4a201233,
+        inset 16px 18px 34px #f0c8a030,
+        inset -20px -24px 40px #1a080888,
+        inset 0 0 80px #3a160822,
+        0 18px 40px #0008;
     padding-top: 40px;
     padding-bottom: 72px;
 }
@@ -33,17 +37,19 @@ html .writer-main .writer-page.is-clay-page {
     color: inherit;
 }
 .writer-page.is-clay-page blockquote { border-color: #5a2a16; }
-::highlight(alysum-clay-wedge) { color: #140804; }
+::highlight(alysum-clay-wedge) {
+    color: #2a140c;
+    text-shadow: 0 -1px 0 #0a0402, 0 1px 0 #c4844a88;
+}
 .writer-clay {
+    --tip-x: 135px;
+    --tip-y: 275px;
     width: 168px;
     height: 280px;
-    margin-left: -36px;
-    margin-top: -248px;
     transform: scale(var(--skin-scale, 0.88)) rotate(calc(-22deg + var(--clay-lean, 0deg)));
-    transform-origin: 78% 96%;
     filter: drop-shadow(8px 12px 5px #3a160866);
 }
-.writer-clay-stylus { width: 100%; height: 100%; transform-origin: 78% 96%; }
+.writer-clay-stylus { width: 100%; height: 100%; }
 .writer-clay.is-writing .writer-clay-stylus { animation: clay-press 90ms ease-out; }
 @keyframes clay-press {
     from { transform: translateY(-6px); }

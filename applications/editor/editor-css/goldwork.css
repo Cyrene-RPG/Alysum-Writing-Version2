@@ -25,15 +25,14 @@ html .writer-main .writer-page.is-goldwork-page {
 .writer-page.is-goldwork-page blockquote { border-color: #c9a227; }
 ::highlight(alysum-goldwork-stitch) { color: #c9a227; }
 .writer-goldwork {
+    --tip-x: 18px;
+    --tip-y: 275px;
     width: 72px;
     height: 280px;
-    margin-left: -16px;
-    margin-top: -268px;
     transform: scale(var(--skin-scale, 0.88)) rotate(28deg);
-    transform-origin: 50% 100%;
     filter: drop-shadow(4px 10px 4px #3a2a1040);
 }
-.writer-goldwork-needle { width: 100%; height: 100%; transform-origin: 50% 100%; }
+.writer-goldwork-needle { width: 100%; height: 100%; }
 .writer-goldwork-snip { display: none; }
 .writer-goldwork.is-writing .writer-goldwork-needle { animation: goldwork-draw 140ms ease-out; }
 .writer-goldwork.is-erasing .writer-goldwork-needle { opacity: 0.35; }

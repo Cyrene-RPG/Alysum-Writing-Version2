@@ -1,4 +1,4 @@
-import { createSkinOverlay, joltPage, mountWritingSkin, skinPhoto } from './writing-skin.js';
+import { createSkinOverlay, joltPage, mountWritingSkin, placeSkinTool, skinPhoto } from './writing-skin.js';
 import { mountSkinSound } from './writing-skin-sound.js';
 import { playClay } from './writing-skin-voices.js';
 
@@ -10,11 +10,7 @@ export function mountClay({ pageEl, mode, host }) {
         id: 'clay',
         overlay,
         onCaret(rect, { scale, lastX }) {
-            if (!rect) return;
-            overlay.style.left = `${rect.left}px`;
-            overlay.style.top = `${rect.bottom}px`;
-            overlay.style.setProperty('--skin-scale', scale);
-            overlay.style.setProperty('--clay-lean', `${Math.max(-6, Math.min(6, (rect.left - (lastX ?? rect.left)) * 0.12))}deg`);
+            placeSkinTool(overlay, rect, { scale, lastX, leanVar: '--clay-lean', leanMax: 6 });
         },
         onInput(event, { flash, isTyping, isReturn, reducedMotion, pageEl: page }) {
             if (isTyping) flash('alysum-clay-wedge', 300);

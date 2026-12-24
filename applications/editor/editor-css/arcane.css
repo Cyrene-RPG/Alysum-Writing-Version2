@@ -33,15 +33,14 @@ html .writer-main .writer-page.is-arcane-page {
     background-color: #c9a22722;
 }
 .writer-arcane {
+    --tip-x: 80px;
+    --tip-y: 334px;
     width: 168px;
     height: 340px;
-    margin-left: -62px;
-    margin-top: -318px;
     transform: scale(var(--skin-scale, 0.88)) rotate(10deg);
-    transform-origin: 50% 94%;
     filter: drop-shadow(0 0 14px #e8c37a66) drop-shadow(10px 16px 8px #0008);
 }
-.writer-arcane-sigil { width: 100%; height: 100%; transform-origin: 50% 94%; }
+.writer-arcane-sigil { width: 100%; height: 100%; }
 .writer-arcane-sparks {
     position: absolute;
     left: 28%; right: 28%;

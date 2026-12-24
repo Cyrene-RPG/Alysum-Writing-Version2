@@ -136,10 +136,73 @@ try {
                     return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
                 });
                 assert.ok(Math.abs(deg) >= 9, `${name} sits at a writing angle, not hanging vertical (${deg.toFixed(1)}deg)`);
+                const tip = await page.evaluate(async (sel) => {
+                    const el = document.querySelector(sel);
+                    const img = el.querySelector('img.writer-skin-photo');
+                    const selection = document.getSelection();
+                    const range = document.createRange();
+                    range.setStart(selection.focusNode, selection.focusOffset);
+                    range.collapse(true);
+                    const caret = range.getClientRects()[0] || range.getBoundingClientRect();
+                    const st = getComputedStyle(el);
+                    const [ox, oy] = st.transformOrigin.split(' ').map(parseFloat);
+                    const originX = parseFloat(el.style.left) + parseFloat(st.marginLeft) + ox;
+                    const originY = parseFloat(el.style.top) + parseFloat(st.marginTop) + oy;
+                    await img.decode();
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const { data, width: iw } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const wide = el.clientWidth > el.clientHeight * 1.6;
+                    let edge = wide ? iw : 0;
+                    for (let i = 0; i < data.length; i += 4) {
+                        if (data[i + 3] <= 24) continue;
+                        const x = (i / 4) % iw, y = Math.floor((i / 4) / iw);
+                        if (wide) edge = Math.min(edge, x); else edge = Math.max(edge, y);
+                    }
+                    let sx = 0, sy = 0, n = 0;
+                    for (let i = 0; i < data.length; i += 4) {
+                        if (data[i + 3] <= 24) continue;
+                        const x = (i / 4) % iw, y = Math.floor((i / 4) / iw);
+                        if (wide ? x <= edge + 8 : y >= edge - 8) { sx += x; sy += y; n++; }
+                    }
+                    const boxW = el.clientWidth, boxH = el.clientHeight;
+                    const fit = Math.min(boxW / img.naturalWidth, boxH / img.naturalHeight);
+                    const pos = getComputedStyle(img).objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : 0.5);
+                    return {
+                        ox, oy, originX, originY,
+                        tipX: pos[0] * (boxW - img.naturalWidth * fit) + (sx / n) * fit,
+                        tipY: pos[1] * (boxH - img.naturalHeight * fit) + (sy / n) * fit,
+                        caretLeft: caret.left, caretTop: caret.top, caretBottom: caret.bottom,
+                    };
+                }, overlay);
+                assert.ok(Math.abs(tip.ox - tip.tipX) < 10, `${name} origin tracks the photo tip x (${tip.ox.toFixed(1)} vs ${tip.tipX.toFixed(1)})`);
+                assert.ok(Math.abs(tip.oy - tip.tipY) < 10, `${name} origin tracks the photo tip y (${tip.oy.toFixed(1)} vs ${tip.tipY.toFixed(1)})`);
+                assert.ok(Math.abs(tip.originX - tip.caretLeft) < 12, `${name} tip sits on the caret (${tip.originX.toFixed(1)} vs ${tip.caretLeft.toFixed(1)})`);
+                assert.ok(tip.originY >= tip.caretTop - 10 && tip.originY <= tip.caretBottom + 10, `${name} tip sits on the writing line`);
             }
             if (name === 'Clay') {
-                const borderImage = await page.locator('#pageEditor').evaluate(el => getComputedStyle(el).borderImageSource);
-                assert.equal(borderImage, 'none', 'Clay is a tablet, not an oak picture frame');
+                const look = await page.locator('#pageEditor').evaluate(el => {
+                    const st = getComputedStyle(el);
+                    return { borderImage: st.borderImageSource, repeat: st.backgroundRepeat, shadow: st.textShadow, size: st.backgroundSize };
+                });
+                assert.equal(look.borderImage, 'none', 'Clay is a tablet, not an oak picture frame');
+                assert.match(look.repeat, /repeat/, 'Clay texture tiles as wet clay');
+                assert.ok((look.shadow.match(/rgb/g) || []).length >= 2, 'Clay glyphs are impressed, not flat ink');
+                assert.match(look.size, /220px/, 'Clay pits stay visible instead of stretching like paper');
+            }
+            if (name === 'Papyrus') {
+                const painted = await page.locator('#pageEditor').evaluate(el => ({
+                    images: [getComputedStyle(el).backgroundImage, getComputedStyle(el, '::before').backgroundImage, getComputedStyle(el, '::after').backgroundImage].join(' '),
+                    size: getComputedStyle(el).backgroundSize,
+                }));
+                assert.doesNotMatch(painted.images, /oak\.svg/, 'Papyrus is plant-strip, not oak-framed gold');
+                assert.match(painted.size, /240px/, 'Papyrus tiles crossed pith strips');
+                const pith = await page.evaluate(async () => (await fetch('/applications/editor/assets/skins/pith.svg')).text());
+                assert.match(pith, /<rect y="/, 'Papyrus has horizontal plant strips');
+                assert.match(pith, /<rect x="/, 'Papyrus has vertical plant strips');
             }
             assert.equal(await typewriter.getAttribute('aria-pressed'), 'false');
             assert.equal(await quill.getAttribute('aria-pressed'), 'false');
