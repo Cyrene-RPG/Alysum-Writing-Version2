@@ -1,4 +1,4 @@
-import { createSkinOverlay, mountWritingSkin, skinPhoto } from './writing-skin.js';
+import { createSkinOverlay, mountWritingSkin, placeSkinTool, skinPhoto } from './writing-skin.js';
 import { INK_PEN_RECORDING, mountSkinSound } from './writing-skin-sound.js';
 import { playPapyrus } from './writing-skin-voices.js';
 
@@ -17,10 +17,7 @@ export function mountPapyrus({ pageEl, mode, host }) {
             }
         },
         onCaret(rect, { scale }) {
-            if (!rect) return;
-            overlay.style.left = `${rect.left}px`;
-            overlay.style.top = `${rect.bottom}px`;
-            overlay.style.setProperty('--skin-scale', scale);
+            placeSkinTool(overlay, rect, { scale });
         },
         onInput(event, { flash, isTyping, isReturn, reducedMotion, pageEl: page }) {
             if (isTyping) flash('alysum-papyrus-grit', 360);

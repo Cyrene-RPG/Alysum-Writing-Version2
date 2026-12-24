@@ -1,12 +1,12 @@
 @media screen {
 html .writer-main .writer-page.is-papyrus-page {
     position: relative;
-    background-color: #e4cc9e;
+    background-color: #e6d5aa;
     background-image:
         url('/applications/editor/assets/skins/pith.svg'),
-        radial-gradient(ellipse at 30% 8%, #f4e4bc77, transparent 48%),
-        linear-gradient(#ead9b0, #c9ae78);
-    background-size: 200px 200px, 100% 100%, 100% 100%;
+        radial-gradient(ellipse at 30% 8%, #f4e8cc55, transparent 48%),
+        linear-gradient(#ead9b0, #d8c498);
+    background-size: 240px 240px, 100% 100%, 100% 100%;
     color: #3a2812;
     caret-color: #5a3a18;
     font-family: 'Eagle Lake', MedievalSharp, Palatino, serif !important;
@@ -26,15 +26,14 @@ html .writer-main .writer-page.is-papyrus-page {
 .writer-page.is-papyrus-page blockquote { border-color: #8a6232; }
 ::highlight(alysum-papyrus-grit) { color: #241808; }
 .writer-papyrus {
+    --tip-x: 35px;
+    --tip-y: 295px;
     width: 72px;
     height: 300px;
-    margin-top: -300px;
-    margin-left: -16px;
     transform: scale(var(--skin-scale, 0.88)) rotate(32deg);
-    transform-origin: 18px 100%;
     filter: drop-shadow(7px 11px 4px #38281044);
 }
-.writer-papyrus-reed { width: 100%; height: 100%; transform-origin: 18px 100%; }
+.writer-papyrus-reed { width: 100%; height: 100%; }
 .writer-papyrus.is-writing .writer-papyrus-reed { animation: papyrus-stroke 170ms ease-in-out infinite alternate; }
 .writer-papyrus.is-returning .writer-papyrus-reed { animation: papyrus-lift 150ms ease-out; }
 @keyframes papyrus-stroke {
@@ -49,22 +48,20 @@ html .writer-main .writer-page.is-papyrus-page {
 .writer-page.is-papyrus-page::after {
     content: '';
     position: absolute;
-    top: 12px;
-    bottom: 12px;
-    width: 22px;
-    border-radius: 11px;
+    top: 0;
+    bottom: 0;
+    width: 16px;
     background:
-        url('/applications/editor/assets/skins/oak.svg'),
-        repeating-linear-gradient(#c9a36a 0 7px, #8a6232 7px 9px);
-    background-size: 120px 120px, 100% 16px;
-    box-shadow:
-        inset 0 0 0 2px #5a3a18,
-        inset 2px 0 4px #fff3,
-        3px 0 8px #0004;
+        repeating-linear-gradient(180deg,
+            #ead9b0 0 5px,
+            #d2b888 5px 9px,
+            #c4a870 9px 12px,
+            #e2c994 12px 18px);
+    box-shadow: inset 0 0 8px #8a623244;
     pointer-events: none;
 }
-.writer-page.is-papyrus-page::before { left: 8px; }
-.writer-page.is-papyrus-page::after { right: 8px; }
+.writer-page.is-papyrus-page::before { left: 0; }
+.writer-page.is-papyrus-page::after { right: 0; }
 .writer-page.is-papyrus-page.is-ratcheting::before,
 .writer-page.is-papyrus-page.is-ratcheting::after { animation: papyrus-ratchet 180ms ease-out; }
 @keyframes papyrus-ratchet {

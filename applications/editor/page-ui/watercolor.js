@@ -1,4 +1,4 @@
-import { createSkinOverlay, mountWritingSkin, skinPhoto } from './writing-skin.js';
+import { createSkinOverlay, mountWritingSkin, placeSkinTool, skinPhoto } from './writing-skin.js';
 import { INK_PEN_RECORDING, mountSkinSound } from './writing-skin-sound.js';
 import { playWatercolor } from './writing-skin-voices.js';
 import { mountSkinSwatches } from './skin-swatches.js';
@@ -23,10 +23,7 @@ export function mountWatercolor({ pageEl, mode, host }) {
         hideNativeCaret: false,
         onEnabled(on) { swatches.setEnabled(on); if (!on) pageEl.style.removeProperty('--watercolor-pigment'); },
         onCaret(rect, { scale }) {
-            if (!rect) return;
-            overlay.style.left = `${rect.left}px`;
-            overlay.style.top = `${rect.bottom}px`;
-            overlay.style.setProperty('--skin-scale', scale);
+            placeSkinTool(overlay, rect, { scale });
         },
         onInput(event, { flash, isTyping }) {
             if (isTyping) flash('alysum-watercolor-bloom', 720);

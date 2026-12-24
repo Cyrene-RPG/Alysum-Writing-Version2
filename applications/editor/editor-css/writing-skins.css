@@ -18,6 +18,30 @@
     z-index: 65;
     contain: layout style;
 }
+.writer-letterpress,
+.writer-sumi,
+.writer-arcane,
+.writer-chalkboard,
+.writer-watercolor,
+.writer-firebrand,
+.writer-clay,
+.writer-goldwork,
+.writer-papyrus {
+    margin-left: calc(-1 * var(--tip-x));
+    margin-top: calc(-1 * var(--tip-y));
+    transform-origin: var(--tip-x) var(--tip-y);
+}
+.writer-letterpress-slug,
+.writer-sumi-brush,
+.writer-arcane-sigil,
+.writer-chalkboard-stick,
+.writer-watercolor-brush,
+.writer-firebrand-iron,
+.writer-clay-stylus,
+.writer-goldwork-needle,
+.writer-papyrus-reed {
+    transform-origin: var(--tip-x) var(--tip-y);
+}
 .writer-skin-photo {
     display: block;
     width: 100%;

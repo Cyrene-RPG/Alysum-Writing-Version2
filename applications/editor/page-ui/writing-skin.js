@@ -18,6 +18,17 @@ export function skinPhoto(src) {
     return `<img class="writer-skin-photo" src="${src}" alt="" draggable="false">`;
 }
 
+export function placeSkinTool(overlay, rect, { scale, leanVar, lastX, lean = 0.12, leanMax = 8 } = {}) {
+    if (!overlay || !rect) return;
+    overlay.style.left = `${rect.left}px`;
+    overlay.style.top = `${rect.bottom - rect.height * 0.18}px`;
+    overlay.style.setProperty('--skin-scale', scale);
+    if (leanVar) {
+        const deg = Math.max(-leanMax, Math.min(leanMax, (rect.left - (lastX ?? rect.left)) * lean));
+        overlay.style.setProperty(leanVar, `${deg}deg`);
+    }
+}
+
 export function createSkinOverlay(className, html = '') {
     const el = document.createElement('div');
     el.className = `writer-skin-tool ${className}`;

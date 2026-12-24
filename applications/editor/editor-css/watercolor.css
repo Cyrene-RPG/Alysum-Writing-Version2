@@ -29,15 +29,14 @@ html .writer-main .writer-page.is-watercolor-page {
     background-color: color-mix(in srgb, var(--watercolor-pigment, #2f5da8) 18%, transparent);
 }
 .writer-watercolor {
+    --tip-x: 32px;
+    --tip-y: 305px;
     width: 96px;
     height: 310px;
-    margin-top: -310px;
-    margin-left: -18px;
     transform: scale(var(--skin-scale, 0.88)) rotate(34deg);
-    transform-origin: 22px 100%;
     filter: drop-shadow(8px 12px 5px #38281038);
 }
-.writer-watercolor-brush { width: 100%; height: 100%; transform-origin: 22px 100%; }
+.writer-watercolor-brush { width: 100%; height: 100%; }
 .writer-watercolor.is-writing .writer-watercolor-brush { animation: watercolor-stroke 220ms ease-in-out infinite alternate; }
 .writer-watercolor.is-returning .writer-watercolor-brush { animation: watercolor-rinse 180ms ease-out; }
 @keyframes watercolor-stroke {
