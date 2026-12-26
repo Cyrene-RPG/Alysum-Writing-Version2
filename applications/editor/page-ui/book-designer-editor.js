@@ -1,4 +1,5 @@
 import { addBlankChapter, addPastedText, plainTextFromHtml, removeImportedChapter } from "./book-designer-import.js";
+import { applyEditorFormat, htmlFromClipboard, insertPastedHtml } from "./book-designer-format.js";
 import {
     chapterEditorHtml,
     editorHtmlFromNode,
@@ -24,7 +25,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     editor.setAttribute("aria-labelledby", "bd-editor-title");
     editor.innerHTML = `<header><div><h2 id="bd-editor-title">Book editor</h2><p>Write or paste chapters. The page proof updates as you go.</p></div><button type="button" data-done>Done</button></header>
         <div class="bd-editor-body"><aside><div class="bd-editor-tools"><button type="button" data-add>Add chapter</button><button type="button" data-paste-toggle>Paste manuscript</button></div><label class="bd-editor-paste" hidden>Paste a chapter or a whole manuscript<textarea data-paste></textarea><button type="button" data-paste-add>Add pasted text</button></label><nav aria-label="Chapters"></nav></aside>
-        <section><label>Chapter title<input data-title></label><div class="bd-verse-bar"><p>Verse numbers</p><div class="bd-verse-pad">${versePadButtons()}<button type="button" data-verse-next>Next</button></div><p>Click a number to drop it in. Click a number already in the chapter to shrink it.</p></div><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chapter text" data-placeholder="Paste or write this chapter…"></div><footer><span data-words></span><button type="button" data-remove>Remove chapter</button></footer></section></div>
+        <section><label>Chapter title<input data-title></label><div class="bd-verse-bar"><div class="bd-format-bar"><button type="button" data-format="bold" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-format="italic" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-format="underline" title="Underline (Ctrl+U)"><u>U</u></button></div><p>Verse numbers</p><div class="bd-verse-pad">${versePadButtons()}<button type="button" data-verse-next>Next</button></div><p>Click a number to drop it in. Click a number already in the chapter to shrink it. Paste from Bible.com to keep italics, bold, small caps, and verse numbers.</p></div><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chapter text" data-placeholder="Paste or write this chapter…"></div><footer><span data-words></span><button type="button" data-remove>Remove chapter</button></footer></section></div>
         <p role="status"></p>`;
     document.body.append(editor);
     editor.showModal();
@@ -113,12 +114,24 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     body.addEventListener("focus", rememberRange);
     body.addEventListener("paste", (event) => {
         event.preventDefault();
-        const text = String(event.clipboardData?.getData("text/plain") || "").replace(/\r\n?/g, "\n");
-        if (!text) return;
-        document.execCommand("insertText", false, text);
+        const pasted = htmlFromClipboard(event.clipboardData?.getData("text/html"), event.clipboardData?.getData("text/plain"));
+        if (!pasted.html) return;
+        if (pasted.title && /^(Chapter \d+|Untitled)$/i.test(title.value.trim())) title.value = pasted.title;
+        savedRange = insertPastedHtml(body, pasted.html, savedRange);
+        const first = body.querySelector("p");
+        if (pasted.title && first && first.textContent.trim() === pasted.title) first.remove();
+        repairVerseMarks(body);
+        ensureEditorBody(body);
         schedule();
     });
     body.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && ["b", "i", "u"].includes(key)) {
+            event.preventDefault();
+            savedRange = applyEditorFormat(body, key === "b" ? "bold" : key === "i" ? "italic" : "underline", savedRange);
+            schedule();
+            return;
+        }
         if (event.key !== "Enter") return;
         event.preventDefault();
         document.execCommand("insertParagraph");
@@ -143,8 +156,15 @@ export function openBookEditor(ctx, { chapterId } = {}) {
         rememberRange();
         schedule();
     });
-    editor.querySelector(".bd-verse-pad").addEventListener("mousedown", (event) => {
+    editor.querySelector(".bd-verse-bar").addEventListener("mousedown", (event) => {
         if (event.target.closest("button")) event.preventDefault();
+    });
+    editor.querySelector(".bd-format-bar").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-format]");
+        if (!button) return;
+        savedRange = applyEditorFormat(body, button.dataset.format, savedRange);
+        schedule();
+        body.focus();
     });
     editor.querySelector(".bd-verse-pad").addEventListener("click", (event) => {
         const button = event.target.closest("button");

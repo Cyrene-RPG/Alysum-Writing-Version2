@@ -148,12 +148,16 @@
 .bd-book-editor [data-title]{font:600 22px Georgia,serif;padding:10px 12px}
 .bd-verse-bar{display:grid;gap:6px}
 .bd-verse-bar p{margin:0;color:var(--muted,inherit);font-size:12px}
-.bd-verse-pad{display:flex;flex-wrap:wrap;gap:6px}
+.bd-verse-pad,.bd-format-bar{display:flex;flex-wrap:wrap;gap:6px}
 .bd-verse-pad button{min-width:36px;padding:6px 8px;font:700 13px/1 Georgia,serif}
 .bd-verse-pad [data-verse-next]{min-width:auto;padding:6px 10px;font:650 12px/1 system-ui,sans-serif}
+.bd-format-bar button{min-width:36px;padding:6px 10px}
 .bd-book-editor [data-body]{width:min(680px,100%);min-height:0;margin:0 auto;overflow:auto;padding:36px 42px;border:0;border-radius:2px;background:#fffdf8;color:#211e1c;font:18px/1.55 Georgia,serif;box-shadow:0 18px 40px #0006;outline:none}
 .bd-book-editor [data-body] p{margin:0 0 .7em}
 .bd-book-editor [data-body] sup{font-size:.62em;line-height:0;vertical-align:super;font-weight:700;margin-right:.08em;cursor:pointer}
+.bd-book-editor [data-body] i,.bd-book-editor [data-body] em{font-style:italic}
+.bd-book-editor [data-body] b,.bd-book-editor [data-body] strong{font-weight:700}
+.bd-book-editor [data-body] u{text-decoration:underline}
 .bd-book-editor [data-body]:empty:before,.bd-book-editor [data-body]:has(>p:only-child>br:only-child):before{content:attr(data-placeholder);color:#8a8178;pointer-events:none}
 .bd-book-editor section footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted,inherit);font-size:13px}
 @media(max-width:720px){.bd-editor-body{grid-template-columns:1fr}.bd-book-editor aside{border-right:0;border-bottom:1px solid var(--border,#555)}.bd-book-editor [data-body]{padding:22px}}

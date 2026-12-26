@@ -17,7 +17,18 @@ function inlineHtml(node) {
         const digits = node.textContent.replace(/\D/g, "");
         return VERSE_DIGITS.test(digits) && node.textContent.trim() === digits ? verseMarkup(digits) : esc(node.textContent);
     }
-    return [...node.childNodes].map(inlineHtml).join("");
+    const inner = [...node.childNodes].map(inlineHtml).join("");
+    if (!inner) return "";
+    const italic = tag === "i" || tag === "em" || node.style.fontStyle === "italic";
+    const bold = tag === "b" || tag === "strong" || ["bold", "700"].includes(node.style.fontWeight);
+    const underline = tag === "u" || String(node.style.textDecoration || "").includes("underline");
+    const smallCaps = node.style.fontVariant === "small-caps";
+    let html = inner;
+    if (smallCaps) html = '<span style="font-variant:small-caps">' + html + "</span>";
+    if (underline) html = "<u>" + html + "</u>";
+    if (italic) html = "<i>" + html + "</i>";
+    if (bold) html = "<b>" + html + "</b>";
+    return html;
 }
 
 function paragraphHtml(node) {

@@ -284,6 +284,7 @@ export function interiorStyles(d) {
     .body [data-short-paragraph]{text-align:left;text-align-last:left;hyphens:manual}
     .body sup{font-size:.62em;line-height:0;vertical-align:super;font-weight:700;margin-right:.08em}
     .body p:has(>sup:first-child),.body div:has(>sup:first-child){text-indent:0}
+    .body i,.body em{font-style:italic}.body b,.body strong{font-weight:700}.body u{text-decoration:underline}
     h1{font:normal 2em/1.15 "${d.font}",serif;margin:.7em 0 1.1em;text-align:center}
     .body[data-chapter-opening]{padding-top:16%}
     .body[data-chapter-opening]>h1:first-child{margin-top:0}
