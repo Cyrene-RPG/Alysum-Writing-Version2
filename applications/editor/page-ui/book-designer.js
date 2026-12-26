@@ -15,7 +15,7 @@ import { bnTrims, jackets, defaults, button, panel } from "./book-designer-panel
 import { bindDesignerActions } from "./book-designer-actions.js";
 import { bindDesignerArtwork } from "./book-designer-artwork.js";
 import { openMuseumBrowser as openMuseumDialog, recoverDesign as recoverSavedDesign, choosePrintPages as chooseDesignerPrintPages } from "./book-designer-dialogs.js";
-import { applySavedChapters, openChapterImport, removeImportedChapter } from "./book-designer-import.js";
+import { addBlankChapter, addPastedText, applySavedChapters, bindImportedChapterEdits, openChapterImport, removeImportedChapter, seedBlankChapter } from "./book-designer-import.js";
 
 async function prepareImages(chapters) {
     const sizes = new Map(),
@@ -70,6 +70,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     d.matchingInk ||= d.ink;
     const byId = new Map();
     let unavailableOutline = applySavedChapters(chapters, byId, d);
+    if (!chapters.length) {
+        seedBlankChapter(d);
+        unavailableOutline = applySavedChapters(chapters, byId, d);
+    }
     let tab = "Structure",
         view = "interior",
         zoom = "fit",
@@ -367,6 +371,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         book, author, localBackup, cloudBackup, changed, persist, showPanel, render, editArtwork, matchPalette, layer, group, prepareImages, updateRotation,
         openChapterImport(options) { openChapterImport(designer, options); },
         removeImportedChapter(id) { removeImportedChapter(designer, id); },
+        addBlankChapter() { addBlankChapter(designer); },
+        addPastedText(text) { return addPastedText(designer, text); },
     };
     const { importArtwork, installFont } = bindDesignerArtwork(designer);
     designer.importArtwork = importArtwork;
@@ -436,6 +442,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     designer.openMuseumBrowser = () => openMuseumDialog(designer);
     designer.recoverDesign = () => recoverSavedDesign(designer);
     designer.choosePrintPages = (mode) => chooseDesignerPrintPages(designer, mode);
+    bindImportedChapterEdits(designer);
     bindDesignerActions(designer);
     await installFont();
     showPanel();
@@ -460,6 +467,10 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     for (const field of Object.keys(d)) delete d[field];
                     Object.assign(d, next);
                     unavailableOutline = applySavedChapters(chapters, byId, d);
+                    if (!chapters.length) {
+                        seedBlankChapter(d);
+                        unavailableOutline = applySavedChapters(chapters, byId, d);
+                    }
                     interiorKey = null;
                     showPanel();
                     render(true);

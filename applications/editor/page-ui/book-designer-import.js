@@ -17,9 +17,122 @@ export function normalizeImportedChapters(list) {
             title: String(item.title || "Untitled"),
             breaks: Number(item.breaks) || 0,
             html: String(item.html || ""),
+            text: item.text != null ? String(item.text) : "",
+            editable: Boolean(item.editable),
             sourceLabel: String(item.sourceLabel || ""),
             sourceBookId: String(item.sourceBookId || ""),
         }));
+}
+
+export function htmlFromPlainText(text) {
+    return String(text || "")
+        .replace(/\r\n?/g, "\n")
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => "<p>" + esc(line) + "</p>")
+        .join("");
+}
+
+export function plainTextFromHtml(html) {
+    const template = document.createElement("template");
+    template.innerHTML = String(html || "");
+    for (const br of template.content.querySelectorAll("br")) br.replaceWith("\n");
+    const blocks = [...template.content.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,blockquote")];
+    if (blocks.length) return blocks.map((el) => el.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+    return template.content.textContent.replace(/[ \t]+\n/g, "\n").trim();
+}
+
+function pasteChapter(title, text = "") {
+    return {
+        id: "import:paste:" + crypto.randomUUID(),
+        section: "body",
+        title,
+        breaks: 0,
+        text,
+        html: htmlFromPlainText(text),
+        editable: true,
+        sourceLabel: "Pasted chapter",
+        sourceBookId: "",
+    };
+}
+
+export function seedBlankChapter(design) {
+    design.importedChapters = normalizeImportedChapters(design.importedChapters);
+    if (design.importedChapters.length) return;
+    design.importedChapters.push(pasteChapter("Chapter 1"));
+}
+
+function syncLiveChapter(ctx, chapter) {
+    const live = ctx.byId.get(chapter.id);
+    if (!live) return;
+    live.title = chapter.title;
+    live.html = chapter.html;
+    live.breaks = chapter.breaks || 0;
+}
+
+export function addBlankChapter(ctx) {
+    ctx.d.importedChapters = normalizeImportedChapters(ctx.d.importedChapters);
+    const count = ctx.chapters.filter((chapter) => chapter.section === "body").length + 1;
+    ctx.d.importedChapters.push(pasteChapter("Chapter " + count));
+    ctx.unavailableOutline = applySavedChapters(ctx.chapters, ctx.byId, ctx.d);
+    ctx.interiorKey = null;
+    ctx.changed(true);
+    ctx.render(true);
+}
+
+export async function addPastedText(ctx, raw) {
+    const text = String(raw || "").trim();
+    if (!text) throw new Error("Paste some text first.");
+    let incoming = [];
+    try {
+        incoming = usableChapters(readChapters(buildImportedBook(blocksFromText(text).blocks, { fallbackTitle: "Pasted text" })));
+    } catch {
+        incoming = [];
+    }
+    if (!incoming.length) {
+        incoming = [{ id: "pasted", section: "body", title: "Chapter " + (ctx.chapters.filter((chapter) => chapter.section === "body").length + 1), html: htmlFromPlainText(text), breaks: 0 }];
+    }
+    ctx.d.importedChapters = normalizeImportedChapters(ctx.d.importedChapters);
+    const empty = ctx.d.importedChapters.find((chapter) => chapter.editable && !String(chapter.text || "").trim() && !plainTextFromHtml(chapter.html));
+    const rows = incoming.map((chapter, index) => {
+        const body = plainTextFromHtml(chapter.html) || (index === 0 ? text : "");
+        return {
+            ...pasteChapter(chapter.title || "Chapter " + (index + 1), body),
+            section: chapter.section === "front" || chapter.section === "back" ? chapter.section : "body",
+        };
+    });
+    if (empty && rows.length) {
+        Object.assign(empty, rows[0], { id: empty.id });
+        ctx.d.importedChapters.push(...rows.slice(1));
+    } else {
+        ctx.d.importedChapters.push(...rows);
+    }
+    ctx.unavailableOutline = applySavedChapters(ctx.chapters, ctx.byId, ctx.d);
+    ctx.imageWarnings = await ctx.prepareImages(ctx.chapters);
+    ctx.interiorKey = null;
+    ctx.changed(true);
+    ctx.render(true);
+    return rows.length;
+}
+
+export function bindImportedChapterEdits(ctx) {
+    ctx.fieldPane.addEventListener("input", (event) => {
+        const field = event.target.dataset.importField;
+        const item = event.target.closest("[data-import]");
+        if (!field || !item) return;
+        const chapter = (ctx.d.importedChapters || []).find((row) => row.id === item.dataset.import);
+        if (!chapter) return;
+        if (field === "title") chapter.title = event.target.value;
+        if (field === "text") {
+            chapter.text = event.target.value;
+            chapter.html = htmlFromPlainText(chapter.text);
+        }
+        chapter.editable = true;
+        syncLiveChapter(ctx, chapter);
+        ctx.interiorKey = null;
+        ctx.changed();
+    });
 }
 
 export function attachImportedChapters(chapters, imported) {
@@ -31,7 +144,7 @@ export function attachImportedChapters(chapters, imported) {
             section: item.section,
             title: item.title,
             breaks: item.breaks,
-            html: item.html,
+            html: item.html || htmlFromPlainText(item.text),
             imported: true,
             sourceLabel: item.sourceLabel,
         });

@@ -123,6 +123,9 @@
     resize: vertical;
     min-height: 54px;
 }
+.bd-fields textarea.bd-paste {
+    min-height: 160px;
+}
 .bd-fields p {
     margin: 3px 0;
     color: var(--muted, #515d52);

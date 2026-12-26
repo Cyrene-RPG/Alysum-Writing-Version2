@@ -115,6 +115,20 @@ export function bindDesignerActions(ctx) {
             }
             return;
         }
+        if (a === "add-blank-chapter") {
+            ctx.addBlankChapter();
+            return;
+        }
+        if (a === "add-pasted-text") {
+            const box = ctx.fieldPane.querySelector("[data-paste-box]");
+            try {
+                await ctx.addPastedText(box?.value || "");
+                if (box) box.value = "";
+            } catch (err) {
+                ctx.error.textContent = err.message;
+            }
+            return;
+        }
         if (a === "import-chapters" || a === "import-file") {
             ctx.openChapterImport({ preferFile: a === "import-file" });
             return;
