@@ -1,4 +1,5 @@
 import { addBlankChapter, addPastedText, plainTextFromHtml, removeImportedChapter } from "./book-designer-import.js";
+import { moveOutlineChapter, orderedImportedChapters } from "./book-designer-order.js";
 import { applyEditorFormat, htmlFromClipboard, insertPastedHtml } from "./book-designer-format.js";
 import {
     chapterEditorHtml,
@@ -36,7 +37,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     const status = editor.querySelector("[role=status]");
     const pasteBox = editor.querySelector("[data-paste]");
     const pastePanel = editor.querySelector(".bd-editor-paste");
-    let selected = ctx.d.importedChapters.find((chapter) => chapter.id === chapterId) || ctx.d.importedChapters[0];
+    let selected = orderedImportedChapters(ctx.d).find((chapter) => chapter.id === chapterId) || orderedImportedChapters(ctx.d)[0];
     let loaded = false;
     let timer;
     let savedRange = null;
@@ -69,18 +70,39 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     }
     function paintList() {
         nav.replaceChildren();
-        for (const chapter of ctx.d.importedChapters) {
+        const chapters = orderedImportedChapters(ctx.d);
+        chapters.forEach((chapter, index) => {
+            const row = document.createElement("div");
+            row.className = "bd-editor-chapter";
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = chapter.title || "Untitled";
             button.setAttribute("aria-pressed", String(chapter.id === selected?.id));
             button.addEventListener("click", () => select(chapter.id));
-            nav.append(button);
-        }
+            row.append(button);
+            if (index) row.append(moveButton(chapter.id, -1, "Move earlier"));
+            if (index < chapters.length - 1) row.append(moveButton(chapter.id, 1, "Move later"));
+            nav.append(row);
+        });
+    }
+    function moveButton(id, delta, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.move = String(delta);
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        button.textContent = delta < 0 ? "↑" : "↓";
+        button.addEventListener("click", () => {
+            writeCurrent();
+            moveOutlineChapter(ctx, id, delta);
+            paintList();
+            status.textContent = "Chapter order updated.";
+        });
+        return button;
     }
     function select(id) {
         if (loaded) writeCurrent();
-        selected = ctx.d.importedChapters.find((chapter) => chapter.id === id) || ctx.d.importedChapters[0];
+        selected = orderedImportedChapters(ctx.d).find((chapter) => chapter.id === id) || orderedImportedChapters(ctx.d)[0];
         title.value = selected?.title || "";
         body.innerHTML = selected ? chapterEditorHtml(selected) : "";
         repairVerseMarks(body);
@@ -118,8 +140,6 @@ export function openBookEditor(ctx, { chapterId } = {}) {
         if (!pasted.html) return;
         if (pasted.title && /^(Chapter \d+|Untitled)$/i.test(title.value.trim())) title.value = pasted.title;
         savedRange = insertPastedHtml(body, pasted.html, savedRange);
-        const first = body.querySelector("p");
-        if (pasted.title && first && first.textContent.trim() === pasted.title) first.remove();
         repairVerseMarks(body);
         ensureEditorBody(body);
         schedule();
@@ -173,7 +193,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     });
     editor.querySelector("[data-add]").addEventListener("click", () => {
         addBlankChapter(ctx);
-        select(ctx.d.importedChapters.at(-1).id);
+        select(orderedImportedChapters(ctx.d).at(-1).id);
         title.focus();
         title.select();
     });
@@ -189,7 +209,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
             pasteBox.value = "";
             pastePanel.hidden = true;
             loaded = false;
-            select(ctx.d.importedChapters.at(-1).id);
+            select(orderedImportedChapters(ctx.d).at(-1).id);
             status.textContent = count + (count === 1 ? " chapter added." : " chapters added.");
         } catch (error) {
             status.textContent = error.message || "Could not add that text.";
@@ -198,10 +218,11 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     editor.querySelector("[data-remove]").addEventListener("click", () => {
         if (!selected) return;
         const id = selected.id;
-        const index = ctx.d.importedChapters.findIndex((chapter) => chapter.id === id);
+        const index = orderedImportedChapters(ctx.d).findIndex((chapter) => chapter.id === id);
         removeImportedChapter(ctx, id);
         if (!ctx.d.importedChapters.length) addBlankChapter(ctx);
-        select(ctx.d.importedChapters[Math.min(Math.max(index, 0), ctx.d.importedChapters.length - 1)].id);
+        const remaining = orderedImportedChapters(ctx.d);
+        select(remaining[Math.min(Math.max(index, 0), remaining.length - 1)].id);
         status.textContent = "Chapter removed.";
     });
     function finish() {

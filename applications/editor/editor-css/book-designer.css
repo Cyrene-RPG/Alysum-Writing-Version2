@@ -140,6 +140,8 @@
 .bd-book-editor nav{display:grid;align-content:start;gap:6px}
 .bd-book-editor nav button{text-align:left}
 .bd-book-editor nav button[aria-pressed=true]{background:var(--accent,#7465b8);color:var(--accent-contrast,#fff);border-color:transparent}
+.bd-editor-chapter{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:stretch}
+.bd-editor-chapter button[data-move]{padding:9px 8px;min-width:2.2em;text-align:center}
 .bd-editor-paste{display:grid;gap:8px}
 .bd-editor-paste[hidden]{display:none}
 .bd-editor-paste textarea{min-height:120px;resize:vertical}

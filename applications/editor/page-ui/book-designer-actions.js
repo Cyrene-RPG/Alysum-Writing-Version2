@@ -6,6 +6,7 @@ import { saveDesign } from "./book-storage.js";
 import { ornaments, layoutPatch } from "./book-cover-assets.js";
 import { bnTrims } from "./book-designer-panels.js";
 import { applySavedChapters } from "./book-designer-import.js";
+import { moveOutlineChapter, syncImportedChapterOrder } from "./book-designer-order.js";
 
 export function bindDesignerActions(ctx) {
     ctx.dialog.addEventListener("click", async (e) => {
@@ -126,6 +127,11 @@ export function bindDesignerActions(ctx) {
         if (a === "remove-import") {
             const id = btn.closest("[data-import]")?.dataset.import;
             if (id) ctx.removeImportedChapter(id);
+            return;
+        }
+        if (a === "move-import-up" || a === "move-import-down") {
+            const id = btn.closest("[data-import]")?.dataset.import;
+            if (id) moveOutlineChapter(ctx, id, a === "move-import-up" ? -1 : 1);
             return;
         }
         if (a === "recover-design") {
@@ -264,6 +270,7 @@ export function bindDesignerActions(ctx) {
         } else if (a === "remove") list.splice(index, 1);
         else if (a === "up" && index > 0) [list[index - 1], list[index]] = [list[index], list[index - 1]];
         else if (a === "down" && index < list.length - 1) [list[index + 1], list[index]] = [list[index], list[index + 1]];
+        if ((a === "up" || a === "down") && list === ctx.d.outline) syncImportedChapterOrder(ctx.d);
         else if (a === "page") ctx.d.pages.push({ title: "Custom page", text: "", before: "" });
         else if (a === "back-text") ctx.d.layers.push({ ...ctx.layer("text"), face: "back" });
         else if (a === "spine-text") {
