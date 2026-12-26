@@ -14,8 +14,8 @@ export function drawCover(doc, d, count, guides) {
     loadCoverFonts(doc,d);
     doc.head.querySelector("style").textContent = `
         ${fontStyle(d)}
-        *{box-sizing:border-box}body{margin:0;background:#dad7d1}
-        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:12px auto;background:${!d.jacket && d.frontArtwork && d.matchingColor ? d.matchingColor : d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${String(d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;isolation:isolate}
+        *{box-sizing:border-box}body{margin:0;background:#3f3c38}
+        .wrap{position:relative;overflow:hidden;width:${size.width}in;height:${size.height}in;margin:18px auto;background:${!d.jacket && d.frontArtwork && d.matchingColor ? d.matchingColor : d.gradient ? "linear-gradient(135deg," + d.coverColor + "," + d.endColor + ")" : d.coverColor};color:${d.ink};font-family:"${String(d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;isolation:isolate;box-shadow:0 12px 28px #0006}
         .face{position:absolute;top:${d.bleed}in;height:${d.height}in;width:${d.width}in}
         .back{left:${d.bleed}in}.front{right:${d.bleed}in}
         ${!d.jacket && d.matchingColor ? `.back,.spine{background:${d.matchingColor};color:${d.matchingInk || d.ink}}` : ""}
@@ -28,7 +28,7 @@ export function drawCover(doc, d, count, guides) {
         .spine span{font-family:"${String(d.spineFont||d.coverFont||d.font).replace(/[^a-zA-Z0-9 _-]/g,"")}",serif;writing-mode:vertical-rl;white-space:nowrap;position:absolute;left:${d.spineX??50}%;top:${d.spineY??50}%;transform:translate(-50%,-50%);font-size:${d.spineSize??14}pt}
         .guides{position:absolute;inset:0;border:1px dashed #d35959;pointer-events:none}.guides:after{content:"";position:absolute;inset:.25in;border:1px dotted #39a2a1}
         @page{size:${size.width}in ${size.height}in;margin:0}
-        @media print{body{zoom:1!important;background:white}.wrap{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.guides{display:none}}
+        @media print{body{zoom:1!important;background:white}.wrap{margin:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}.guides{display:none}}
     `;
     doc.body.innerHTML = `<article class="wrap"><div class="face back"><p class="blurb">${esc(d.blurb)}</p></div><div class="spine"><span>${esc(d.spineLabel)}</span></div><div class="face front"><h1 class="title">${esc(d.title)}</h1><p class="byline">${esc(d.author)}</p></div></article>`;
     const wrap = doc.querySelector(".wrap");

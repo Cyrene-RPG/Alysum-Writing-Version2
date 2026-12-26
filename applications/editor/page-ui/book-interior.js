@@ -270,13 +270,17 @@ export function advancedInteriorStyles(d) {
 export function interiorStyles(d) {
     return `
     ${fontStyle(d)}
-    *{box-sizing:border-box}body{margin:0;color:#211e1c;background:#dad7d1}
-    .page{width:${d.width}in;height:${d.height}in;background:white;margin:12px auto;padding:${d.top}in ${d.outside}in ${d.bottom}in ${d.inside}in;position:relative;break-after:page}
+    *{box-sizing:border-box}body{margin:0;color:#211e1c;background:#3f3c38}
+    .page{width:${d.width}in;height:${d.height}in;background:#fffdf8;margin:18px auto;padding:${d.top}in ${d.outside}in ${d.bottom}in ${d.inside}in;position:relative;break-after:page;box-shadow:0 12px 28px #0006}
     .page:nth-child(even){padding-left:${d.outside}in;padding-right:${d.inside}in}
-    .body{height:100%;display:flow-root;overflow:hidden;font:${d.size}pt/${d.leading} "${d.font}",serif;text-align:${d.align};overflow-wrap:anywhere}
+    .body{height:100%;display:flow-root;overflow:hidden;font:${d.size}pt/${d.leading} "${d.font}",serif;text-align:${d.align};overflow-wrap:break-word}
     .body p,.body div{margin:0 0 ${d.spacing}pt;text-indent:${d.indent}em}
     h1{font:normal 2em/1.15 "${d.font}",serif;margin:.7em 0 1.1em;text-align:center}
-    .title h1{margin-top:34%}.title p{text-align:center;text-indent:0}
+    .body[data-chapter-opening]{padding-top:16%}
+    .body[data-chapter-opening]>h1:first-child{margin-top:0}
+    .body>h1+p,.body>h1+div{text-indent:0}
+    .title{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+    .title h1{margin:0 0 .55em}.title p{text-align:center;text-indent:0;margin:0;letter-spacing:.03em}
     .drop::first-letter{float:left;font-size:3em;line-height:.9;margin-right:.07em}
     img{display:block;max-width:100%;max-height:${Math.max(1, d.height - d.top - d.bottom - 0.8)}in;object-fit:contain;margin:auto}figure{margin:1em 0}table{max-width:100%;border-collapse:collapse}
     .scene{text-indent:0!important;text-align:center;margin:.6em 0!important}
@@ -285,7 +289,7 @@ export function interiorStyles(d) {
     ${advancedInteriorStyles(d)}
     ${pageFurnitureStyles(d)}
     @page{size:${d.width}in ${d.height}in;margin:0}
-    @media print{body{background:white;zoom:1!important}.page{margin:0;break-inside:avoid}.page:last-child{break-after:auto}}
+    @media print{body{background:white;zoom:1!important}.page{margin:0;break-inside:avoid;box-shadow:none;background:white}.page:last-child{break-after:auto}}
     `;
 }
 
