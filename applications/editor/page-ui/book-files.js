@@ -55,7 +55,7 @@ export async function exportEpub(sections, d) {
     files.file(
         "style.css",
         fontRule +
-            `body{font-family:"${d.font}",serif;line-height:${d.leading};text-align:${d.align}}p{text-indent:${d.indent}em;margin:0 0 ${d.spacing}pt}h1,.scene{text-align:center;text-indent:0}img{max-width:100%;height:auto}`,
+            `body{font-family:"${d.font}",serif;line-height:${d.leading};text-align:${d.align}}p{text-indent:${d.indent}em;margin:0 0 ${d.spacing}pt}h1,.scene{text-align:center;text-indent:0}img{max-width:100%;height:auto}i,em{font-style:italic}b,strong{font-weight:700}u{text-decoration:underline}sup{font-size:.62em;line-height:0;vertical-align:super}`,
     );
     item("css", "style.css", "text/css");
     for (const [index, section] of sections.entries()) {
@@ -130,9 +130,9 @@ export async function exportWord(sections, d) {
             ];
         }
         const next = { ...style };
-        if (node.matches("b,strong") || node.style.fontWeight === "bold") next.bold = true;
+        if (node.matches("b,strong") || ["bold", "700"].includes(node.style.fontWeight)) next.bold = true;
         if (node.matches("i,em") || node.style.fontStyle === "italic") next.italics = true;
-        if (node.matches("u")) next.underline = {};
+        if (node.matches("u") || String(node.style.textDecoration || "").includes("underline")) next.underline = {};
         const nested = (await Promise.all([...node.childNodes].map((n) => runs(n, next)))).flat();
         if (!topLevel && node.matches("p,div,li,tr,figcaption")) nested.push(new lib.TextRun({ break: 1 }));
         return nested;

@@ -186,7 +186,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let interiorKey=null, interiorChecks=null;
     function render(forceInterior=false) {
         clearTimeout(timer);
-        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament,d.language,...Object.keys(advancedInteriorDefaults).map(k=>d[k]),...Object.keys(pageFurnitureDefaults).map(k=>d[k])]);
+        const layoutKey=JSON.stringify([d.title,d.author,d.titlePage,d.copyright,d.dedication,d.contents,d.front,d.back,d.pages,d.outline,d.illustrations,d.acknowledgments,d.width,d.height,d.inside,d.outside,d.top,d.bottom,d.font,d.fontFile,d.size,d.leading,d.spacing,d.indent,d.align,d.drop,d.recto,d.folios,d.header,d.ornament,d.language,chapters.map((chapter)=>[chapter.id,chapter.title,chapter.html]),...Object.keys(advancedInteriorDefaults).map(k=>d[k]),...Object.keys(pageFurnitureDefaults).map(k=>d[k])]);
         const isCover=view==="cover"||view==="bound";
         const reuse=interiorKey===layoutKey&&interiorChecks&&(!forceInterior)&&(isCover||interior.contentDocument.body.childElementCount>0);
         const warnings = [...imageWarnings], hard = [];

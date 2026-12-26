@@ -1,4 +1,5 @@
 import { escapeText as esc } from "./book-interior.js";
+import { inlineFormat } from "./book-interior-markup.js";
 
 const VERSE_DIGITS = /^\d{1,3}$/;
 
@@ -19,10 +20,11 @@ function inlineHtml(node) {
     }
     const inner = [...node.childNodes].map(inlineHtml).join("");
     if (!inner) return "";
-    const italic = tag === "i" || tag === "em" || node.style.fontStyle === "italic";
-    const bold = tag === "b" || tag === "strong" || ["bold", "700"].includes(node.style.fontWeight);
-    const underline = tag === "u" || String(node.style.textDecoration || "").includes("underline");
-    const smallCaps = node.style.fontVariant === "small-caps";
+    const flags = inlineFormat(node);
+    const italic = flags.italic;
+    const bold = flags.bold;
+    const underline = flags.underline;
+    const smallCaps = flags.smallCaps;
     let html = inner;
     if (smallCaps) html = '<span style="font-variant:small-caps">' + html + "</span>";
     if (underline) html = "<u>" + html + "</u>";

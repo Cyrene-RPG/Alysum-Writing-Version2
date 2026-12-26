@@ -1,15 +1,6 @@
 import { escapeText as esc } from "./book-interior.js";
+import { classTokens, hasClassSuffix, inlineFormat, wrapInlineFormat } from "./book-interior-markup.js";
 import { verseMarkup } from "./book-designer-verse.js";
-
-function classTokens(node) {
-    return String(node?.className || "")
-        .split(/\s+/)
-        .filter(Boolean);
-}
-
-function hasClassSuffix(node, suffix) {
-    return classTokens(node).some((token) => token === suffix || token.endsWith("_" + suffix) || token.endsWith("-" + suffix));
-}
 
 function isNote(node) {
     return hasClassSuffix(node, "note") || hasClassSuffix(node, "x") || hasClassSuffix(node, "f");
@@ -29,23 +20,27 @@ function isCopyright(node) {
 }
 
 function styleFlags(node) {
-    const style = node.style || {};
-    return {
-        italic: style.fontStyle === "italic" || hasClassSuffix(node, "it"),
-        bold: ["bold", "700"].includes(style.fontWeight) || hasClassSuffix(node, "bd") || hasClassSuffix(node, "b"),
-        smallCaps: style.fontVariant === "small-caps" || hasClassSuffix(node, "sc") || hasClassSuffix(node, "bd"),
-        underline: style.textDecoration?.includes("underline") || node.localName === "u",
-    };
+    return inlineFormat(node);
 }
 
 function wrapFlags(inner, flags) {
-    let html = inner;
-    if (!html) return "";
-    if (flags.smallCaps) html = '<span style="font-variant:small-caps">' + html + "</span>";
-    if (flags.underline) html = "<u>" + html + "</u>";
-    if (flags.italic) html = "<i>" + html + "</i>";
-    if (flags.bold) html = "<b>" + html + "</b>";
-    return html;
+    return wrapInlineFormat(inner, flags);
+}
+
+function isCitation(text) {
+    return /^[\w .,'’:-]+\d+:\d+(?:[-–]\d+)?\s+\([^)]+\)$/.test(String(text || "").trim());
+}
+
+function verseNumberFromNode(node) {
+    const usfm = String(node?.getAttribute?.("data-usfm") || "");
+    const fromUsfm = usfm.match(/\.(\d{1,3})$/);
+    if (fromUsfm) return fromUsfm[1];
+    const token = classTokens(node).find((part) => /^v\d{1,3}$/.test(part));
+    return token ? token.slice(1) : "";
+}
+
+function isVerseNode(node) {
+    return node?.nodeType === 1 && (node.hasAttribute?.("data-usfm") || classTokens(node).includes("verse") || hasClassSuffix(node, "verse"));
 }
 
 function inlineFromNode(node) {
@@ -60,9 +55,6 @@ function inlineFromNode(node) {
     }
     const inner = [...node.childNodes].map(inlineFromNode).join("");
     if (!inner) return "";
-    if (node.localName === "b" || node.localName === "strong") return wrapFlags(inner, { ...styleFlags(node), bold: true });
-    if (node.localName === "i" || node.localName === "em") return wrapFlags(inner, { ...styleFlags(node), italic: true });
-    if (node.localName === "u") return wrapFlags(inner, { ...styleFlags(node), underline: true });
     return wrapFlags(inner, styleFlags(node));
 }
 
@@ -77,10 +69,11 @@ function collectBlocks(root) {
     const walk = (node) => {
         if (node.nodeType === 3) {
             const text = node.textContent.replace(/\s+/g, " ").trim();
-            if (text) blocks.push("<p>" + esc(text) + "</p>");
+            if (text && !isCitation(text)) blocks.push("<p>" + esc(text) + "</p>");
             return;
         }
         if (node.nodeType !== 1 || node.matches("script,style,template,noscript") || isNote(node) || isCopyright(node)) return;
+        if (isCitation(node.textContent)) return;
         if (isHeading(node)) {
             const text = node.textContent.replace(/\s+/g, " ").trim();
             if (text && !title) title = text;
@@ -103,7 +96,35 @@ function collectBlocks(root) {
         const block = paragraphFromNode(node);
         if (block) blocks.push(block);
     };
-    [...root.childNodes].forEach(walk);
+    const children = [...root.childNodes];
+    for (let index = 0; index < children.length; index += 1) {
+        const node = children[index];
+        if (!isVerseNode(node)) {
+            walk(node);
+            continue;
+        }
+        const key = node.getAttribute("data-usfm") || verseNumberFromNode(node);
+        const parts = [node];
+        while (index + 1 < children.length) {
+            let look = index + 1;
+            while (look < children.length && ((children[look].nodeType === 3 && !children[look].textContent.trim()) || (children[look].nodeType === 1 && children[look].localName === "br"))) look += 1;
+            if (look >= children.length || !isVerseNode(children[look])) break;
+            const nextKey = children[look].getAttribute("data-usfm") || verseNumberFromNode(children[look]);
+            if (nextKey !== key) break;
+            parts.push(children[look]);
+            index = look;
+        }
+        const inner = parts
+            .map((part) => inlineFromNode(part))
+            .join(" ")
+            .replace(/\u00a0/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        if (!inner) continue;
+        const number = verseNumberFromNode(node);
+        const marked = /<sup[\s>]/.test(inner) ? inner : (number ? verseMarkup(number) + " " : "") + inner;
+        blocks.push("<p>" + marked + "</p>");
+    }
     return { html: blocks.join(""), title };
 }
 

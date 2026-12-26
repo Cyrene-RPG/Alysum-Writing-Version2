@@ -1,4 +1,5 @@
 import { readChapters, escapeText as esc } from "./book-interior.js";
+import { inlinePrintHtml } from "./book-interior-markup.js";
 import { blocksFromText, buildImportedBook, titleFromFileName } from "/core/writing-engine/manuscript-import.js";
 import { restoreBookBackup } from "/core/writing-engine/book-backup.js";
 import { splitStudioBooks } from "/core/collaboration/studio-books.js";
@@ -224,18 +225,7 @@ function sanitizeBackupHtml(html) {
 }
 
 function inlineHtml(node) {
-    if (node.nodeType === 3) return esc(node.textContent);
-    if (node.nodeType !== 1) return "";
-    const tag = node.localName;
-    if (tag === "br") return "<br>";
-    const inner = [...node.childNodes].map(inlineHtml).join("");
-    if (tag === "b" || tag === "strong") return "<b>" + inner + "</b>";
-    if (tag === "i" || tag === "em") return "<i>" + inner + "</i>";
-    if (tag === "u") return "<u>" + inner + "</u>";
-    if (tag === "s") return "<s>" + inner + "</s>";
-    if (tag === "sup") return "<sup>" + inner + "</sup>";
-    if (tag === "sub") return "<sub>" + inner + "</sub>";
-    return inner;
+    return inlinePrintHtml(node);
 }
 
 function blocksFromHtml(html) {

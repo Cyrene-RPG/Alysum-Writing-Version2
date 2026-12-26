@@ -1,4 +1,5 @@
 import { walkBookChapters } from "../../../core/writing-engine/outline.js";
+import { appendFormattedChildren, applyInlineFormat, inlineFormat } from "./book-interior-markup.js";
 
 export function escapeText(value) {
     return String(value ?? "").replace(
@@ -8,7 +9,7 @@ export function escapeText(value) {
 }
 
 const allowed = new Set(
-    "p div span h1 h2 h3 h4 h5 h6 b strong i em u s sub sup ol ul li blockquote pre br hr img figure figcaption table tbody thead tr th td".split(
+    "p div span a h1 h2 h3 h4 h5 h6 b strong i em u s sub sup ol ul li blockquote pre br hr img figure figcaption table tbody thead tr th td".split(
         " ",
     ),
 );
@@ -35,13 +36,35 @@ function clean(node, target) {
         if (tag === "img") {
             el.src = node.getAttribute("src");
             el.alt = node.getAttribute("alt") || "";
+            if (node.width) el.width = node.width;
         }
-        if (node.style.fontStyle === "italic") el.style.fontStyle = "italic";
-        if (["bold", "700"].includes(node.style.fontWeight)) el.style.fontWeight = "bold";
+        for (const attr of node.attributes) {
+            if (attr.name.startsWith("data-")) el.setAttribute(attr.name, attr.value);
+        }
+        if (node.getAttribute("style")) {
+            el.style.cssText = node.style.cssText;
+            for (const prop of ["background", "background-color", "background-image", "color"]) el.style.removeProperty(prop);
+        }
+        applyInlineFormat(el, inlineFormat(node), tag);
+        if (!el.getAttribute("style")) el.removeAttribute("style");
         target.append(el);
         target = el;
+        if (tag !== "hr") node.childNodes.forEach((child) => clean(child, target));
+        return;
     }
-    if (tag !== "hr") node.childNodes.forEach((child) => clean(child, target));
+    if (tag !== "hr") appendFormattedChildren(node, target, clean);
+}
+
+export function normalizePrintHtml(html) {
+    const template = document.createElement("template");
+    template.innerHTML = String(html || "");
+    const container = document.createElement("div");
+    template.content.childNodes.forEach((child) => clean(child, container));
+    for (const el of [...container.querySelectorAll("p")]) {
+        const text = el.textContent.replace(/\s+/g, " ").trim();
+        if (/^[\w .,'’:-]+\d+:\d+(?:[-–]\d+)?\s+\([^)]+\)$/.test(text)) el.remove();
+    }
+    return container.innerHTML;
 }
 
 export function readChapters(book) {
@@ -158,7 +181,7 @@ export function editionSections(chapters, design) {
                 ...chapter,
                 title: item.heading || chapter.title,
                 ornaments: (item.ornaments || "").split("\n"),
-                html: illustratedChapter(chapter, design.illustrations || []),
+                html: normalizePrintHtml(illustratedChapter(chapter, design.illustrations || [])),
                 type: chapter.section,
             });
     }
@@ -284,7 +307,7 @@ export function interiorStyles(d) {
     .body [data-short-paragraph]{text-align:left;text-align-last:left;hyphens:manual}
     .body sup{font-size:.62em;line-height:0;vertical-align:super;font-weight:700;margin-right:.08em}
     .body p:has(>sup:first-child),.body div:has(>sup:first-child){text-indent:0}
-    .body i,.body em{font-style:italic}.body b,.body strong{font-weight:700}.body u{text-decoration:underline}
+    .body i,.body em{font-style:italic!important}.body b,.body strong{font-weight:700!important;font-synthesis:weight}.body u{text-decoration:underline!important}.body span[style*="small-caps"]{font-variant:small-caps}
     h1{font:normal 2em/1.15 "${d.font}",serif;margin:.7em 0 1.1em;text-align:center}
     .body[data-chapter-opening]{padding-top:16%}
     .body[data-chapter-opening]>h1:first-child{margin-top:0}
