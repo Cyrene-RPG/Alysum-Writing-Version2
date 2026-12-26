@@ -74,7 +74,8 @@ export function createBookPrintJob({title = 'Alysum book', mobile = matchMedia('
                     style.textContent = '@media print{html,body{margin:0!important;padding:0!important;zoom:1!important}.page:last-of-type,.sheet:last-of-type{break-after:auto!important}}';
                     doc.head.append(style);
                     await waitForBookPrintAssets(doc);
-                    win.addEventListener('afterprint', cancel, {once:true});
+                    // Keep the print document alive after the dialog closes so the printer can finish the job.
+                    win.addEventListener('afterprint', () => setTimeout(cancel, 60000), {once:true});
                     win.focus(); win.print();
                     if (!disposed) setTimeout(cancel, 600000);
                 }

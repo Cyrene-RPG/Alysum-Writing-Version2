@@ -89,20 +89,35 @@ try{
         if(mobile){
             const count=await full.locator('.page').count();
             assert.ok(count>=4);
+            assert.equal(await full.locator('.home-sheet').count(),count,'each interior page prints on one home sheet');
             assert.match(await full.locator('body').innerText(),/word1799/,'the last manuscript words are preserved');
             const pdf=await full.pdf({preferCSSPageSize:true,printBackground:true});
             const text=pdf.toString('latin1');
             assert.equal([...text.matchAll(/\/Type\s*\/Page\b/g)].length,count,'printing adds no toolbar page or blank trailing page');
-            assert.match(text,/\/MediaBox\s*\[0 0 432 648\]/,'interior trim size is preserved');
+            assert.match(text,/\/MediaBox\s*\[0 0 792 1224\]/,'home interior printing uses the selected Tabloid sheet');
             await full.screenshot({path:'test-results/book-print/mobile-interior.png'});
         }
         await finish(full);
+        const trim=await print('pdf');
+        if(mobile){
+            const pdf=await trim.pdf({preferCSSPageSize:true,printBackground:true});
+            assert.match(pdf.toString('latin1'),/\/MediaBox\s*\[0 0 432 648\]/,'interior trim size is preserved');
+        }
+        await finish(trim);
         const cover=await print('wrap');
-        if(mobile){assert.equal(await cover.locator('.wrap').count(),1);const pdf=await cover.pdf({preferCSSPageSize:true,printBackground:true});assert.equal([...pdf.toString('latin1').matchAll(/\/Type\s*\/Page\b/g)].length,1,'cover prints as a single wrap');}
+        if(mobile){
+            assert.ok(await cover.locator('.home-sheet').count()>=1);
+            const pdf=await cover.pdf({preferCSSPageSize:true,printBackground:true});
+            assert.match(pdf.toString('latin1'),/\/MediaBox\s*\[0 0 792 1224\]/,'home cover printing uses the selected Tabloid sheet');
+        }
         await finish(cover);
+        const wrapPdf=await print('wrap-pdf');
+        if(mobile){assert.equal(await wrapPdf.locator('.wrap').count(),1);const pdf=await wrapPdf.pdf({preferCSSPageSize:true,printBackground:true});assert.equal([...pdf.toString('latin1').matchAll(/\/Type\s*\/Page\b/g)].length,1,'cover PDF stays a single wrap');}
+        await finish(wrapPdf);
         const selected=await print('print-selected',{selection:true});
         if(mobile){
             assert.equal(await selected.locator('.page').count(),2);
+            assert.equal(await selected.locator('.home-sheet').count(),2);
             const expected=await interior.locator('.page').nth(1).evaluate(node=>getComputedStyle(node).paddingLeft);
             assert.equal(await selected.locator('.page').first().evaluate(node=>getComputedStyle(node).paddingLeft),expected,'selected pages retain their original margin parity');
         }

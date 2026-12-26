@@ -4,6 +4,7 @@ import { defaults } from "./book-designer-panels.js";
 import { interiorStyles, paginate, editionSections } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 import { createBookPrintJob } from "./book-print.js";
+import { imposeInteriorOnHomeSheet } from "./book-print-home.js";
 
 
 export function openMuseumBrowser(ctx){
@@ -111,7 +112,7 @@ export async function choosePrintPages(ctx, mode="pages"){
     const picker=document.createElement("dialog");
     picker.className="bd-print-picker";
     picker.setAttribute("aria-label","Select pages to print");
-    picker.innerHTML='<header><h2>Choose pages to print</h2><button type="button" data-cancel>Cancel</button></header><p>Uncheck pages to skip. This is temporary and does not change your book. Original page numbers and left/right margins are preserved.</p><div class="bd-print-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Clear all</button><button type="button" data-odd>Odd pages</button><button type="button" data-even>Even pages</button></div><form><label>Page ranges (optional)<input type="text" data-range placeholder="1-5, 8, 12-15"></label><button type="submit">Select range</button></form><p role="status" data-count></p><div data-pages></div><footer><button type="button" data-print>Print selected / Save PDF</button></footer>';
+    picker.innerHTML='<header><h2>Choose pages to print</h2><button type="button" data-cancel>Cancel</button></header><p>Uncheck pages to skip. This is temporary and does not change your book. Original page numbers and left/right margins are preserved.</p><div class="bd-print-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Clear all</button><button type="button" data-odd>Odd pages</button><button type="button" data-even>Even pages</button></div><form><label>Page ranges (optional)<input type="text" data-range placeholder="1-5, 8, 12-15"></label><button type="submit">Select range</button></form><p role="status" data-count></p><div data-pages></div><footer><button type="button" data-print>Print selected</button></footer>';
     if(signatureMode){
         picker.querySelector("h2").textContent=whole?"Choose whole signatures":"Choose book pages for signatures";
         picker.setAttribute("aria-label",picker.querySelector("h2").textContent);
@@ -179,6 +180,7 @@ export async function choosePrintPages(ctx, mode="pages"){
                 }
                 target.body.append(clone);
             }
+            imposeInteriorOnHomeSheet(target, ctx.d);
             await printJob.print();
             picker.close();
         }catch(err){printJob?.cancel();summary.textContent=err.message||"Could not print selected pages.";summary.scrollIntoView({block:'nearest'});}

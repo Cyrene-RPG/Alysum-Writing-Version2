@@ -1,6 +1,7 @@
 import { readChapters, editionSections, advancedInteriorDefaults, pageFurnitureDefaults } from "./book-interior.js";
 import { printSignatures } from "./book-signatures.js";
 import { createBookPrintJob, copyBookPrintStyles } from "./book-print.js";
+import { imposeCoverOnHomeSheet, imposeInteriorOnHomeSheet } from "./book-print-home.js";
 import { exportEpub, exportWord } from "./book-files.js";
 import { saveDesign } from "./book-storage.js";
 import { ornaments, layoutPatch } from "./book-cover-assets.js";
@@ -287,12 +288,12 @@ export function bindDesignerActions(ctx) {
         } else if (a === "text" || a === "shape") ctx.d.layers.push(ctx.layer(a));
         else if (a === "clear-illustration") delete list[index].image;
         else if (a === "clear-jacket") ctx.d.jacket = "";
-        else if (["print", "wrap", "epub", "docx", "signatures"].includes(a)) {
+        else if (["print", "pdf", "wrap", "wrap-pdf", "epub", "docx", "signatures"].includes(a)) {
             ctx.busy = true;
             btn.disabled = true;
             let printJob;
             try {
-                if (["print", "wrap", "signatures"].includes(a))
+                if (["print", "pdf", "wrap", "wrap-pdf", "signatures"].includes(a))
                     printJob = createBookPrintJob({ title: ctx.d.title, mobile: ctx.mobile.matches });
                 ctx.render(a === "signatures");
                 const sections = editionSections(ctx.chapters, ctx.d);
@@ -316,7 +317,7 @@ export function bindDesignerActions(ctx) {
                         await printSignatures(ctx.interior.contentDocument, ctx.d, {}, printJob);
                         return;
                     }
-                    if (ctx.d.publisher === "Barnes & Noble Press" && a === "wrap")
+                    if (ctx.d.publisher === "Barnes & Noble Press" && (a === "wrap" || a === "wrap-pdf"))
                         throw new Error("Use the exact B&N Press cover template for your binding. Generic wrap export is not validated for B&N Press.");
                     if (
                         ctx.d.publisher === "Barnes & Noble Press" &&
@@ -325,13 +326,21 @@ export function bindDesignerActions(ctx) {
                             !bnTrims.includes([ctx.d.width, ctx.d.height].join(",")))
                     )
                         throw new Error("Check B&N Press trim size and page count.");
-                    ctx.view = a === "print" ? "interior" : "cover";
+                    const interiorJob = a === "print" || a === "pdf";
+                    ctx.view = interiorJob ? "interior" : "cover";
                     ctx.render();
-                    const frame = a === "print" ? ctx.interior : ctx.cover;
+                    const frame = interiorJob ? ctx.interior : ctx.cover;
                     const source = frame.contentDocument,
                         target = printJob.document;
                     copyBookPrintStyles(source, target);
-                    for (const node of source.body.childNodes) target.body.append(target.importNode(node, true));
+                    if (a === "print") {
+                        for (const node of source.body.childNodes) target.body.append(target.importNode(node, true));
+                        imposeInteriorOnHomeSheet(target, ctx.d);
+                    } else if (a === "wrap") {
+                        imposeCoverOnHomeSheet(source, target, ctx.d, ctx.count);
+                    } else {
+                        for (const node of source.body.childNodes) target.body.append(target.importNode(node, true));
+                    }
                     await printJob.print();
                 }
             } catch (err) {
