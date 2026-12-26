@@ -64,20 +64,6 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     // An explicitly promoted design wins over an older cloud copy.
     const mainStamp = value => Number(value?.mainVersionAt) || 0;
     let cloudBackup;
-    if(cloud){
-        try{
-            const {data,error}=await cloud.from("book_designer_designs").select("design,revision").eq("user_id",owner).eq("book_key",bookKey).maybeSingle();
-            if(error)throw error;
-            cloudReady=true;
-            if(data){cloudBackup=data.design;revision=data.revision;if(saved&&JSON.stringify(saved)!==JSON.stringify(data.design)){await saveDesign(key+":recovery:"+Date.now(),saved);if(mainStamp(saved)>mainStamp(data.design) || (mainStamp(saved)===mainStamp(data.design) && confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained."))){saved=localBackup;}else saved=data.design;}else saved=data.design;}
-            if(saved&&(!data||saved===localBackup&&data&&JSON.stringify(saved)!==JSON.stringify(data.design))){
-                const q=cloud.from("book_designer_designs");
-                const result=revision===null?await q.insert({user_id:owner,book_key:bookKey,design:saved}).select("revision").single():await q.update({design:saved,revision:revision+1,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("book_key",bookKey).eq("revision",revision).select("revision").single();
-                if(result.error)throw result.error;revision=result.data.revision;
-            }
-            if(saved)await saveDesign(key,saved);
-        }catch(e){cloudReady=false;storageIssue="Cloud sync unavailable — local copy only.";}
-    }
     const d = Object.assign(defaults(book, author), saved);
     d.matchingColor ||= d.coverColor;
     d.matchingInk ||= d.ink;
@@ -101,7 +87,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     let count = 0,
         blocked = false,
         busy = false;
-    let imageWarnings = await prepareImages(chapters);
+    let imageWarnings = [];
     const dialog = document.createElement("dialog");
     dialog.className = "book-designer";
     dialog.setAttribute("aria-labelledby", "bd-title");
@@ -458,5 +444,39 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     bindDesignerActions(designer);
     await installFont();
     showPanel();
+    status.textContent = "Preparing pages…";
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     render();
+    status.textContent = storageIssue || "Design saves on this device";
+    imageWarnings = await prepareImages(chapters);
+    if (imageWarnings.length) render(true);
+    if (cloud) {
+        try {
+            const { data, error: cloudError } = await cloud.from("book_designer_designs").select("design,revision").eq("user_id", owner).eq("book_key", bookKey).maybeSingle();
+            if (cloudError) throw cloudError;
+            cloudReady = true;
+            cloudBackup = data?.design;
+            revision = data?.revision ?? revision;
+            if (data?.design && JSON.stringify(data.design) !== JSON.stringify(d)) {
+                await saveDesign(key + ":recovery:" + Date.now(), structuredClone(d));
+                const useLocal = mainStamp(d) > mainStamp(data.design) || (mainStamp(d) === mainStamp(data.design) && confirm("A different cloud design exists. Use this device's design instead? Cancel loads the cloud version. A local recovery copy is retained."));
+                if (!useLocal) {
+                    const next = Object.assign(defaults(book, author), data.design);
+                    for (const field of Object.keys(d)) delete d[field];
+                    Object.assign(d, next);
+                    unavailableOutline = (d.outline || []).filter((item) => !byId.has(item.id));
+                    const rememberedCloud = (d.outline || []).filter((item) => byId.has(item.id));
+                    const knownCloud = new Set(rememberedCloud.map((item) => item.id));
+                    d.outline = [...rememberedCloud, ...chapters.filter((ch) => !knownCloud.has(ch.id)).map((ch) => ({ id: ch.id, included: true, heading: "", ornaments: "" }))];
+                    interiorKey = null;
+                    showPanel();
+                    render(true);
+                }
+            }
+            status.textContent = "Design syncs to your account";
+        } catch {
+            cloudReady = false;
+            status.textContent = "Cloud sync unavailable — local copy only.";
+        }
+    }
 }

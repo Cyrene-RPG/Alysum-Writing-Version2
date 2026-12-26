@@ -60,6 +60,12 @@ export function readChapters(book) {
             ) {
                 container.firstElementChild.replaceWith(...container.firstElementChild.childNodes);
             }
+            // Manuscripts often keep a blank paragraph between blocks. In a book those become empty gaps.
+            for (const el of [...container.querySelectorAll("p,div")]) {
+                if (el.querySelector("img,table,figure,hr")) continue;
+                if (el.textContent.replace(/\u00a0/g, " ").trim()) continue;
+                el.remove();
+            }
             return {
                 id: String(chapter.id || section + index),
                 section,
@@ -273,8 +279,9 @@ export function interiorStyles(d) {
     *{box-sizing:border-box}body{margin:0;color:#211e1c;background:#3f3c38}
     .page{width:${d.width}in;height:${d.height}in;background:#fffdf8;margin:18px auto;padding:${d.top}in ${d.outside}in ${d.bottom}in ${d.inside}in;position:relative;break-after:page;box-shadow:0 12px 28px #0006}
     .page:nth-child(even){padding-left:${d.outside}in;padding-right:${d.inside}in}
-    .body{height:100%;display:flow-root;overflow:hidden;font:${d.size}pt/${d.leading} "${d.font}",serif;text-align:${d.align};overflow-wrap:break-word}
-    .body p,.body div{margin:0 0 ${d.spacing}pt;text-indent:${d.indent}em}
+    .body{height:100%;display:flow-root;overflow:hidden;font:${d.size}pt/${d.leading} "${d.font}",serif;text-align:${d.align};overflow-wrap:break-word;hyphens:auto}
+    .body p,.body div{margin:0 0 ${d.spacing}pt;text-indent:${d.indent}em;text-align-last:start;text-wrap:pretty}
+    .body [data-short-paragraph]{text-align:left;text-align-last:left;hyphens:manual}
     h1{font:normal 2em/1.15 "${d.font}",serif;margin:.7em 0 1.1em;text-align:center}
     .body[data-chapter-opening]{padding-top:16%}
     .body[data-chapter-opening]>h1:first-child{margin-top:0}
@@ -385,6 +392,8 @@ export function paginate(doc, sections, d) {
                 paragraph.append(node);
                 node = paragraph;
             }
+            if (node.matches?.("p,div") && !node.querySelector("img,table,figure") && node.textContent.trim().length < 90)
+                node.dataset.shortParagraph = "";
             while (true) {
                 const hadContent = area.hasChildNodes();
                 area.append(node);

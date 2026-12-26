@@ -284,6 +284,17 @@ export function bindDesignerActions(ctx) {
                 ctx.render(a === "signatures");
                 const sections = editionSections(ctx.chapters, ctx.d);
                 if (!sections.length) throw new Error("Add a chapter or custom page first.");
+                if (a === "epub" || a === "docx") {
+                    if (!window.JSZip) {
+                        await new Promise((resolve, reject) => {
+                            const script = document.createElement("script");
+                            script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+                            script.onload = resolve;
+                            script.onerror = () => reject(new Error("Export library could not load. Please retry."));
+                            document.head.append(script);
+                        });
+                    }
+                }
                 if (a === "epub") await exportEpub(sections, ctx.d);
                 else if (a === "docx") await exportWord(sections, ctx.d);
                 else {
