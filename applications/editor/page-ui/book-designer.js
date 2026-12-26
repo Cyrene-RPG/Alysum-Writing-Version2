@@ -15,6 +15,7 @@ import { bnTrims, jackets, defaults, button, panel } from "./book-designer-panel
 import { bindDesignerActions } from "./book-designer-actions.js";
 import { bindDesignerArtwork } from "./book-designer-artwork.js";
 import { openMuseumBrowser as openMuseumDialog, recoverDesign as recoverSavedDesign, choosePrintPages as chooseDesignerPrintPages } from "./book-designer-dialogs.js";
+import { applySavedChapters, openChapterImport, removeImportedChapter } from "./book-designer-import.js";
 
 async function prepareImages(chapters) {
     const sizes = new Map(),
@@ -67,16 +68,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     const d = Object.assign(defaults(book, author), saved);
     d.matchingColor ||= d.coverColor;
     d.matchingInk ||= d.ink;
-    const byId = new Map(chapters.map((ch) => [ch.id, ch]));
-    let unavailableOutline = (d.outline || []).filter(item => !byId.has(item.id));
-    const remembered = (d.outline || []).filter((item) => byId.has(item.id));
-    const known = new Set(remembered.map((item) => item.id));
-    d.outline = [
-        ...remembered,
-        ...chapters
-            .filter((ch) => !known.has(ch.id))
-            .map((ch) => ({ id: ch.id, included: true, heading: "", ornaments: "" })),
-    ];
+    const byId = new Map();
+    let unavailableOutline = applySavedChapters(chapters, byId, d);
     let tab = "Structure",
         view = "interior",
         zoom = "fit",
@@ -372,6 +365,8 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         get saveQueue() { return saveQueue; },
         dialog, error, fieldPane, d, options, byId, chapters, key, cloud, owner, bookKey, mobile, interior, cover,
         book, author, localBackup, cloudBackup, changed, persist, showPanel, render, editArtwork, matchPalette, layer, group, prepareImages, updateRotation,
+        openChapterImport(options) { openChapterImport(designer, options); },
+        removeImportedChapter(id) { removeImportedChapter(designer, id); },
     };
     const { importArtwork, installFont } = bindDesignerArtwork(designer);
     designer.importArtwork = importArtwork;
@@ -464,10 +459,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
                     const next = Object.assign(defaults(book, author), data.design);
                     for (const field of Object.keys(d)) delete d[field];
                     Object.assign(d, next);
-                    unavailableOutline = (d.outline || []).filter((item) => !byId.has(item.id));
-                    const rememberedCloud = (d.outline || []).filter((item) => byId.has(item.id));
-                    const knownCloud = new Set(rememberedCloud.map((item) => item.id));
-                    d.outline = [...rememberedCloud, ...chapters.filter((ch) => !knownCloud.has(ch.id)).map((ch) => ({ id: ch.id, included: true, heading: "", ornaments: "" }))];
+                    unavailableOutline = applySavedChapters(chapters, byId, d);
                     interiorKey = null;
                     showPanel();
                     render(true);

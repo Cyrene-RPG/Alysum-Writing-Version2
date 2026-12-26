@@ -110,6 +110,11 @@ export function panel(name, d, chapters, report) {
         return [
             input("title", "Book title", "text", "required"),
             input("author", "Author"),
+            "<h3>Add chapters</h3>",
+            "<p>Bring in parts of other books, or upload a manuscript file. Added chapters stay with this edition.</p>",
+            button("import-chapters", "Add chapters from another book"),
+            button("import-file", "Upload chapters from a file"),
+            ...(d.importedChapters || []).map((chapter) => `<div class="bd-item" data-import="${esc(chapter.id)}"><strong>${esc(chapter.title)}</strong><p>${esc(chapter.sourceLabel || "Added chapter")}</p>${button("remove-import", "Remove from edition")}</div>`),
             input("language", "Language tag", "text", 'required pattern="[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*"'),
             check("titlePage", "Generate a title page"),
             check("contents", "Generate a table of contents"),
@@ -123,6 +128,7 @@ export function panel(name, d, chapters, report) {
                     .map((item, index) => {
                         const f = fields(item);
                         const chapter = chapters.find((c) => c.id === item.id);
+                        if (!chapter) return "";
                         return (
                             '<div class="bd-item" data-chapter="' +
                             index +

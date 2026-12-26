@@ -30,6 +30,14 @@ export async function saveDesign(key, design) {
     });
 }
 
+export async function listDesignKeys() {
+    const db = await openDesigns();
+    return new Promise((resolve, reject) => {
+        const request = db.transaction("designs").objectStore("designs").getAllKeys();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+    });
+}
 export async function listDesignRecovery(key) {
     const db = await openDesigns();
     return new Promise((resolve,reject) => {

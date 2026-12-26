@@ -5,6 +5,7 @@ import { exportEpub, exportWord } from "./book-files.js";
 import { saveDesign } from "./book-storage.js";
 import { ornaments, layoutPatch } from "./book-cover-assets.js";
 import { bnTrims } from "./book-designer-panels.js";
+import { applySavedChapters } from "./book-designer-import.js";
 
 export function bindDesignerActions(ctx) {
     ctx.dialog.addEventListener("click", async (e) => {
@@ -93,20 +94,12 @@ export function bindDesignerActions(ctx) {
                     return old && (old.html !== ch.html || old.title !== ch.title || old.section !== ch.section);
                 });
                 const incoming = new Map(fresh.map((ch) => [ch.id, ch]));
-                const merged = [...ctx.chapters.map((ch) => incoming.get(ch.id) || ch), ...additions];
+                const merged = [...ctx.chapters.filter((ch) => !ch.imported).map((ch) => incoming.get(ch.id) || ch), ...additions];
                 const warnings = await ctx.prepareImages(merged);
                 if (!ctx.dialog.open) return;
                 ctx.chapters.splice(0, ctx.chapters.length, ...merged);
-                ctx.byId.clear();
-                for (const ch of ctx.chapters) ctx.byId.set(ch.id, ch);
-                const known = new Set(ctx.d.outline.map((item) => item.id));
-                for (const ch of additions) {
-                    if (known.has(ch.id)) continue;
-                    const remembered = ctx.unavailableOutline.find((item) => item.id === ch.id);
-                    ctx.d.outline.push(remembered || { id: ch.id, included: true, heading: "", ornaments: "" });
-                    known.add(ch.id);
-                }
-                ctx.unavailableOutline = ctx.unavailableOutline.filter((item) => ctx.byId.has(item.id));
+                ctx.d.outline.push(...ctx.unavailableOutline);
+                ctx.unavailableOutline = applySavedChapters(ctx.chapters, ctx.byId, ctx.d);
                 ctx.imageWarnings = warnings;
                 ctx.interiorKey = null;
                 ctx.changed(true);
@@ -120,6 +113,15 @@ export function bindDesignerActions(ctx) {
                 ctx.busy = false;
                 btn.disabled = false;
             }
+            return;
+        }
+        if (a === "import-chapters" || a === "import-file") {
+            ctx.openChapterImport({ preferFile: a === "import-file" });
+            return;
+        }
+        if (a === "remove-import") {
+            const id = btn.closest("[data-import]")?.dataset.import;
+            if (id) ctx.removeImportedChapter(id);
             return;
         }
         if (a === "recover-design") {
