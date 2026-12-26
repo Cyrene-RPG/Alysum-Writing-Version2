@@ -6,7 +6,6 @@ import {
     escapeText as esc,
 } from "./book-interior.js";
 import { ornaments, textures, coverLayouts } from "./book-cover-assets.js";
-import { plainTextFromHtml } from "./book-designer-import.js";
 
 export const bnTrims = ["4,6","4.25,7","4.37,7","5,8","5.06,7.81","5.25,8","5.5,8.25","5.5,8.5","5.83,8.27","6,9","6.14,9.21","7,10","7.5,9.25","8,8","8,10","8.25,11","8.268,11.693","8.5,8.5","8.5,11","11,8.5"];
 
@@ -112,15 +111,11 @@ export function panel(name, d, chapters, report) {
             input("title", "Book title", "text", "required"),
             input("author", "Author"),
             "<h3>Add chapters</h3>",
-            "<p>Paste text into a blank chapter, bring in parts of other books, or upload a manuscript file. Added chapters stay with this edition.</p>",
-            '<label>Paste text<textarea data-paste-box class="bd-paste" placeholder="Paste a chapter, or a whole manuscript with chapter titles…"></textarea></label>',
-            button("add-pasted-text", "Add pasted text"),
-            button("add-blank-chapter", "Add blank chapter"),
+            "<p>Write or paste chapters in the book editor, or bring in parts of other books.</p>",
+            button("open-book-editor", "Open book editor", true),
             button("import-chapters", "Add chapters from another book"),
             button("import-file", "Upload chapters from a file"),
-            ...(d.importedChapters || []).map((chapter) => chapter.editable
-                ? `<div class="bd-item" data-import="${esc(chapter.id)}"><label>Chapter title<input data-import-field="title" value="${esc(chapter.title)}"></label><label>Paste chapter text<textarea data-import-field="text" class="bd-paste" placeholder="Paste this chapter here…">${esc(chapter.text || plainTextFromHtml(chapter.html))}</textarea></label>${button("remove-import", "Remove from edition")}</div>`
-                : `<div class="bd-item" data-import="${esc(chapter.id)}"><strong>${esc(chapter.title)}</strong><p>${esc(chapter.sourceLabel || "Added chapter")}</p>${button("remove-import", "Remove from edition")}</div>`),
+            ...(d.importedChapters || []).map((chapter) => `<div class="bd-item" data-import="${esc(chapter.id)}"><strong>${esc(chapter.title)}</strong><p>${esc(chapter.sourceLabel || "Added chapter")}</p>${button("edit-import", "Edit")}${button("remove-import", "Remove from edition")}</div>`),
             input("language", "Language tag", "text", 'required pattern="[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*"'),
             check("titlePage", "Generate a title page"),
             check("contents", "Generate a table of contents"),

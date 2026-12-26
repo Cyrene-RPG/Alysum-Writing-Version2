@@ -15,7 +15,8 @@ import { bnTrims, jackets, defaults, button, panel } from "./book-designer-panel
 import { bindDesignerActions } from "./book-designer-actions.js";
 import { bindDesignerArtwork } from "./book-designer-artwork.js";
 import { openMuseumBrowser as openMuseumDialog, recoverDesign as recoverSavedDesign, choosePrintPages as chooseDesignerPrintPages } from "./book-designer-dialogs.js";
-import { addBlankChapter, addPastedText, applySavedChapters, bindImportedChapterEdits, openChapterImport, removeImportedChapter, seedBlankChapter } from "./book-designer-import.js";
+import { applySavedChapters, openChapterImport, removeImportedChapter, seedBlankChapter } from "./book-designer-import.js";
+import { openBookEditor } from "./book-designer-editor.js";
 
 async function prepareImages(chapters) {
     const sizes = new Map(),
@@ -371,8 +372,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
         book, author, localBackup, cloudBackup, changed, persist, showPanel, render, editArtwork, matchPalette, layer, group, prepareImages, updateRotation,
         openChapterImport(options) { openChapterImport(designer, options); },
         removeImportedChapter(id) { removeImportedChapter(designer, id); },
-        addBlankChapter() { addBlankChapter(designer); },
-        addPastedText(text) { return addPastedText(designer, text); },
+        openBookEditor(options) { openBookEditor(designer, options); },
     };
     const { importArtwork, installFont } = bindDesignerArtwork(designer);
     designer.importArtwork = importArtwork;
@@ -435,6 +435,7 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     }
     dialog.addEventListener("cancel", (e) => {
         e.preventDefault();
+        if (document.querySelector("dialog.bd-book-editor[open]")) return;
         if(mobile.matches&&dialog.dataset.mobileTools==="open"){mobileTools(false);return;}
         void close();
     });
@@ -442,7 +443,6 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
     designer.openMuseumBrowser = () => openMuseumDialog(designer);
     designer.recoverDesign = () => recoverSavedDesign(designer);
     designer.choosePrintPages = (mode) => chooseDesignerPrintPages(designer, mode);
-    bindImportedChapterEdits(designer);
     bindDesignerActions(designer);
     await installFont();
     showPanel();
@@ -482,4 +482,5 @@ export async function openBookDesigner(book, key, author = "", options = {}) {
             status.textContent = "Cloud sync unavailable — local copy only.";
         }
     }
+    if (String(bookKey).startsWith("designer-blank-")) openBookEditor(designer);
 }
