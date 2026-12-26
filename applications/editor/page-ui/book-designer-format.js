@@ -6,8 +6,16 @@ function isNote(node) {
     return hasClassSuffix(node, "note") || hasClassSuffix(node, "x") || hasClassSuffix(node, "f");
 }
 
+function isVerseUsfm(value) {
+    return /\.\d{1,3}\.\d{1,3}(?:\D|$)/.test(String(value || ""));
+}
+
 function isVerseLabel(node) {
-    return hasClassSuffix(node, "label") && /^\d{1,3}$/.test(node.textContent.trim());
+    return hasClassSuffix(node, "label") && /^\d{1,3}$/.test(node.textContent.trim()) && isVerseNode(node.parentElement);
+}
+
+function isChapterLabel(node) {
+    return hasClassSuffix(node, "label") && /^\d{1,3}$/.test(node.textContent.trim()) && !isVerseLabel(node);
 }
 
 function isHeading(node) {
@@ -28,7 +36,7 @@ function wrapFlags(inner, flags) {
 }
 
 function isCitation(text) {
-    return /^[\w .,'’:-]+\d+:\d+(?:[-–]\d+)?\s+\([^)]+\)$/.test(String(text || "").trim());
+    return /^[\w .,'’:-]+\d+:[\d,+\-–\s]+\s+\([^)]+\)$/.test(String(text || "").trim());
 }
 
 function verseNumberFromNode(node) {
@@ -40,7 +48,43 @@ function verseNumberFromNode(node) {
 }
 
 function isVerseNode(node) {
-    return node?.nodeType === 1 && (node.hasAttribute?.("data-usfm") || classTokens(node).includes("verse") || hasClassSuffix(node, "verse"));
+    return node?.nodeType === 1 && (isVerseUsfm(node.getAttribute?.("data-usfm")) || classTokens(node).includes("verse") || hasClassSuffix(node, "verse"));
+}
+
+function containsVerses(node) {
+    return Boolean(node.querySelector?.("[data-usfm], [class~='verse'], [class*='_verse']"));
+}
+
+function isVerseLine(node) {
+    if (node?.nodeType !== 1 || isVerseNode(node) || isHeading(node) || isNote(node)) return false;
+    const kids = [...node.childNodes].filter((child) => child.nodeType === 1 || (child.nodeType === 3 && child.textContent.trim()));
+    return kids.length > 0 && kids.every((child) => child.nodeType === 1 && (isVerseNode(child) || child.localName === "br" || isVerseLine(child)));
+}
+
+function flattenVerseLines(nodes) {
+    const flat = [];
+    for (const node of nodes) {
+        if (isVerseLine(node)) flat.push(...flattenVerseLines([...node.childNodes]));
+        else flat.push(node);
+    }
+    return flat;
+}
+
+function plainTextLength(value) {
+    return String(value || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim().length;
+}
+
+function htmlFromPlain(plain) {
+    return String(plain || "")
+        .replace(/\r\n?/g, "\n")
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter((line) => line && !isCitation(line))
+        .map((line) => "<p>" + esc(line) + "</p>")
+        .join("");
 }
 
 function inlineFromNode(node) {
@@ -66,13 +110,44 @@ function paragraphFromNode(node) {
 function collectBlocks(root) {
     const blocks = [];
     let title = "";
+    const collectFromNodes = (sourceNodes) => {
+        const nodes = flattenVerseLines(sourceNodes);
+        for (let index = 0; index < nodes.length; index += 1) {
+            const node = nodes[index];
+            if (!isVerseNode(node)) {
+                walk(node);
+                continue;
+            }
+            const key = node.getAttribute("data-usfm") || verseNumberFromNode(node);
+            const parts = [node];
+            while (index + 1 < nodes.length) {
+                let look = index + 1;
+                while (look < nodes.length && ((nodes[look].nodeType === 3 && !nodes[look].textContent.trim()) || (nodes[look].nodeType === 1 && nodes[look].localName === "br"))) look += 1;
+                if (look >= nodes.length || !isVerseNode(nodes[look])) break;
+                const nextKey = nodes[look].getAttribute("data-usfm") || verseNumberFromNode(nodes[look]);
+                if (nextKey !== key) break;
+                parts.push(nodes[look]);
+                index = look;
+            }
+            const inner = parts
+                .map((part) => inlineFromNode(part))
+                .join(" ")
+                .replace(/\u00a0/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+            if (!inner) continue;
+            const number = verseNumberFromNode(parts.find((part) => verseNumberFromNode(part)) || node);
+            const marked = /<sup[\s>]/.test(inner) ? inner : (number ? verseMarkup(number) + " " : "") + inner;
+            blocks.push("<p>" + marked + "</p>");
+        }
+    };
     const walk = (node) => {
         if (node.nodeType === 3) {
             const text = node.textContent.replace(/\s+/g, " ").trim();
             if (text && !isCitation(text)) blocks.push("<p>" + esc(text) + "</p>");
             return;
         }
-        if (node.nodeType !== 1 || node.matches("script,style,template,noscript") || isNote(node) || isCopyright(node)) return;
+        if (node.nodeType !== 1 || node.matches("script,style,template,noscript") || isNote(node) || isCopyright(node) || isChapterLabel(node)) return;
         if (isCitation(node.textContent)) return;
         if (isHeading(node)) {
             const text = node.textContent.replace(/\s+/g, " ").trim();
@@ -80,8 +155,8 @@ function collectBlocks(root) {
             if (text) blocks.push("<p><b>" + esc(text) + "</b></p>");
             return;
         }
-        if (node.querySelector?.("[class*='_heading'], [class$='_s'], h1, h2, h3")) {
-            [...node.childNodes].forEach(walk);
+        if (containsVerses(node) || node.querySelector?.("[class*='_heading'], [class$='_s'], [class*='_p'], h1, h2, h3, p")) {
+            collectFromNodes([...node.childNodes]);
             return;
         }
         if (hasClassSuffix(node, "p") || node.matches("p,li,blockquote,h1,h2,h3,h4,h5,h6")) {
@@ -89,60 +164,26 @@ function collectBlocks(root) {
             if (block) blocks.push(block);
             return;
         }
-        if (node.querySelector?.("[data-usfm], [class*='_verse'], [class*='_p'], p")) {
-            [...node.childNodes].forEach(walk);
-            return;
-        }
         const block = paragraphFromNode(node);
         if (block) blocks.push(block);
     };
-    const children = [...root.childNodes];
-    for (let index = 0; index < children.length; index += 1) {
-        const node = children[index];
-        if (!isVerseNode(node)) {
-            walk(node);
-            continue;
-        }
-        const key = node.getAttribute("data-usfm") || verseNumberFromNode(node);
-        const parts = [node];
-        while (index + 1 < children.length) {
-            let look = index + 1;
-            while (look < children.length && ((children[look].nodeType === 3 && !children[look].textContent.trim()) || (children[look].nodeType === 1 && children[look].localName === "br"))) look += 1;
-            if (look >= children.length || !isVerseNode(children[look])) break;
-            const nextKey = children[look].getAttribute("data-usfm") || verseNumberFromNode(children[look]);
-            if (nextKey !== key) break;
-            parts.push(children[look]);
-            index = look;
-        }
-        const inner = parts
-            .map((part) => inlineFromNode(part))
-            .join(" ")
-            .replace(/\u00a0/g, " ")
-            .replace(/\s+/g, " ")
-            .trim();
-        if (!inner) continue;
-        const number = verseNumberFromNode(node);
-        const marked = /<sup[\s>]/.test(inner) ? inner : (number ? verseMarkup(number) + " " : "") + inner;
-        blocks.push("<p>" + marked + "</p>");
-    }
+    collectFromNodes([...root.childNodes]);
     return { html: blocks.join(""), title };
 }
 
 export function htmlFromClipboard(html, plain) {
     const source = String(html || "").trim();
+    const fallback = htmlFromPlain(plain);
     if (source) {
         const doc = new DOMParser().parseFromString(source, "text/html");
         const collected = collectBlocks(doc.body);
+        const collectedLen = plainTextLength(collected.html);
+        const plainLen = plainTextLength(plain);
+        if (collected.html && (!plainLen || collectedLen >= plainLen * 0.6)) return collected;
+        if (fallback && plainLen > collectedLen) return { html: fallback, title: collected.title };
         if (collected.html) return collected;
     }
-    const text = String(plain || "")
-        .replace(/\r\n?/g, "\n")
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => "<p>" + esc(line) + "</p>")
-        .join("");
-    return { html: text, title: "" };
+    return { html: fallback, title: "" };
 }
 
 export function insertPastedHtml(root, html, range) {
