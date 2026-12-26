@@ -67,6 +67,16 @@ export function normalizePrintHtml(html) {
     return container.innerHTML;
 }
 
+function dropRepeatedHeading(html, title) {
+    const heading = String(title || "").replace(/\s+/g, " ").trim();
+    if (!heading) return html;
+    const template = document.createElement("template");
+    template.innerHTML = String(html || "");
+    const first = [...template.content.childNodes].find((node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent.trim()));
+    if (first?.textContent.replace(/\s+/g, " ").trim() === heading) first.remove();
+    return template.innerHTML;
+}
+
 export function readChapters(book) {
     return ["front", "body", "back"].flatMap((section) =>
         walkBookChapters(book.sections?.[section]).map((chapter, index) => {
@@ -176,14 +186,16 @@ export function editionSections(chapters, design) {
     for (const item of design.outline) {
         const chapter = sources.get(item.id);
         insertCustom(chapter.id);
-        if (item.included && (chapter.section === "body" || design[chapter.section]))
+        if (item.included && (chapter.section === "body" || design[chapter.section])) {
+            const title = item.heading || chapter.title;
             sections.push({
                 ...chapter,
-                title: item.heading || chapter.title,
+                title,
                 ornaments: (item.ornaments || "").split("\n"),
-                html: normalizePrintHtml(illustratedChapter(chapter, design.illustrations || [])),
+                html: dropRepeatedHeading(normalizePrintHtml(illustratedChapter(chapter, design.illustrations || [])), title),
                 type: chapter.section,
             });
+        }
     }
     insertCustom("");
     for (const page of design.pages.filter((p) => p.before && !chapters.some((c) => c.id === p.before)))
