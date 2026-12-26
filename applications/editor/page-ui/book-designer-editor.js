@@ -1,8 +1,14 @@
-import { addBlankChapter, addPastedText, htmlFromPlainText, plainTextFromHtml, removeImportedChapter } from "./book-designer-import.js";
-
-function chapterText(chapter) {
-    return chapter.text || plainTextFromHtml(chapter.html);
-}
+import { addBlankChapter, addPastedText, plainTextFromHtml, removeImportedChapter } from "./book-designer-import.js";
+import {
+    chapterEditorHtml,
+    editorHtmlFromNode,
+    ensureEditorBody,
+    insertVerseNumber,
+    nextVerseNumber,
+    repairVerseMarks,
+    shrinkNumberAtPoint,
+    versePadButtons,
+} from "./book-designer-verse.js";
 
 function wordCount(text) {
     const words = String(text || "").trim().match(/\S+/g);
@@ -18,7 +24,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     editor.setAttribute("aria-labelledby", "bd-editor-title");
     editor.innerHTML = `<header><div><h2 id="bd-editor-title">Book editor</h2><p>Write or paste chapters. The page proof updates as you go.</p></div><button type="button" data-done>Done</button></header>
         <div class="bd-editor-body"><aside><div class="bd-editor-tools"><button type="button" data-add>Add chapter</button><button type="button" data-paste-toggle>Paste manuscript</button></div><label class="bd-editor-paste" hidden>Paste a chapter or a whole manuscript<textarea data-paste></textarea><button type="button" data-paste-add>Add pasted text</button></label><nav aria-label="Chapters"></nav></aside>
-        <section><label>Chapter title<input data-title></label><textarea data-body placeholder="Paste or write this chapter…"></textarea><footer><span data-words></span><button type="button" data-remove>Remove chapter</button></footer></section></div>
+        <section><label>Chapter title<input data-title></label><div class="bd-verse-bar"><p>Verse numbers</p><div class="bd-verse-pad">${versePadButtons()}<button type="button" data-verse-next>Next</button></div><p>Click a number to drop it in. Click a number already in the chapter to shrink it.</p></div><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chapter text" data-placeholder="Paste or write this chapter…"></div><footer><span data-words></span><button type="button" data-remove>Remove chapter</button></footer></section></div>
         <p role="status"></p>`;
     document.body.append(editor);
     editor.showModal();
@@ -32,16 +38,23 @@ export function openBookEditor(ctx, { chapterId } = {}) {
     let selected = ctx.d.importedChapters.find((chapter) => chapter.id === chapterId) || ctx.d.importedChapters[0];
     let loaded = false;
     let timer;
+    let savedRange = null;
     function refreshProof() {
         ctx.interiorKey = null;
         ctx.changed();
         ctx.render(true);
     }
+    function rememberRange() {
+        const selection = document.getSelection();
+        if (!selection?.rangeCount || !body.contains(selection.anchorNode)) return;
+        savedRange = selection.getRangeAt(0).cloneRange();
+    }
     function writeCurrent() {
         if (!selected) return;
         selected.title = title.value.trim() || "Untitled";
-        selected.text = body.value;
-        selected.html = htmlFromPlainText(selected.text);
+        repairVerseMarks(body);
+        selected.html = editorHtmlFromNode(body);
+        selected.text = plainTextFromHtml(selected.html);
         selected.editable = true;
         const live = ctx.byId.get(selected.id);
         if (live) {
@@ -50,7 +63,7 @@ export function openBookEditor(ctx, { chapterId } = {}) {
         }
     }
     function paintWords() {
-        const count = wordCount(body.value);
+        const count = wordCount(body.textContent);
         words.textContent = count + (count === 1 ? " word" : " words");
     }
     function paintList() {
@@ -68,10 +81,13 @@ export function openBookEditor(ctx, { chapterId } = {}) {
         if (loaded) writeCurrent();
         selected = ctx.d.importedChapters.find((chapter) => chapter.id === id) || ctx.d.importedChapters[0];
         title.value = selected?.title || "";
-        body.value = selected ? chapterText(selected) : "";
+        body.innerHTML = selected ? chapterEditorHtml(selected) : "";
+        repairVerseMarks(body);
+        ensureEditorBody(body);
         paintList();
         paintWords();
         loaded = true;
+        savedRange = null;
         if (selected) body.focus();
     }
     function schedule() {
@@ -82,8 +98,59 @@ export function openBookEditor(ctx, { chapterId } = {}) {
         clearTimeout(timer);
         timer = setTimeout(refreshProof, 180);
     }
+    function dropVerse(number) {
+        savedRange = insertVerseNumber(body, number, savedRange);
+        schedule();
+        body.focus();
+    }
     title.addEventListener("input", schedule);
-    body.addEventListener("input", schedule);
+    body.addEventListener("input", () => {
+        repairVerseMarks(body);
+        schedule();
+    });
+    body.addEventListener("keyup", rememberRange);
+    body.addEventListener("mouseup", rememberRange);
+    body.addEventListener("focus", rememberRange);
+    body.addEventListener("paste", (event) => {
+        event.preventDefault();
+        const text = String(event.clipboardData?.getData("text/plain") || "").replace(/\r\n?/g, "\n");
+        if (!text) return;
+        document.execCommand("insertText", false, text);
+        schedule();
+    });
+    body.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        document.execCommand("insertParagraph");
+        schedule();
+    });
+    body.addEventListener("click", (event) => {
+        const verse = event.target.closest?.("sup");
+        if (verse && body.contains(verse)) {
+            const range = document.createRange();
+            range.setStartAfter(verse.nextSibling || verse);
+            range.collapse(true);
+            const selection = document.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            rememberRange();
+            return;
+        }
+        if (!shrinkNumberAtPoint(body, event.clientX, event.clientY)) {
+            rememberRange();
+            return;
+        }
+        rememberRange();
+        schedule();
+    });
+    editor.querySelector(".bd-verse-pad").addEventListener("mousedown", (event) => {
+        if (event.target.closest("button")) event.preventDefault();
+    });
+    editor.querySelector(".bd-verse-pad").addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        dropVerse(button.hasAttribute("data-verse-next") ? nextVerseNumber(body) : button.dataset.verse);
+    });
     editor.querySelector("[data-add]").addEventListener("click", () => {
         addBlankChapter(ctx);
         select(ctx.d.importedChapters.at(-1).id);
